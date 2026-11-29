@@ -1003,9 +1003,37 @@ async function tefasPost(yol, alan){ const r = await fetch(`${TEFAS}/${yol}`, { 
 /* v4.9.3 TEFAS 2026'da eski ASP.NET uclarini (BindHistoryInfo) kapatti; yeni JSON API: /api/funds/fonGetiriBazliBilgiGetir (liste + getiriler) ve /api/funds/fonFiyatBilgiGetir (fon basina fiyat).
    Belgesiz oldugu icin alan adlari esnek okunur; ilk turda gelen alan adlari loga yazilir. */
 /* ---------- v5.1 HALKA ARZ AVCISI ----------
-   Kaynak: halkarz.com (yillik liste + detay sayfalari, metin olarak okunur). Gecmis arzlarin ilk islem gunlerinden sonraki fiyatlari Yahoo'dan (KOD.IS).
-   Her arz icin: fiyat, lot, dagitim, bireysel pay, sonuc (katilimci, kisi basi lot), tavan serisi, 5/10/30 gun getiri, tepe.
-   Yaklasan arz icin: katilimci tahmini (buyukluk ile log-dogrusal, yakin arzlara daha cok agirlik), kisi basi lot araligi, benzer arzlarin tavan dagilimi, Bay Pipo puani ve karari. */
+   Kaynaklar (GitHub'dan erisilebilen): endeks24 "halka arz soz tutma karnesi" = gecmis arzlarin gercek sonuclari (katilimci, kisi basi lot, tavan serisi, ilk gun, 30 gun, bugun, dagitim oranlari, fon kullanimi);
+   getmidas halka arz takvimi + bulten yazisi = yaklasan arzlar (fiyat, tarih, dagitim, toplam lot, buyukluk, halka aciklik, fon kullanimi).
+   Model: katilimci ~ arz buyuklugu (log-dogrusal, yakin arzlara agirlik), kisi basi lot = bireysel lot / katilimci, benzer arzlarin tavan dagilimi, Bay Pipo puani. */
+const HZ_H = { "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36", "Accept":"text/html,application/xhtml+xml", "Accept-Language":"tr-TR,tr;q=0.9" };
+async function hzGet(url){ const r = await fetch(url, { headers:HZ_H }); if(!r.ok) throw new Error(r.status + " " + url); return r.text(); }
+const hzYz = s => { if(s == null) return null; const m = String(s).replace("−", "-").match(/(-?)\s*%\s*(-?[\d.,]+)/); return m ? (m[1] === "-" ? -1 : 1)*hzSay(m[2]) : null; };
+function hzE24(h){ const parca = h.split(/<details[^>]*\sid="arz-/).slice(1), L = [];
+  for(const p of parca){ const kod = (p.match(/^([A-Z0-9]+)"/) || [])[1]; if(!kod) continue; const at = k => (p.match(new RegExp(`data-${k}="([^"]*)"`)) || [])[1], t = hzMetin(p.slice(0, 12000));
+    const o = { kod, ad:(p.match(/class="v5-ak-ad">([^<]+)</) || [])[1] || null, ilk:at("tarih") ? Date.parse(at("tarih") + "T07:00:00Z") : null, simdi:at("getiri") != null ? +at("getiri") : null, g1:at("ilk") != null ? +at("ilk") : null, tavan:at("tavan") != null ? +at("tavan") : null };
+    o.fiyat = hzSay((t.match(/Arz fiyatı\s*([\d.,]+)\s*TL/) || [])[1]); o.g30 = hzYz((t.match(/İlk 30 gün sonunda\s*([−\-+]?\s*%\s*[\d.,]+)/) || [])[1]);
+    o.kisi = hzSay((t.match(/Katılımcı\s*([\d.]+)\s*kişi/) || [])[1]); o.kisiLot = hzSay((t.match(/Kişi başı ortalama\s*([\d.,]+)\s*lot/) || [])[1]); o.kisiTl = hzSay((t.match(/Kişi başı ortalama\s*[\d.,]+\s*lot\s*([\d.,]+)\s*TL/) || [])[1]);
+    const br = t.match(/Yurt İçi Bireysel Yatırımcı\s*%\s*([\d.,]+)/); o.bireyselOran = br ? hzSay(br[1])/100 : null;
+    const fon = (t.split("Beyan: halka arz gelirinin kullanım yeri")[1] || "").split("İzahnamede")[0]; const bo = fon.match(/Borç[^\n%]*%\s*([\d.,]+)(?:\s*ile\s*([\d.,]+))?/i); o.fonBorc = bo ? ((hzSay(bo[1]) + hzSay(bo[2] || bo[1]))/2)/100 : 0; o.fonYat = /yatırım|kapasite|makine|tesis|fabrika|ar-ge|proje/i.test(fon);
+    o.kurum = (t.match(/Aracı kurum\s*([^\n]+)/) || [])[1]?.trim() || null; o.esit = true;   // borsa istanbul'da bireysel dagitim artik buyuk oranda esit
+    if(o.kisi && o.kisiLot){ o.bireyselLot = Math.round(o.kisi*o.kisiLot); if(o.bireyselOran) o.pay = Math.round(o.bireyselLot/o.bireyselOran); if(o.pay && o.fiyat) o.buyukluk = o.pay*o.fiyat; }
+    L.push(o); } return L; }
+async function hzMidas(eskiDet){ const h = await hzGet("https://www.getmidas.com/halka-arz-takvimi/"), D = { ...(eskiDet || {}) }, L = [];
+  for(const m of h.matchAll(/<a class="halka-arz-item" href="([^"]+)">([\s\S]*?)<\/a>/g)){ const b = m[2], t = hzMetin(b), kod = (b.match(/halka-arz-item-code">\s*([^<\s]+)/) || [])[1], bd = (b.match(/badge-([a-z_]+)">\s*([^<]+)/) || []);
+    const o = { url:m[1], kod:kod || null, durum:(bd[2] || "").trim(), durumK:bd[1] || "", ad:((b.match(/item-description">\s*([^<]+)/) || [])[1] || "").trim(), fiyat:hzSay((b.match(/item-price">\s*₺?\s*([\d.,]+)/) || [])[1]) };
+    o.tarihY = (t.match(/\d{1,2}[\d\-– ,]*\s*(Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık)\s*20\d\d/) || [])[0] || null; o.dagitim = /Eşit/i.test(t) ? "Eşit Dağıtım" : /Oransal/i.test(t) ? "Oransal" : null; o.esit = o.dagitim !== "Oransal";
+    const T = hzTarih(o.tarihY); o.talepBas = T?.bas || null; o.talepSon = T?.son || null; L.push(o); }
+  const yeni = L.filter(o => o.durumK !== "isleme_acildi" || (o.talepSon && o.talepSon > Date.now() - 12*86400000));
+  for(const o of yeni){ const e = D[o.url]; if(e?.t && Date.now() - e.t < 12*3600000){ Object.assign(o, e.v); continue; }
+    try{ const t = hzMetin(await hzGet(o.url)), v = {};
+      v.pay = hzSay((t.match(/toplam\s*([\d.]+)\s*lot/i) || [])[1]); v.buyukluk = hzSay((t.match(/halka arz büyüklüğü\s*([\d.]+)\s*TL/i) || [])[1]); if(!v.buyukluk && v.pay && o.fiyat) v.buyukluk = v.pay*o.fiyat;
+      v.aciklik = hzSay((t.match(/halka açıklık oranı\s*%\s*([\d.,]+)/i) || [])[1]); const ort = t.match(/([\d.]+)\s*lotu ise ortak satışı/i); v.ortakSatis = ort && v.pay ? hzSay(ort[1])/v.pay : 0;
+      v.pazar = (t.match(/([A-ZÇĞİÖŞÜa-zçğıöşü]+ Pazar)\s*’?'?da işlem/i) || [])[1] || null; v.kod2 = (t.match(/([A-Z]{4,6})\s*koduyla/) || [])[1] || null;
+      const fon = (t.match(/geliri;?([\s\S]{0,400}?)için kullanmayı planlıyor/i) || [])[1] || ""; v.fonBorc = /kredi|borç/i.test(fon) ? .25 : 0; v.fonYat = /yatırım|kapasite|makine|fabrika|tesis|proje/i.test(fon); v.fonMetin = fon.trim().slice(0, 300);
+      const bo = t.match(/bireysel yatırımcılara?[^.%]{0,60}%\s*([\d.,]+)/i); v.bireyselOran = bo ? hzSay(bo[1])/100 : null; v.t1t2 = /T1\/T2[^.]*uygun olmayacak/i.test(t) ? "T1/T2 bakiye kullanılamaz" : null;
+      Object.assign(o, v); if(!o.kod && v.kod2) o.kod = v.kod2; D[o.url] = { t:Date.now(), v }; }catch(e){ console.log("halka arz bulten:", e.message.slice(0, 100)); } await bekle(300); }
+  return { yeni, D, n:L.length }; }
 const HZ_AY = { ocak:0, şubat:1, subat:1, mart:2, nisan:3, mayıs:4, mayis:4, haziran:5, temmuz:6, ağustos:7, agustos:7, eylül:8, eylul:8, ekim:9, kasım:10, kasim:10, aralık:11, aralik:11 };
 function hzMetin(h){ return String(h || "").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<\/(td|th)>/gi, " | ").replace(/<(br|\/tr|\/p|\/li|\/h\d|\/div)[^>]*>/gi, "\n").replace(/<[^>]+>/g, " ")
   .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#8211;|&ndash;/g, "-").replace(/&#8217;|&rsquo;/g, "'").replace(/&#(\d+);/g, (m, d) => String.fromCharCode(+d)).replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n"); }
@@ -1013,27 +1041,6 @@ const hzSay = s => { if(s == null) return null; const t = String(s).replace(/\s/
 function hzTarih(s){ if(!s) return null; const t = s.toLocaleLowerCase("tr"); const ay = Object.keys(HZ_AY).map(k => ({ k, i:t.lastIndexOf(k) })).filter(o => o.i >= 0).sort((a, b) => b.i - a.i)[0]; const yil = +(t.match(/20\d\d/) || [])[0];
   if(!ay || !yil) return null; const gunler = (t.slice(0, ay.i).match(/\d{1,2}/g) || []).map(Number).filter(d => d >= 1 && d <= 31); if(!gunler.length) return null; const m = HZ_AY[ay.k];
   const D = gunler.map((d, i) => Date.UTC(yil, (i < gunler.length - 1 && d > gunler[gunler.length - 1]) ? m - 1 : m, d)); return { bas:Math.min(...D), son:Math.max(...D) }; }
-async function hzGet(url){ const r = await fetch(url, { headers:{ "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36", "Accept-Language":"tr-TR,tr;q=0.9" } }); if(!r.ok) throw new Error("halkarz " + r.status + " " + url); return r.text(); }
-function hzAl(t, re){ const m = t.match(re); return m ? m[1].trim() : null; }
-function hzDetay(h, url){ const t = hzMetin(h), o = { url };
-  o.ad = hzAl(h, /<h1[^>]*>([\s\S]*?)<\/h1>/i)?.replace(/<[^>]+>/g, "").trim() || null;
-  o.kod = hzAl(t, /Bist Kodu\s*:?\s*\|?\s*([A-ZÇĞİÖŞÜ0-9]{3,6})\b/); o.tarihY = hzAl(t, /Halka Arz Tarihi\s*:?\s*\|?\s*([^\n|]+)/); o.ilkY = hzAl(t, /İlk İşlem Tarihi\s*:?\s*\|?\s*([^\n|]+)/);
-  const fy = hzAl(t, /Halka Arz Fiyatı(?:\/Aralığı)?\s*:?\s*\|?\s*([^\n|]+)/); if(fy){ const n = (fy.match(/[\d.]*\d,\d{1,2}|\d+(?:\.\d+)?/g) || []).map(hzSay).filter(x => x > 0); o.fiyat = n.length ? n[n.length - 1] : null; o.fiyatAlt = n.length > 1 ? n[0] : null; }
-  o.dagitim = hzAl(t, /Dağıtım Yöntemi\s*:?\s*\|?\s*([^\n|]+)/); o.pay = hzSay(hzAl(t, /\bPay\s*:?\s*\|?\s*([\d.]+)\s*Lot/)); o.pazar = hzAl(t, /\bPazar\s*:?\s*\|?\s*([^\n|]+)/); o.kurum = hzAl(t, /Aracı Kurum\s*:?\s*\|?\s*([^\n|]+)/);
-  const bu = t.match(/Halka Arz Büyüklüğü[\s\S]{0,40}?([\d.,]+)\s*(Milyar|Milyon)/i); o.buyukluk = bu ? hzSay(bu[1])*(/milyar/i.test(bu[2]) ? 1e9 : 1e6) : (o.pay && o.fiyat ? o.pay*o.fiyat : null);
-  o.iskonto = hzSay(hzAl(t, /İskontosu[\s\S]{0,15}?%\s*([\d.,]+)/)); o.aciklik = hzSay(hzAl(t, /Halka Açıklık[\s\S]{0,15}?%\s*([\d.,]+)/)); o.satmama = hzAl(t, /Satmama Taahhüdü\s*:?\s*([^\n]+)/); o.istikrar = hzAl(t, /Fiyat İstikrarı\s*:?\s*([^\n]+)/);
-  const fon = (t.match(/Fonun Kullanım Yeri([\s\S]{0,700})/) || [])[1] || ""; o.fonBorc = /borç|kredi geri|finansal borç/i.test(fon); o.fonYat = /yatırım|kapasite|makine|tesis|ar-ge/i.test(fon);
-  const ort = t.match(/Ortak Satışı[\s\S]{0,20}?([\d.]+)\s*Lot/i), art = t.match(/Sermaye Artırımı[\s\S]{0,20}?([\d.]+)\s*Lot/i); o.ortakSatis = ort && o.pay ? hzSay(ort[1])/o.pay : (art ? 0 : null);
-  const ts = (t.match(/Tahsisat Grupları([\s\S]{0,600})/) || [])[1] || ""; const bo = ts.match(/Bireysel[^\n%]{0,90}%\s*([\d.,]+)/i); o.bireyselOran = bo ? hzSay(bo[1])/100 : null;
-  const so = t.split(/Halka Arz Sonuçları/i)[1]; if(so){ const r = so.match(/Yurt İçi Bireysel\s*\|?\s*([\d.]+)\s*\|?\s*([\d.]+)/i); if(r){ o.kisi = hzSay(r[1]); o.bireyselLot = hzSay(r[2]); } }
-  if(!o.kisi){ const dp = t.match(/([\d.]+)\s*katılım[\s\S]{0,60}?([\d.]+)\s*lot/i); if(dp){ o.kisi = hzSay(dp[1]); o.kisiLot = hzSay(dp[2]); } }
-  if(o.kisi && o.bireyselLot && !o.kisiLot) o.kisiLot = Math.floor(o.bireyselLot/o.kisi);
-  const T1 = hzTarih(o.tarihY), T2 = hzTarih(o.ilkY); o.talepBas = T1?.bas || null; o.talepSon = T1?.son || null; o.ilk = T2?.bas || null; o.esit = /eşit/i.test(o.dagitim || ""); return o; }
-async function hzPerformans(o){ if(!o.kod || !o.ilk || !o.fiyat || o.ilk > Date.now()) return o;
-  const R = await yahoo(o.kod + ".IS", "1d", null, o.ilk - 3*86400000).catch(() => null); if(!R?.c?.length) return o; const i0 = R.t.findIndex(t => t*1000 >= o.ilk - 86400000); if(i0 < 0) return o;
-  const C = R.c.slice(i0), H = R.h.slice(i0); let tavan = 0, onc = o.fiyat; for(let i = 0; i < C.length; i++){ if(C[i] >= onc*1.093 && H[i] <= C[i]*1.002) { tavan++; onc = C[i]; } else break; }
-  const g = n => C.length > n ? +((C[n]/o.fiyat - 1)*100).toFixed(1) : null; o.tavan = tavan; o.g1 = g(0); o.g5 = g(4); o.g10 = g(9); o.g30 = g(29); o.g90 = g(89); o.tepe = +((Math.max(...H)/o.fiyat - 1)*100).toFixed(1); o.tepeGun = H.indexOf(Math.max(...H)) + 1;
-  o.simdi = +((C[C.length - 1]/o.fiyat - 1)*100).toFixed(1); o.gunSay = C.length; o.perfT = Date.now(); return o; }
 function hzModel(L, piyasa){ const now = Date.now(), gecmis = L.filter(o => o.kisi && o.bireyselLot && o.buyukluk && o.ilk && o.ilk < now - 2*86400000 && now - o.ilk < 2*365*86400000);
   // katilimci ~ buyukluk (log-log), yakin arzlara daha cok agirlik (yari omur 180 gun)
   let a = null, b = null, sd = .5; const P = gecmis.filter(o => o.esit); if(P.length >= 6){ let sw = 0, sx = 0, sy = 0; const W = P.map(o => Math.pow(.5, (now - o.ilk)/(180*86400000)));
@@ -1047,32 +1054,20 @@ function hzModel(L, piyasa){ const now = Date.now(), gecmis = L.filter(o => o.ki
     const lot = k => Math.max(1, Math.floor(bl/k)), ben = gecmis.filter(x => x.tavan != null).map(x => ({ x, d:Math.abs(Math.log(x.buyukluk/buy)) + (x.esit === o.esit ? 0 : 1) + Math.min(1, (now - x.ilk)/(365*86400000))*.5 })).sort((p, q) => p.d - q.d).slice(0, 10).map(p => p.x);
     const tv = ben.map(x => x.tavan).sort((p, q) => p - q), med = tv.length ? tv[Math.floor(tv.length/2)] : null, kayip = ben.filter(x => x.g30 != null).length ? ben.filter(x => x.g30 != null && x.g30 < 0).length/ben.filter(x => x.g30 != null).length : null;
     const L50 = lot(k50), tl = L50*o.fiyat, kazanc = med != null ? tl*(Math.pow(1.1, med) - 1) : null;
-    let puan = 50; if(med != null) puan += Math.min(25, (med - 2)*6); if(o.iskonto != null) puan += Math.max(-8, Math.min(10, (o.iskonto - 15)/3)); if(o.fonBorc) puan -= 8; if(o.fonYat) puan += 4; if(o.ortakSatis > .5) puan -= 8; if(/1 Yıl|2 Yıl|3 Yıl/i.test(o.satmama || "")) puan += 3;
+    let puan = 50; if(med != null) puan += Math.min(25, (med - 2)*6); if(o.iskonto != null) puan += Math.max(-8, Math.min(10, (o.iskonto - 15)/3)); if(o.fonBorc) puan -= o.fonBorc >= .3 ? 10 : 5; if(o.fonYat) puan += 4; if(o.ortakSatis > .5) puan -= 8; if(/1 Yıl|2 Yıl|3 Yıl/i.test(o.satmama || "")) puan += 3;
     if(o.aciklik != null && o.aciklik > 35) puan -= 4; if(buy > 5e9) puan -= 6; if(sicak != null) puan += Math.max(-8, Math.min(8, (sicak - 3)*3)); if(!o.esit) puan -= 6; if(piyasa === "BEKLE") puan -= 5; if(kayip != null) puan -= Math.round(kayip*10); puan = Math.max(0, Math.min(100, Math.round(puan)));
     return { kisi:[Math.round(k25), Math.round(k50), Math.round(k75)], lot:[lot(k75), L50, lot(k25)], tl:Math.round(tl), tavanMed:med, tavanDag:tv, kayip, kazanc:kazanc != null ? Math.round(kazanc) : null, puan, karar:puan >= 65 ? "KATIL" : puan >= 45 ? "KÜÇÜK KATIL" : "PAS", benzer:ben.slice(0, 5).map(x => x.kod) }; };
   return { tah, a, b, sd, n:P.length, brOran, sicak }; }
-async function hzProbe(){ const H = { "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36", "Accept":"text/html", "Accept-Language":"tr-TR,tr;q=0.9" };
-  try{ const h = await (await fetch("https://www.endeks24.com/halka-arz-soz-tutma-karnesi", { headers:H })).text(); const j = h.indexOf('id="arz-NETGL"'); console.log("PROBE2 e24 blok:", j, JSON.stringify(hzMetin(h.slice(j, j + 9000))).slice(0, 3500)); console.log("PROBE2 e24 html:", JSON.stringify(h.slice(j, j + 2500))); }catch(e){ console.log("PROBE2 e24 HATA", e.message); }
-  try{ const h = await (await fetch("https://www.getmidas.com/halka-arz-takvimi/", { headers:H })).text(); const st = [...new Set((hzMetin(h).match(/\n\s*(İşleme açıldı|[A-ZÇĞİÖŞÜa-zçğıöşü ]{4,30})\s*\n\s*[^\n]*A\.Ş\./g) || []).map(x => x.trim().split("\n")[0]))]; console.log("PROBE2 midas durumlar:", JSON.stringify(st.slice(0, 15)));
-    const L = [...h.matchAll(/href="(https:\/\/www\.getmidas\.com\/midasin-kulaklari[^"]+)"/g)].map(m => m[1]); const k = h.indexOf("NETGL"); console.log("PROBE2 midas html:", JSON.stringify(h.slice(Math.max(0, k - 1200), k + 600))); console.log("PROBE2 midas linkler:", L.length, L.slice(0, 3).join(" "));
-    if(L[0]){ const d = await (await fetch(L[0], { headers:H })).text(), t = hzMetin(d), q = t.search(/Tahsisat|Bireysel|Lot/i); console.log("PROBE2 midas detay:", JSON.stringify(t.slice(Math.max(0, q - 600), q + 2500)).slice(0, 3200)); } }catch(e){ console.log("PROBE2 midas HATA", e.message); } }
-async function halkaArzTara(eski, piyasa){ const E = { ...(eski?.detay || {}) }, yil = new Date().getUTCFullYear(), url = new Set();
-  for(const y of [yil, yil - 1]) for(let p = 1; p <= 4; p++){ let h; try{ h = await hzGet(`https://halkarz.com/k/halka-arz/${y}/${p > 1 ? `page/${p}/` : ""}`); }catch(e){ if(p === 1 && y === yil) throw e; break; }
-    const U = [...h.matchAll(/href="(https:\/\/halkarz\.com\/([a-z0-9-]+)\/)"/g)].filter(m => !/^(k|haberler|sirket-haberleri|etiket|iletisim|hakkimizda|tavan-serisi|gizlilik|page|wp-|feed|author|category)/.test(m[2]) && m[2].length > 6).map(m => m[1]);
-    const n0 = url.size; U.forEach(u => url.add(u)); if(url.size === n0) break; }
-  const L = [...url]; let yeni = 0, perf = 0;
-  for(const u of L){ const o = E[u], kesin = o?.kisi && o?.ilk && Date.now() - o.ilk > 3*86400000; if(kesin && o.gunSay >= 95) continue;
-    try{ if(!kesin){ const d = hzDetay(await hzGet(u), u); E[u] = { ...(o || {}), ...Object.fromEntries(Object.entries(d).filter(([k, v]) => v != null)) }; yeni++; }
-      if(E[u].ilk && E[u].ilk < Date.now() && (!E[u].perfT || Date.now() - E[u].perfT > 20*3600000)){ await hzPerformans(E[u]); perf++; } }catch(e){ console.log("halka arz detay:", e.message.slice(0, 120)); } await bekle(250); }
-  const Hs = Object.values(E).filter(o => o.kod || o.ad), M = hzModel(Hs, piyasa), now = Date.now();
-  const yaklasan = Hs.filter(o => !o.ilk || o.ilk > now - 86400000 || (o.talepSon && o.talepSon > now - 3*86400000 && !o.kisi)).map(o => ({ ...o, tah:M.tah(o) })).sort((x, y) => (x.talepBas || 9e15) - (y.talepBas || 9e15));
-  const ALAN = ["kod", "ad", "url", "ilk", "fiyat", "kisi", "kisiLot", "bireyselLot", "pay", "buyukluk", "esit", "tavan", "g1", "g5", "g10", "g30", "g90", "tepe", "tepeGun", "simdi", "iskonto", "pazar"];
-  const gecmis = Hs.filter(o => o.ilk && o.ilk <= now - 86400000).sort((x, y) => y.ilk - x.ilk).slice(0, 60).map(o => Object.fromEntries(ALAN.filter(k => o[k] != null).map(k => [k, o[k]])));
-  const iy = gecmis.filter(o => o.tavan != null), ist = iy.length ? { n:iy.length, ort:+(iy.reduce((t, o) => t + o.tavan, 0)/iy.length).toFixed(1), hic:iy.filter(o => o.tavan === 0).length/iy.length, bes:iy.filter(o => o.tavan >= 5).length/iy.length, kayip30:iy.filter(o => o.g30 != null && o.g30 < 0).length/Math.max(1, iy.filter(o => o.g30 != null).length) } : null;
-  if(yeni) Hs.slice(0, 3).forEach(o => console.log("  ornek arz:", JSON.stringify({ kod:o.kod, ad:(o.ad || "").slice(0, 30), fiyat:o.fiyat, pay:o.pay, dag:o.dagitim, buy:o.buyukluk, kisi:o.kisi, lot:o.kisiLot, brOran:o.bireyselOran, tarih:o.tarihY, ilk:o.ilkY, tavan:o.tavan, isk:o.iskonto })));
-  console.log(`halka arz avcisi: ${L.length} arz bulundu, ${yeni} detay okundu, ${perf} performans, ${yaklasan.length} yaklasan, model n=${M.n}${ist ? `, ort tavan ${ist.ort}` : ""}`);
-  return { t:now, detay:E, yaklasan:yaklasan.slice(0, 12), gecmis, ist, model:{ n:M.n, b:M.b, sd:M.sd, brOran:M.brOran, sicak:M.sicak } }; }
-
+async function halkaArzTara(eski, piyasa){ const now = Date.now();
+  let G = []; try{ G = hzE24(await hzGet("https://www.endeks24.com/halka-arz-soz-tutma-karnesi")); }catch(e){ console.log("halka arz gecmisi alinamadi:", e.message.slice(0, 100)); G = eski?.gecmisHam || []; }
+  let Y = { yeni:[], D:eski?.midasD || {} }; try{ Y = await hzMidas(eski?.midasD); }catch(e){ console.log("halka arz takvimi alinamadi:", e.message.slice(0, 100)); }
+  const M = hzModel(G, piyasa), kodlar = new Set(G.map(o => o.kod));
+  const yaklasan = Y.yeni.filter(o => !(o.kod && kodlar.has(o.kod) && o.durumK === "isleme_acildi")).map(o => ({ ...o, tah:M.tah(o) })).sort((a, b) => (a.talepBas || 9e15) - (b.talepBas || 9e15));
+  const iy = G.filter(o => o.tavan != null && o.ilk && now - o.ilk < 400*86400000), ist = iy.length ? { n:iy.length, ort:+(iy.reduce((t, o) => t + o.tavan, 0)/iy.length).toFixed(1), hic:iy.filter(o => o.tavan === 0).length/iy.length, bes:iy.filter(o => o.tavan >= 5).length/iy.length, kayip30:iy.filter(o => o.g30 != null && o.g30 < 0).length/Math.max(1, iy.filter(o => o.g30 != null).length), bugunZarar:iy.filter(o => o.simdi != null && o.simdi < 0).length/Math.max(1, iy.filter(o => o.simdi != null).length) } : null;
+  const gecmis = G.slice().sort((a, b) => (b.ilk || 0) - (a.ilk || 0)).slice(0, 60);
+  console.log(`halka arz avcisi: gecmis ${G.length} arz (${G.filter(o => o.kisi).length} sonuclu), takvimde ${Y.n || 0}, yaklasan ${yaklasan.length}, model n=${M.n}${ist ? `, ort tavan ${ist.ort}, 30 gunde zararda %${Math.round(ist.kayip30*100)}` : ""}`);
+  yaklasan.slice(0, 3).forEach(o => console.log("  yaklasan:", JSON.stringify({ kod:o.kod, durum:o.durum, fiyat:o.fiyat, pay:o.pay, buy:o.buyukluk, tarih:o.tarihY, tah:o.tah && { lot:o.tah.lot, kisi:o.tah.kisi, tavan:o.tah.tavanMed, karar:o.tah.karar, puan:o.tah.puan } })));
+  return { t:now, gecmis, gecmisHam:G, midasD:Y.D, yaklasan:yaklasan.slice(0, 12), ist, model:{ n:M.n, b:M.b, sd:M.sd, brOran:M.brOran, sicak:M.sicak } }; }
 async function tefasJson(yol, govde){ const r = await fetch(`https://www.tefas.gov.tr/api/funds/${yol}`, { method:"POST", headers:{ "Content-Type":"application/json", "Accept":"application/json, text/plain, */*", "User-Agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36", "Origin":"https://www.tefas.gov.tr", "Referer":"https://www.tefas.gov.tr/" }, body:JSON.stringify(govde) });
   if(!r.ok) throw new Error("TEFAS " + r.status); const j = await r.json(); return j?.resultList || j?.data || (Array.isArray(j) ? j : []); }
 const tfAl = (x, re) => { for(const k of Object.keys(x || {})) if(re.test(k)) return x[k]; return null; };
@@ -1260,7 +1255,6 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   if(!ihale?.t || Date.now() - ihale.t > 20*3600000 || (ihale.toplam && (ihale.liste?.length || 0) < ihale.toplam * .9 && Date.now() - ihale.t > 40*60000)){ ihale = await milliEmlak(eskiD.ihale?.detay || {}).catch(e => { console.log("ihale avcisi calismadi:", e.message); return eskiD.ihale || null; });
     if(ihale?.liste) console.log(`ihale avcisi: ${ihale.liste.length}/${ihale.toplam} Hazine ihalesi, ${Object.keys(ihale.detay || {}).length} detay`); }
   let tefas = eskiD.tefas || null; if(!tefas?.t || Date.now() - tefas.t > 6*3600000){ tefas = await tefasFonlar().catch(e => { console.log("TEFAS alinamadi:", e.message); return eskiD.tefas || null; }); if(tefas?.L && tefas !== eskiD.tefas) console.log(`TEFAS: ${tefas.L.length} fon`); }
-  if(!eskiD.harzProbe) await hzProbe().catch(() => {});
   let harz = eskiD.harz || null; if(!harz?.t || Date.now() - harz.t > 6*3600000){ harz = await halkaArzTara(eskiD.harz, eskiD.bistSinyal?.karar).catch(e => { console.log("halka arz alinamadi:", e.message.slice(0, 150)); return eskiD.harz || null; }); }
   let kap = eskiD.kap || null; if(!kap?.t || Date.now() - kap.t > 14*60000){ kap = await kapSon().catch(e => { console.log("KAP alinamadi:", e.message); return eskiD.kap || null; }); }
   let temel = eskiD.temel || null; if(!eskiD.temelT || Date.now() - eskiD.temelT > 6*3600000){ temel = await temelTuru(eskiD.temel, RJB ? await bistListe().catch(() => []) : [], RJN ? await nasdaqListe().catch(() => []) : []).catch(e => { console.log("temel veri:", e.message); return eskiD.temel || null; }); }
