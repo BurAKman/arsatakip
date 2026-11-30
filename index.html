@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.2";
+const SURUM_MORDOR = "v 6.3";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29792,6 +29792,53 @@ async function upbitTara(){ if(!ME?.id) return; if(Date.now() - (rdOku("upT", 0)
   if(taze.length){ try{ await pzEkle("piyasa_analiz", { sembol:"UPBIT", kaynak:"upbitDuyuru", veri:{ t:Date.now(), L:taze } }); }catch(e){}
     const msg = taze.map(o => o.coin.join(", ")).join(" · "); try{ toast("📰 Upbit listeleme: " + msg); }catch(e){} try{ if(window.Notification && Notification.permission === "granted") new Notification("📰 Upbit listeleme", { body:msg }); }catch(e){} } }
 setTimeout(() => { setInterval(() => { try{ if(typeof PC_ACIK !== "undefined" && PC_ACIK) upbitTara(); }catch(e){} }, 60000); }, 30000);
+
+/* ---------- v6.3 PETROL RADARI ----------
+   USO (WTI) ve BNO (Brent) Midas'ta kaldiracsiz ETF. Bot gunluk kapanisla 10 yillik testten gecmis kurallari tarar; burada al/hedef/stop/sure karti + kendi pozisyon takibin. */
+PZ_SEKMELER.push(["petrol", "🛢️ Petrol radarı"]); try{ V4_GRUP_SEK.kesfet.unshift("petrol"); }catch(e){} try{ PZ_GRUP.find(g => g[0] === "Keşfet")[1].unshift("petrol"); }catch(e){}
+try{ V3_BLD_TUR.push(["petrol", "🛢️ Petrol sinyali", "USO/BNO'da testten geçmiş kural gün sonu sinyal verince (Midas'tan elle alım için)"]); }catch(e){}
+function ptPozlar(){ try{ return JSON.parse(localStorage.getItem("ptPoz") || "[]"); }catch(e){ return []; } }
+function ptPozYaz(L){ try{ localStorage.setItem("ptPoz", JSON.stringify(L)); }catch(e){} }
+function ptEia(){ const d = new Date(), y = d.getUTCFullYear(), pz = (ay, n) => { const x = new Date(Date.UTC(y, ay, 1)); x.setUTCDate(1 + (7 - x.getUTCDay())%7 + (n - 1)*7); return x; };
+  const yaz = d >= pz(2, 2) && d < pz(10, 1), saat = yaz ? 14 : 15; let e = new Date(Date.UTC(y, d.getUTCMonth(), d.getUTCDate(), saat, 30));
+  while(e.getUTCDay() !== 3 || e <= d) e = new Date(e.getTime() + 86400000);
+  const ms = e - d, g = Math.floor(ms/86400000), s = Math.floor(ms%86400000/3600000);
+  return { e, yazi:e.toLocaleString("tr-TR", { weekday:"long", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }), kalan:(g ? g + " gün " : "") + s + " saat" }; }
+function ptAldim(sem, id){ const L = v3Dur().petrol?.L?.[sem], k = L?.kurallar?.find(q => q.id === id); if(!k) return;
+  const s = k.sinyal || k.acik, gir = prompt(`${sem} Midas alış fiyatın ($)?`, String(s?.al ?? s?.g ?? L.f).replace(".", ",")); const f = sayiCoz(gir || ""); if(!(f > 0)) return;
+  const P = ptPozlar(); P.push({ id:Date.now(), sem, kural:id, ad:k.ad, al:f, hedef:+(f + k.hK*L.atr).toFixed(2), stop:+(f - k.sK*L.atr).toFixed(2), gun:k.gun, t:Date.now() }); ptPozYaz(P); try{ pzTablo(); }catch(e){} }
+function ptSil(id){ ptPozYaz(ptPozlar().filter(p => p.id !== id)); try{ pzTablo(); }catch(e){} }
+function ptIsGunu(t){ let n = 0; const d = new Date(t); d.setHours(23, 59); const s = new Date(); while(d < s){ d.setDate(d.getDate() + 1); if(d.getDay() % 6) n++; } return n; }
+V3_PANEL.petrol = function(k){ const Z = v3Dur().petrol, L = Z?.L || {}, f = v => v == null ? "—" : (+v).toFixed(2), pc = v => v == null ? "—" : `<b class="${v > 0 ? "art" : v < 0 ? "az" : ""}">${v > 0 ? "+" : ""}${v}%</b>`, tr = t => new Date(t).toLocaleDateString("tr-TR", { day:"numeric", month:"short" });
+  const E = ptEia(), P = ptPozlar();
+  const pozHtml = P.map(p => { const x = L[p.sem], f0 = x?.f, kz = f0 ? +((f0/p.al - 1)*100).toFixed(2) : null, gg = ptIsGunu(p.t), kalan = p.gun - gg;
+    const isik = f0 == null ? ["izle", ""] : f0 >= p.hedef ? ["SAT · hedef geldi", "art"] : f0 <= p.stop ? ["SAT · stop", "az"] : kalan <= 0 ? ["SAT · süre doldu", "az"] : ["TUT", ""];
+    return `<div class="ptPoz"><div><b>${p.sem}</b> <small>${esc(p.ad)}</small><br><small>Alış ${f(p.al)} $ · hedef <span class="art">${f(p.hedef)} $</span> · stop <span class="az">${f(p.stop)} $</span> · ${tr(p.t)}</small></div>
+      <div class="sag"><span class="ptIsik ${isik[1]}">${isik[0]}</span><br><small>şimdi ${f(f0)} $ · ${pc(kz)} · ${kalan > 0 ? kalan + " işlem günü kaldı" : "süre bitti"}</small><br><button class="ptX" onclick="ptSil(${p.id})">kapat/sil</button></div></div>`; }).join("");
+  const kart = (sem, x) => `<section class="ptKart"><div class="ptBas"><div><b>${esc(x.ad)}</b><small>Son kapanış ${tr(x.tarih)} · trend: <b>${esc(x.trend)}</b> · RSI14 ${x.rsi14}</small></div><div class="sag"><b class="ptF">${f(x.f)} $</b><small>gün ${pc(x.d1)} · hafta ${pc(x.d5)}</small></div></div>
+    <div class="ptSev"><span>EMA20 <b>${f(x.e20)}</b></span><span>EMA50 <b>${f(x.e50)}</b></span><span>EMA200 <b>${f(x.e200)}</b></span><span>Günlük oynaklık (ATR) <b>${f(x.atr)} $</b> <small>≈ %${(x.atr/x.f*100).toFixed(1)}</small></span></div>
+    ${x.kurallar.map(q => { const s = q.sinyal, a = q.acik, I = q.ist;
+      const ust = s ? `<div class="ptSin al"><b>🟢 AL SİNYALİ (${tr(s.tarih)} kapanışı)</b><div class="ptPlan"><span>Giriş<b>${f(s.al)} $</b><small>ertesi gün açılışa yakın; ${f(s.al + .3*x.atr)} $ üstünü kovalama</small></span><span>Hedef<b class="art">${f(s.hedef)} $</b><small>+${((s.hedef/s.al - 1)*100).toFixed(1)}% · Midas'ta limit satış</small></span><span>Stop<b class="az">${f(s.stop)} $</b><small>−${((1 - s.stop/s.al)*100).toFixed(1)}% · Midas'ta stop emri</small></span><span>Süre<b>en fazla ${q.gun} işlem günü</b><small>gelmezse süre bitiminde kapanıştan sat${q.id === "r2" ? "; RSI2 70 üstü çıkarsa erken sat" : ""}</small></span></div><button class="ptAl" onclick="ptAldim('${sem}','${q.id}')">✅ Aldım, takibe al</button></div>`
+        : a ? `<div class="ptSin acik"><b>⏳ Açık işlem (sinyal ${tr(a.t)})</b> giriş ${f(a.g)} $ · hedef ${f(a.hed)} $ · stop ${f(a.st)} $ · ${a.kalan > 0 ? a.kalan + " işlem günü kaldı" : "bugün süre doluyor"}. Kaçırdıysan bu fiyattan yeni girme.</div>`
+        : `<div class="ptSin bekle"><b>⚪ Sinyal yok</b> · ${esc(q.durum)}</div>`;
+      return `<div class="ptKural"><div class="ptKB"><b>${esc(q.ad)}</b><small>hedef ${q.hK}×ATR · stop ${q.sK}×ATR · max ${q.gun} gün</small></div>${ust}
+        <div class="ptIst"><span>10 yıl: <b>${I.n}</b> işlem (yılda ~${I.yilda})</span><span>işlem başı ${pc(I.ort)}</span><span>isabet <b>%${I.isabet}</b></span><span>toplam ${pc(I.toplam)}</span><span>son 3 yıl ${pc(I.son3)}</span></div>
+        ${q.son?.length ? `<details><summary>Son ${q.son.length} işlem</summary><table class="pzT ptT"><thead><tr><th>Sinyal</th><th class="sag">Giriş</th><th class="sag">Hedef</th><th class="sag">Stop</th><th class="sag">Çıkış</th><th class="sag">Net</th><th>Neden</th></tr></thead><tbody>${q.son.map(t => `<tr><td>${tr(t.t)} → ${tr(t.ct)}</td><td class="sag mono">${f(t.g)}</td><td class="sag mono">${f(t.hed)}</td><td class="sag mono">${f(t.st)}</td><td class="sag mono">${f(t.cik)}</td><td class="sag">${pc(t.net)}</td><td><small>${esc(t.neden)} · ${t.gun} gün</small></td></tr>`).join("")}</tbody></table></details>` : ""}</div>`; }).join("")}</section>`;
+  k.innerHTML = `<div class="v54 pt">
+    <section class="v51Ust"><div><b>🛢️ Petrol radarı · USO / BNO</b><small>Kaldıraçsız, paran kadar. Bot her gün kapanıştan sonra 10 yıllık testte artı çıkmış kuralları tarar; sinyal gelirse giriş, hedef, stop ve en fazla kaç gün bekleyeceğin burada yazar.${Z?.t ? " · güncelleme " + new Date(Z.t).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) : ""}</small></div></section>
+    <div class="ptEia">📅 <b>EIA stok raporu:</b> ${E.yazi} (TR) · <b>${E.kalan}</b> kaldı. O saatte fiyat sert oynar; yeni girişi raporu geçince yap, stop'un zaten kurulu olsun. Tatil haftalarında 1 gün kayabilir. OPEC+ toplantı haberleri de benzer sıçrama yapar.</div>
+    ${P.length ? `<section class="ptKart"><b>📌 Benim petrol pozisyonlarım</b>${pozHtml}</section>` : ""}
+    ${Object.keys(L).length ? Object.entries(L).map(([s, x]) => kart(s, x)).join("") : `<div class="pcBos">Petrol verisi botun bir sonraki turunda gelir.</div>`}
+    <p class="pzNot"><b>Nasıl kullanılır:</b> sinyal günün kapanışıyla oluşur → ertesi gün ABD açılışında (TR kışın 17:30, yazın 16:30) Midas'tan al → hemen hedefe limit satış ve stop emri koy → süre dolunca hâlâ açıksa sat. USO WTI'yi, BNO Brent'i takip eder; ikisi de vadeli kontratları her ay devirdiği için uzun tutunca "roll" maliyeti yer, bu yüzden haftalık işlem mantıklı. Gerçekçi beklenti: işlem başı +%0,3–0,9, yılda 5–12 işlem; 10 yılda düz tutmak (BNO) bazı kurallardan iyi çıktı. Kayıplı yıllar var.</p></div>`; };
+{ const st = document.createElement("style"); st.textContent = `.pt .ptKart{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ptBas{display:flex;justify-content:space-between;gap:10px}.ptBas small,.ptKB small{display:block;color:#8E8C93;font-size:11.5px}.ptF{font-size:20px}.sag{text-align:right}
+.ptSev{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#B9B7BE}.ptKural{border-top:1px solid rgba(255,255,255,.06);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.ptSin{padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.45}.ptSin.al{background:rgba(79,208,138,.10);border:1px solid rgba(79,208,138,.35)}.ptSin.acik{background:rgba(240,185,11,.09)}.ptSin.bekle{background:rgba(255,255,255,.04);color:#B9B7BE}
+.ptPlan{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}.ptPlan span{display:flex;flex-direction:column;font-size:11px;color:#8E8C93}.ptPlan b{font-size:15px;color:#F4F3F6}.ptPlan b.art{color:#4FD08A}.ptPlan b.az{color:#FF6B6B}
+.ptIst{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:#8E8C93}.ptT td,.ptT th{font-size:11.5px}.ptAl,.ptX{border:0;border-radius:8px;padding:7px 12px;font-weight:800;cursor:pointer;background:#4FD08A;color:#0B0B0E}.ptX{background:rgba(255,255,255,.08);color:#B9B7BE;padding:4px 9px;font-size:11px;margin-top:4px}
+.ptEia{font-size:12.5px;padding:10px 12px;border-radius:10px;background:rgba(91,157,255,.09);line-height:1.45}.ptPoz{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12.5px}.ptPoz small{color:#8E8C93}
+.ptIsik{font-weight:800;font-size:12px;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.07)}.ptIsik.art{background:rgba(79,208,138,.18);color:#4FD08A}.ptIsik.az{background:rgba(255,107,107,.16);color:#FF6B6B}
+@media(max-width:600px){.ptBas,.ptPoz{flex-direction:column}.sag{text-align:left}}`; document.head.appendChild(st); }
 
 // v3.0 hiz: uygulama acildiktan sonra bos anda grafik kutuphanesi + bot verisi + piyasa listeleri isitilir; Piyasalar ve detay aninda acilir
 setTimeout(() => { const isit = () => { try{ if(!ME?.id || !navigator.onLine) return; pzLib().catch(() => {}); pzBotYukle().catch(() => {});
