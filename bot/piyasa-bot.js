@@ -539,6 +539,7 @@ const KASA_AYAR = { disiplin:{ risk:5, maks:4, payTavan:.33, butce:12, denemeMak
                     kumar:{ risk:3, maks:6, ad:"Kumar", kelly:.25, tavan:.2, ayiMaks:4, ayiKat:.75, butce:15, denemeMaks:4, makro:false },
                     trader:{ risk:1.5, maks:3, payTavan:.33, butce:6, gunMaks:6, gunHedef:2, gunZarar:1.5, ad:"Trader" },
                     karma:{ risk:2.5, maks:5, payTavan:.25, butce:12, gunZarar:2.5, ad:"Ana kasa (karma)" } };   // v2.12: disiplinli (swing) + trader (gun ici) + aktif ogrenen model; "nihai bot" adayi
+const bmK = x => String(x.k).replace("KRIPTO:", "") + "/" + x.alt + (x.deneme ? "*" : "");
 const BUYUK = /^KRIPTO:(BTC|ETH|SOL|XRP|BNB|ADA|DOGE|TRX|LTC|AVAX|LINK|DOT|BCH|SUI|TON|XLM|HBAR)$/;   // birlikte hareket eden buyukler: kasa basina ayni anda 1
 const FREN = { seri:3, seriSaat:24, dusus:.15, dususKat:.5, sogukSaat:24 };
 // canli kanit: ayarin KENDISINE gore (surum/sira degil). Egitim ayni ayari tekrar secerse gecmis canli sonuclari birikmeye devam eder.
@@ -1393,7 +1394,7 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
     for(const o of S.slice(0, 4)){ const k = "KRIPTO:" + o.b; if(acikRd.has(k)) continue; try{ const K = await klines(o.b + "USDT", "15m", 2); const c = +K?.c?.[K.c.length - 1]; if(!(c > 0)) continue;
         yeniRd.push({ user_id:UID, k, alt:"rd", ai:0, algo:A.surum, giris:c, hedef:c*1.75, stop:c*.88, t:new Date().toISOString(), son:new Date(Date.now() + 48*3600000).toISOString(),
           oz:{ alt:"rd", tip:"radar", pazar:"kripto", iz:{ m:1, atr:c*.15 }, hk:o.hk, m4:o.m4, bn:o.b + "USDT" }, kaynak:"bot", durum:"acik" }); }catch(e){} }
-    if(yeniRd.length){ const r2 = await sb("piyasa_sanal", "POST", yeniRd, { Prefer:"return=representation" }); if(Array.isArray(r2)) T1.eklenen.push(...r2); console.log(`radar islemi: ${yeniRd.map(x => x.k).join(", ")}`); }
+    if(yeniRd.length){ const r2 = await sb("piyasa_sanal", "POST", yeniRd, { Prefer:"return=representation" }); if(Array.isArray(r2)) T1.eklenen.push(...r2); console.log(`radar islemi: ${yeniRd.map(x => x.k).join(", ")} · kayit ${Array.isArray(r2) ? r2.length : JSON.stringify(r2).slice(0, 160)}`); }
     A.rd = { tip:"radar", ad:"Radar · hacim patlaması (Binance TR)", aktif:false }; }catch(e){ console.log("radar islemi:", e.message); }
   // v6.0 listeleme vurgunu: Binance/Upbit'te yeni listeleme duyurusu (son 45 dk) ve coin Binance TR'de zaten varsa -> piyango deneme islemi (hedef %60, stop %15, 24 saat)
   try{ const LS = (HABER?.listing || []).filter(o => Date.now() - o.t < 45*60000), acikLs = new Set((await sb(`piyasa_sanal?user_id=eq.${UID}&alt=eq.ls&t=gte.${new Date(Date.now() - 3*86400000).toISOString()}&select=k`) || []).map(x => x.k)), yeniLs = [], BT = await binanceTrSet().catch(() => null);
@@ -1443,6 +1444,7 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
       K.acik = K.acik.filter(p => { if(/^KRIPTO:/.test(p.k)) return true; const a = AN0[p.id], net = a?.pnl ?? 0; K.bakiye += p.para*net/100; K.islem++; if(net > 0) K.kazan++;
         (K.gecmis = K.gecmis || []).push({ id:p.id, k:p.k, alt:p.alt, ai:p.ai, para:p.para, not:p.not, tur:K.tur, net:+net.toFixed(2), kz:+(p.para*net/100).toFixed(2), neden:"kasa sadece kripto: anlık fiyattan çıkarıldı", t:p.t, ct:Date.now() }); n++; return false; }); }
     if(n) console.log(`kripto-only: ${n} BIST/NASDAQ pozisyonu kasalardan cikarildi`); }
+  console.log(`adaylar: disiplin ${disiplinAday.length} · piyango ${herAday.length} (${herAday.slice(0, 6).map(x => bmK(x)).join(", ")}) · kumar ${kumarAday.length}`);
   kasa.disiplin = kasaIsle(kasa.disiplin || kasaYeni(), kapanmis, disiplinAday, KASA_AYAR.disiplin, ortam); kasa.her = kasaIsle(kasa.her || kasaYeni(), kapanmis, herAday, KASA_AYAR.her, ortam); kasa.kumar = kasaIsle(kasa.kumar || kasaYeni(), kapanmis, kumarAday, KASA_AYAR.kumar, ortam); kasa.trader = kasaIsle(kasa.trader || kasaYeni(), kapanmis, [], KASA_AYAR.trader, ortam);   // v5.9: 3 kasa (disiplinli, piyango, kumar); trader ve ana kasa yeni islem acmaz, aciklar kendi kapanir
   A.meta = await metaOgren(A.meta).catch(e => { console.log("meta model:", e.message); return A.meta || null; });
   const metaGec = x => { const M = A.meta; if(!M?.aktif) return true; const v = metaOz(x.oz); if(!v) return true; const p = tahmin(M, v); x.metaP = +p.toFixed(3); return p >= M.esik; };
