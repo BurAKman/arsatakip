@@ -549,15 +549,16 @@ async function bulutRadar(eskiDurum){ const B = BULUT = { gor:{}, satGor:{}, tep
 /* v6.7 OTOMATIK SANAL TAKIP: radarda yanan HER sinyal (PC'nin ve bulutun, erken / cok erken / ucmus) tiklamaya gerek kalmadan isik kurallariyla sanal takip edilir:
    zarar kes -%20, +%15'i gordukten sonra tepeden %30 geri cekilirse kar kilidi, en gec 96 saat. 5 dakikalik mumla tepe/dip izlenir. Ayni coin+tur 12 saatte bir kez girer.
    Karne: tur ve skor bandina gore gercek sonuc, en yuksek gorulen kazanc (tepe) ve tepeye kac dakikada ulastigi. Amac: "10 dakikada %38" adaylarini ayirt eden isaretleri bulmak. */
-async function otoTakip(eskiDurum, bulutS){ const O = { acik:[], kapali:[], gor:{}, ...(eskiDurum?.oto || {}) }, simdi = Date.now(); O.t = simdi;
+async function otoTakip(eskiDurum, bulutS){ const O = { acik:[], kapali:[], gor:{}, ...(eskiDurum?.oto || {}) }, simdi = Date.now(); O.t0 = Math.max(simdi - 6*3600000, O.t || 0); O.t = simdi; const atla = [];
   for(const k of Object.keys(O.gor)) if(simdi - O.gor[k] > 2*86400000) delete O.gor[k];
   // 1) yeni sinyaller
-  const yeni = []; try{ const r = await sb(`piyasa_analiz?kaynak=in.(btrRadar,rdHam)&created_at=gte.${new Date(simdi - 40*60000).toISOString()}&select=veri,kaynak`);
+  const yeni = []; try{ const r = await sb(`piyasa_analiz?kaynak=in.(btrRadar,rdHam)&created_at=gte.${new Date(Math.min(simdi - 40*60000, O.t0 - 20*60000)).toISOString()}&select=veri,kaynak`);
     for(const row of r || []) for(const o of row.veri?.L || []) yeni.push({ ...o, kaynak:row.veri?.bulut ? "bulut" : "pc" }); }catch(e){ console.log("oto takip okuma:", e.message); }
   for(const o of bulutS || []) yeni.push({ ...o, kaynak:"bulut" });
   let eklenen = 0; for(const o of yeni){ if(!o?.b || !o.tur) continue; const key = o.b + "|" + o.tur; if(O.gor[key] && simdi - O.gor[key] < 12*3600000) continue; if(O.acik.some(a => a.b === o.b)) continue;
+    if(!String(o.s || "").endsWith("USDT") && !(await klines(o.b + "USDT", "5m", 1).then(K => K?.c?.length).catch(() => 0))){ atla.push(o.b + " (Binance küresel USDT paritesi yok)"); O.gor[key] = simdi; continue; }
     let f = String(o.s || "").endsWith("USDT") ? +o.f : null; const ts = o.t || simdi;
-    if(!(f > 0)){ try{ const K = await klines(o.b + "USDT", "5m", 1); f = +K?.c?.[K.c.length - 1]; }catch(e){} } if(!(f > 0)) continue;
+    if(!(f > 0)){ try{ const K = await klines(o.b + "USDT", "5m", 1); f = +K?.c?.[K.c.length - 1]; }catch(e){} } if(!(f > 0)){ atla.push(o.b + " (fiyat yok)"); continue; }
     O.gor[key] = simdi; O.acik.push({ b:o.b, tur:o.tur, skor:o.skor ?? null, hk:o.hk ?? null, m4:o.m4 ?? null, dd7:o.dd7 ?? null, fon:o.fon ?? null, alici:o.alici ?? null, kaynak:o.kaynak, g:f, t:ts, tepe:f, tepeT:ts, dip:f, son:ts }); eklenen++; }
   // 2) acik takipleri 5 dakikalik mumla isle
   const kapanan = [];
@@ -575,6 +576,7 @@ async function otoTakip(eskiDurum, bulutS){ const O = { acik:[], kapali:[], gor:
   O.kapali = O.kapali.slice(0, 500);
   for(const a of O.acik){ a.tepeY = +((a.tepe/a.g - 1)*100).toFixed(1); a.tepeDk = Math.round((a.tepeT - a.t)/60000); a.kz = a.f ? +((a.f/a.g - 1)*100).toFixed(1) : null; }
   const n = O.kapali.length, ort = n ? O.kapali.reduce((s, x) => s + x.net, 0)/n : 0;
+  console.log(`oto takip gelen: ${yeni.map(o => `${o.b}/${o.tur}/${o.kaynak}`).join(", ") || "-"}${atla.length ? " · atlanan: " + atla.join(", ") : ""}`); O.atla = atla.slice(0, 20);
   console.log(`oto takip: +${eklenen} yeni · ${O.acik.length} açık · ${kapanan.length} kapandı${kapanan.length ? " (" + kapanan.map(x => `${x.b} ${x.net}%`).join(", ") + ")" : ""} · toplam ${n} kapalı, ort ${ort.toFixed(1)}%`);
   return O; }
 /* ---------- egitim ---------- */
