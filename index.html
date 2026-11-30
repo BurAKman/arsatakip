@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.0.2";
+const SURUM_MORDOR = "v 6.0.3";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29521,6 +29521,14 @@ async function rdTara(elle){
       let tp = 0, dd7 = 0; for(const k of K.slice(Math.max(0, n - 168), n - 4)){ tp = Math.max(tp, +k[2]); dd7 = Math.min(dd7, +k[3]/tp - 1); }   // 7 gunde gorulen en derin cokus (tepeden sonraki dip)
       Object.assign(x, { hk:+hk.toFixed(1), m4:+(m4*100).toFixed(1), m1:+(m1*100).toFixed(1), dipten:+(dipten*100).toFixed(1), dd7:+(dd7*100).toFixed(0), fon:FN[x.b] ?? null, trend:TR.indexOf(x.b) });
       if(hk >= 2.5) await rdOI(x);
+      { const c0 = c[n - 1], H = K.map(k => +k[2]), Lw = K.map(k => +k[3]), dir = [];
+        for(let j = 3; j < n - 3; j++) if(H[j] > c0*1.03 && H[j] >= Math.max(...H.slice(j - 3, j + 4))) dir.push(H[j]);   // ustteki salinim tepeleri = direncler
+        dir.sort((a, b) => a - b); const t7 = Math.max(...H.slice(Math.max(0, n - 168))), dip = Math.min(...Lw.slice(n - 24)), olcu = c0 + (c0 - dip);
+        const H1 = dir[0] || Math.min(olcu, c0*1.25), H2 = Math.max(dir[1] || 0, t7 > c0*1.05 ? t7 : 0, olcu, H1*1.1);
+        x.hedef = [{ ad:"1. hedef", f:H1, y:+((H1/c0 - 1)*100).toFixed(1), not:dir[0] ? "ilk direnç (yakın tepe)" : "ölçülü hareket" },
+          { ad:"2. hedef", f:H2, y:+((H2/c0 - 1)*100).toFixed(1), not:t7 >= H2*.98 ? "7 günlük tepe (çöküş öncesi fiyat)" : "ölçülü hareket / üst direnç" },
+          { ad:"vurgun", f:c0*1.75, y:75, not:"botun üst hedefi" }].filter((h, i, A) => h.y > 3 && (i === 0 || h.y > A[i - 1].y + 2));
+        x.stopF = c0*.88; }
       rdSkor(x);
       if(hk >= 4 && m4 >= .06 && m4 <= .4 && dipten <= .6) S.push({ ...x, tur:"erken" });
       else if(hk >= 3 && (m4 > .4 || dipten > .6)) S.push({ ...x, tur:"gec" }); }catch(e){} }));
@@ -29538,7 +29546,7 @@ try{ V3_BLD_TUR.push(["radar", "🚀 Hacim patlaması", "Binance TR'de bir coini
 V3_PANEL.radar = function(k){
   const f = v => v == null ? "—" : (+v).toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 6 : v < 100 ? 4 : 2 }), yz = v => v == null ? "—" : `<b class="${v > 0 ? "art" : v < 0 ? "az" : ""}">${v > 0 ? "+" : ""}${(+v).toFixed(1).replace(".", ",")}%</b>`;
   const G = rdOku("rdGecmis", []), simdi = b => RD.tum.find(x => x.b === b)?.f;
-  const sat = x => `<tr title="${esc((x.neden || []).join(" · "))}"><td><b>${esc(x.b)}</b> <small class="soluk">${esc(x.q)}</small>${x.neden?.length ? `<br><small class="soluk">${esc(x.neden.slice(0, 3).join(" · "))}</small>` : ""}</td><td class="sag mono"><b>${x.skor ?? "—"}</b></td><td class="sag mono">${f(x.f)}</td><td class="sag">${yz(x.m1)}</td><td class="sag">${yz(x.m4)}</td><td class="sag">${yz(x.ch)}</td><td class="sag mono"><b>${x.hk ?? "—"}x</b></td><td>${x.tur === "erken" ? `<span class="v54Kr art">🚀 erken</span>` : x.tur === "gec" ? `<span class="v54Kr az">🔥 uçmuş</span>` : ""}</td></tr>`;
+  const sat = x => `<tr title="${esc((x.neden || []).join(" · "))}"><td><b>${esc(x.b)}</b> <small class="soluk">${esc(x.q)}</small>${x.neden?.length ? `<br><small class="soluk">${esc(x.neden.slice(0, 3).join(" · "))}</small>` : ""}${x.hedef?.length && x.tur ? `<br><small class="rdHd">🎯 ${x.hedef.map(h => `${h.ad} <b class="art">+%${String(h.y).replace(".", ",")}</b> (${f(h.f)})`).join(" · ")} · 🛑 stop <b class="az">−%12</b> (${f(x.stopF)})</small>` : ""}</td><td class="sag mono"><b>${x.skor ?? "—"}</b></td><td class="sag mono">${f(x.f)}</td><td class="sag">${yz(x.m1)}</td><td class="sag">${yz(x.m4)}</td><td class="sag">${yz(x.ch)}</td><td class="sag mono"><b>${x.hk ?? "—"}x</b></td><td>${x.tur === "erken" ? `<span class="v54Kr art">🚀 erken</span>` : x.tur === "gec" ? `<span class="v54Kr az">🔥 uçmuş</span>` : ""}</td></tr>`;
   const izle = RD.tum.filter(x => x.hk != null && !RD.L.includes(x)).sort((a, b) => b.hk - a.hk).slice(0, 12);
   k.innerHTML = `<div class="v54" id="rdKutu">
     <section class="v51Ust"><div><b>🚀 Patlama radarı</b><small>Binance TR'deki bütün coinler (${RD.tum.length || "—"}) uygulama açıkken 4 dakikada bir taranır. Saatlik hacmi normalinin 4 katını geçip fiyatı 4 saatte %6–40 yükselmiş, yani hareketin başındaki coinler “erken” sinyal olur; telefona bildirim gider ve piyango kasası deneme işlemi açar. Skor; hacim patlaması, çöküş sonrası dönüş, vadeli piyasada fonlama ve açık pozisyon (short sıkışması), CoinGecko trendi ve coinin küçüklüğünden hesaplanır. ${RD.t ? "Son tarama " + new Date(RD.t).toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit" }) : ""}${RD.durum ? ` · <b class="az">${esc(RD.durum)}</b>` : ""}</small></div><span style="flex:1"></span><button class="pill sade" onclick="rdTara(true)">${RD.is ? "Taranıyor…" : "Şimdi tara"}</button></section>
@@ -29610,11 +29618,12 @@ bmCiz = b59Ciz;
 const rdTakip = () => rdOku("rdTakip", []);
 function rdAldim(b, s){ const x = RD.tum.find(o => o.b === b) || RD.L.find(o => o.b === b), f = x?.f; if(!f) return toast("Fiyat alınamadı, biraz sonra dene");
   const tl = +(prompt(`${b} için kaç TL aldın? (boş bırakırsan 1000)`, "1000") || 1000) || 1000; const L = rdTakip().filter(o => o.b !== b);
-  L.unshift({ b, s:s || x.s, giris:f, tepe:f, tl, t:Date.now(), durum:"TUT" }); rdYaz("rdTakip", L); toast(`🟢 ${b} takipte: SAT ışığı yanınca bildirim gelecek`); rdTakipKontrol(true); }
+  L.unshift({ b, s:s || x.s, giris:f, tepe:f, tl, t:Date.now(), durum:"TUT", hedef:(x.hedef || []).map(h => ({ ad:h.ad, f:h.f, y:h.y, not:h.not })) }); rdYaz("rdTakip", L); toast(`🟢 ${b} takipte: SAT ışığı yanınca bildirim gelecek`); rdTakipKontrol(true); }
 function rdSattim(b){ rdYaz("rdTakip", rdTakip().filter(o => o.b !== b)); if(PZ.sekme === "radar") V3_PANEL.radar(document.getElementById("rdKutu").parentElement); }
 async function rdTakipKontrol(ciz){ const L = rdTakip(); if(!L.length) return; let degisti = false; const yeniSat = [];
   for(const o of L){ try{ let f = RD.tum.find(x => x.b === o.b)?.f; if(!f){ const j = await rdJ(`/api/v3/ticker/price?symbol=${o.s}`); f = +j?.price; } if(!(f > 0)) continue;
       o.f = f; o.tepe = Math.max(o.tepe || o.giris, f); const kz = f/o.giris - 1, tepeK = o.tepe/o.giris - 1; let neden = null;
+      (o.hedef || []).forEach(h => { if(f >= h.f && !h.ok){ h.ok = Date.now(); try{ toast(`🎯 ${o.b}: ${h.ad} geldi (+%${h.y}) · ${h.not}. İstersen bir kısmını sat, kalanı ışığa bırak`); }catch(e){} try{ if(window.Notification && Notification.permission === "granted") new Notification(`🎯 ${o.b}: ${h.ad} geldi (+%${h.y})`, { body:"İstersen bir kısmını sat, kalanını SAT ışığına bırak." }); }catch(e){} } });
       if(kz >= .75) neden = "hedef (+%75) geldi";
       else if(kz <= -.12) neden = "zarar kes (−%12)";
       else if(tepeK >= .15 && f <= o.tepe*.88) neden = `kâr kilidi: tepeden %12 geri çekildi (tepe +%${Math.round(tepeK*100)})`;
@@ -29637,11 +29646,11 @@ async function rdTakipKontrol(ciz){ const L = rdTakip(); if(!L.length) return; l
       <div class="pzTabloSar"><table class="pzT"><thead><tr><th>Coin</th><th class="sag">Alış</th><th class="sag">Şimdi</th><th class="sag">K/Z</th><th class="sag">Tepe</th><th>Işık</th><th></th></tr></thead><tbody>
       ${L.map(o => { const f = o.durum === "SAT" ? o.satF : o.f || o.giris, kz = f/o.giris - 1; return `<tr class="${o.durum === "SAT" ? "rdSatS" : ""}"><td><b>${esc(o.b)}</b><br><small class="soluk">${new Date(o.t).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })} · ${bmTl(o.tl)}</small></td>
         <td class="sag mono">${(+o.giris).toLocaleString("tr-TR", { maximumFractionDigits:6 })}</td><td class="sag mono">${(+(o.f || o.giris)).toLocaleString("tr-TR", { maximumFractionDigits:6 })}</td><td class="sag">${yz(kz)}<br><small>${Math.round(o.tl*kz) >= 0 ? "+" : ""}${Math.round(o.tl*kz)} ₺</small></td><td class="sag">${yz((o.tepe || o.giris)/o.giris - 1)}</td>
-        <td>${o.durum === "SAT" ? `<span class="rdIsik sat">🔴 SAT</span><br><small>${esc(o.neden)}</small>` : `<span class="rdIsik tut">🟢 TUT</span><br><small>stop ${(o.tepe/o.giris - 1) >= .15 ? "tepeden −%12" : "−%12"} · hedef +%75</small>`}</td><td><button class="pill sade" onclick="rdSattim('${esc(o.b)}')">Sattım</button></td></tr>`; }).join("")}</tbody></table></div>
+        <td>${o.durum === "SAT" ? `<span class="rdIsik sat">🔴 SAT</span><br><small>${esc(o.neden)}</small>` : `<span class="rdIsik tut">🟢 TUT</span><br><small>stop ${(o.tepe/o.giris - 1) >= .15 ? "tepeden −%12" : "−%12"}${(o.hedef || []).length ? " · " + o.hedef.map(h => `${(o.f || o.giris) >= h.f ? "✅" : "🎯"} ${h.ad} +%${String(h.y).replace(".", ",")}`).join(" · ") : " · hedef +%75"}</small>`}</td><td><button class="pill sade" onclick="rdSattim('${esc(o.b)}')">Sattım</button></td></tr>`; }).join("")}</tbody></table></div>
       <p class="pzNot">Işık kuralı: hedef +%75 · zarar kes −%12 · +%15'i gördükten sonra tepeden %12 geri çekilirse kârı kilitle · kârdayken ivme biterse sat · en geç 48 saat. Uygulama açıkken her 4 dakikada kontrol edilir, telefona da bildirim gider.</p>`;
     kutu.insertBefore(d, kutu.children[1]); }; }
 { const eski = rdTara; rdTara = async function(){ const r = await eski.apply(this, arguments); try{ await rdTakipKontrol(); }catch(e){} return r; }; }
-{ const st = document.createElement("style"); st.textContent = `.rdTk{padding:12px;border-radius:12px;background:rgba(79,208,138,.05);border:1px solid rgba(79,208,138,.25);display:flex;flex-direction:column;gap:8px}.rdIsik{font-weight:800;font-size:12.5px;padding:3px 9px;border-radius:7px;display:inline-block}.rdIsik.tut{background:rgba(79,208,138,.15);color:#4FD08A}.rdIsik.sat{background:rgba(255,90,100,.18);color:#FF5A64;animation:rdYan 1s infinite alternate}@keyframes rdYan{to{opacity:.55}}.rdSatS td{background:rgba(255,90,100,.05)}.rdAl{white-space:nowrap}`; document.head.appendChild(st); }
+{ const st = document.createElement("style"); st.textContent = `.rdTk{padding:12px;border-radius:12px;background:rgba(79,208,138,.05);border:1px solid rgba(79,208,138,.25);display:flex;flex-direction:column;gap:8px}.rdIsik{font-weight:800;font-size:12.5px;padding:3px 9px;border-radius:7px;display:inline-block}.rdIsik.tut{background:rgba(79,208,138,.15);color:#4FD08A}.rdIsik.sat{background:rgba(255,90,100,.18);color:#FF5A64;animation:rdYan 1s infinite alternate}@keyframes rdYan{to{opacity:.55}}.rdSatS td{background:rgba(255,90,100,.05)}.rdAl{white-space:nowrap}.rdHd{color:#C9C7CE!important}`; document.head.appendChild(st); }
 
 /* ---------- v5.9 BAY PIPO · KRIPTO RONTGENI (coin detayinda) ----------
    Emir akisi (agresif alici payi, CVD), VWAP / hacim profili, vadeli piyasa (fonlama, acik pozisyon, long/short), CoinGecko trend + sektor + dolasimdaki arz, Korku-Acgozluluk. */
