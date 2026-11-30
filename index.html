@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 5.5.1";
+const SURUM_MORDOR = "v 5.6";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29273,19 +29273,21 @@ async function ptAc(parselId){
   const { data:p } = await sb.from("parcels").select("*").eq("id", parselId).single(); if(!p) return toast("Parsel bulunamadı");
   const anah = `${String(p.mahalle || "").toLocaleUpperCase("tr-TR").trim()}|${p.ada || ""}|${p.parsel || ""}`;
   let kay = null; try{ kay = JSON.parse(localStorage.getItem("ptKay:" + parselId) || "null"); }catch(e){}
-  const H0 = kay || PT_HAZIR[anah] || { pay:"", min:350, max:450, liste:"" };
+  const H0 = kay || PT_HAZIR[anah] || { pay:"", min:null, max:null, liste:"" };
   PT = { parselId, p, tapu:+p.alan_m2 || +gercekAlan(p) || 0, secili:null };
+  const mevcut = (PARCA_LISTE || []).filter(o => !o._sil), mevNo = Math.max(0, ...mevcut.map(o => parseInt(o.no) || 0)); PT.mevNo = mevNo;
   document.getElementById("ptPen")?.remove();
   const d = document.createElement("div"); d.id = "ptPen"; d.className = "ptPen";
   d.innerHTML = `<div class="card ptK">
     <div class="ptBas"><b>⚖️ Pay temliği</b><small>Ada ${esc(p.ada || "—")} · Parsel ${esc(p.parsel || "—")} · ${esc(duzgun(p.mahalle || ""))}</small><span style="flex:1"></span><button class="pill sade" onclick="document.getElementById('ptPen').remove()">Kapat</button></div>
-    <p class="ipuc">Dağıtılacak payın tamamı listedeki mevcut paydaşlara temlik edilir; her parça (bir ya da iki paydaş birlikte) aralığa oturur. Hesap 0,0001 m² hassasiyetinde, dağıtılan pay virgülüne kadar tükenir. Yeni malik eklenmez.</p>
+    <p class="ipuc">Dağıtılacak payın tamamı listedeki mevcut paydaşlara temlik edilir; her parça (bir ya da birkaç paydaş birlikte) aralığa oturur. Hesap 0,0001 m² hassasiyetinde, dağıtılan pay virgülüne kadar tükenir. Yeni malik eklenmez.</p>
     <div class="ptGir">
       <div class="field"><label>Tapu alanı (m²)</label><input id="ptTapu" inputmode="decimal" value="${ham(PT.tapu)}"></div>
       <div class="field"><label>Dağıtılacak pay (1/4 ya da m²)</label><input id="ptPay" value="${esc(H0.pay)}" placeholder="1/4"></div>
-      <div class="field"><label>Parça en az (m²)</label><input id="ptMin" inputmode="decimal" value="${H0.min}"></div>
-      <div class="field"><label>Parça en çok (m²)</label><input id="ptMax" inputmode="decimal" value="${H0.max}"></div>
+      <div class="field"><label>Parça en az (m², boş = sınır yok)</label><input id="ptMin" inputmode="decimal" value="${H0.min ?? ""}" placeholder="—"></div>
+      <div class="field"><label>Parça en çok (m², boş = sınır yok)</label><input id="ptMax" inputmode="decimal" value="${H0.max ?? ""}" placeholder="—"></div>
     </div>
+    ${mevNo ? `<label class="ptEk"><input type="checkbox" id="ptEkMod" checked onchange="ptHesap()"> <span><b>Mevcut ${mevcut.length} parçayı koru, yeni parçaları ${mevNo + 1} numaradan devam ettir</b><small>Sonradan yapılan temlik (ör. arkadaki alanın payı) için. İşaretli değilse bütün parçalar yeniden kurulur.</small></span></label>` : ""}
     <div class="field"><label>Paydaşlar · her satıra "Ad Soyad ; m²" (tapudaki hisseye düşen m²)</label><textarea id="ptListe" rows="8">${esc(H0.liste)}</textarea></div>
     <div class="ptAlt"><button class="btn" onclick="ptHesap()">Hesapla</button><label>Parça sayısını ben seçeyim <input id="ptK" type="number" min="1" max="60" placeholder="otomatik" onchange="ptHesap()"></label></div>
     <div id="ptSonuc"></div></div>`;
@@ -29293,20 +29295,23 @@ async function ptAc(parselId){
   if(H0.liste && H0.pay) ptHesap();
 }
 function ptHesap(){
-  const g = id => document.getElementById(id)?.value, tapuU = Math.round((sayiCoz(g("ptTapu")) || 0)*PT_U), D = ptDagitU(tapuU, g("ptPay")), minU = Math.round((sayiCoz(g("ptMin")) || 0)*PT_U), maxU = Math.round((sayiCoz(g("ptMax")) || 0)*PT_U), H = ptListeCoz(g("ptListe")), k = document.getElementById("ptSonuc");
-  try{ localStorage.setItem("ptKay:" + PT.parselId, JSON.stringify({ pay:g("ptPay"), min:sayiCoz(g("ptMin")), max:sayiCoz(g("ptMax")), liste:g("ptListe") })); }catch(e){}
-  if(!tapuU || !D || !H.length || !minU || maxU < minU){ k.innerHTML = `<div class="pcBos">Tapu alanı, dağıtılacak pay, aralık ve en az bir paydaş gerekli.</div>`; return; }
+  const g = id => document.getElementById(id)?.value, tapuU = Math.round((sayiCoz(g("ptTapu")) || 0)*PT_U), D = ptDagitU(tapuU, g("ptPay")), mn = sayiCoz(g("ptMin")), mx = sayiCoz(g("ptMax")), minU = mn > 0 ? Math.round(mn*PT_U) : 1, maxU = mx > 0 ? Math.round(mx*PT_U) : Number.MAX_SAFE_INTEGER, H = ptListeCoz(g("ptListe")), k = document.getElementById("ptSonuc"), araliksiz = !(mn > 0) && !(mx > 0);
+  PT.ek = !!document.getElementById("ptEkMod")?.checked; PT.bas = PT.ek ? PT.mevNo : 0; PT.aralik = [mn > 0 ? mn : null, mx > 0 ? mx : null];
+  try{ localStorage.setItem("ptKay:" + PT.parselId, JSON.stringify({ pay:g("ptPay"), min:mn > 0 ? mn : null, max:mx > 0 ? mx : null, liste:g("ptListe"), ek:PT.ek })); }catch(e){}
+  if(!tapuU || !D || !H.length || maxU < minU){ k.innerHTML = `<div class="pcBos">Tapu alanı, dağıtılacak pay ve en az bir paydaş gerekli.</div>`; return; }
+  if(araliksiz && !(+g("ptK") > 0)){ k.innerHTML = `<div class="pcBos">Aralık boş: parça sayısını sen yaz (“Parça sayısını ben seçeyim”).</div>`; return; }
   const top = D.u + H.reduce((t, h) => t + h.u, 0), O = [], elle = Math.round(+g("ptK") || 0);
-  for(let n = Math.ceil(top/maxU); n <= Math.floor(top/minU); n++){ const s = ptSecenek(H, D.u, n, minU, maxU); if(s) O.push(s); }
+  if(!araliksiz) for(let n = Math.max(1, Math.ceil(top/maxU)); n <= Math.min(H.length, Math.floor(top/minU)); n++){ const s = ptSecenek(H, D.u, n, minU, maxU); if(s) O.push(s); }
   if(elle && !O.some(s => s.k === elle)){ const s = ptSecenek(H, D.u, elle, minU, maxU, true); if(s){ O.push(s); O.sort((a, b) => a.k - b.k); PT.secili = elle; } }
   else if(elle) PT.secili = elle;
   PT.O = O; PT.D = D; PT.tapuU = tapuU; PT.H = H;
   if(!O.length){ k.innerHTML = `<div class="pcBos">Bu aralıkla olmuyor: dağıtılacak ${ptM(D.u)} m² + paydaşların ${ptM(top - D.u)} m²'si = ${ptM(top)} m². ${H.length} paydaş en fazla ikişer birleşerek ${Math.ceil(H.length/2)}–${H.length} parça olabilir; parça başı ${ptM(Math.floor(top/H.length))}–${ptM(Math.floor(top/Math.ceil(H.length/2)))} m² düşüyor. Aralığı ya da listeyi değiştir.</div>`; return; }
-  const orta = (minU + maxU)/2; if(PT.secili == null || !O.some(s => s.k === PT.secili)) PT.secili = O.slice().sort((a, b) => Math.abs(a.base - orta) - Math.abs(b.base - orta))[0].k;
+  const orta = araliksiz ? 0 : (minU + Math.min(maxU, minU*2))/2; if(PT.secili == null || !O.some(s => s.k === PT.secili)) PT.secili = O.slice().sort((a, b) => Math.abs(a.base - orta) - Math.abs(b.base - orta))[0].k;
   ptCiz();
 }
 function ptCiz(){
   const k = document.getElementById("ptSonuc"), S = PT.O.find(s => s.k === PT.secili), D = PT.D, tapuU = PT.tapuU;
+  S.P.forEach((p, i) => p.no = String(PT.bas + i + 1));
   const kontrol = S.P.reduce((t, p) => t + p.temlik, 0) === D.u, ciftler = S.P.filter(p => p.g.length > 1).length;
   k.innerHTML = `<div class="ptSec">${PT.O.map(s => `<button class="${s.k === PT.secili ? "on" : ""}" onclick="PT.secili=${s.k};ptCiz()"><b>${s.k} parça</b><small>~${(s.base/PT_U).toLocaleString("tr-TR", { maximumFractionDigits:1 })} m² · ${s.P.filter(p => p.g.length > 1).length ? s.P.filter(p => p.g.length > 1).length + " parça çok paydaşlı" : "hepsi tek paydaşlı"}${s.dis ? ` · <b class="az">aralık dışı</b>` : ""}</small></button>`).join("")}</div>
     <div class="pzTabloSar"><table class="pzT ptT"><thead><tr><th>Parça</th><th>Paydaş(lar) · mevcut m²</th><th class="sag">Temlik (m²)</th><th class="sag">Temlik payı</th><th class="sag">Parça (m²)</th></tr></thead><tbody>
@@ -29314,7 +29319,8 @@ function ptCiz(){
     <tr class="ptTop"><td colspan="2"><b>Toplam</b></td><td class="sag mono"><b>${ptM(S.P.reduce((t, p) => t + p.temlik, 0))}</b></td><td class="sag mono"><small>${D.etiket || ptPay(D.u, tapuU)}</small></td><td class="sag mono"><b>${ptM(S.top)}</b></td></tr></tbody></table></div>
     <div class="ptKon">
       <span class="${kontrol ? "ok" : "no"}">${kontrol ? "✓" : "✗"} Dağıtılan pay sıfırlandı: ${ptM(D.u)} m² − ${ptM(S.P.reduce((t, p) => t + p.temlik, 0))} m² = ${ptM(D.u - S.P.reduce((t, p) => t + p.temlik, 0))}</span>
-      ${S.dis ? `<span class="no">⚠ ${S.k} parçada parça başı ${ptM(S.base)} m² düşüyor; ${ptM(Math.round(sayiCoz(document.getElementById("ptMin").value)*PT_U))}–${ptM(Math.round(sayiCoz(document.getElementById("ptMax").value)*PT_U))} m² aralığının dışında (senin seçimin)</span>` : `<span class="ok">✓ Bütün parçalar ${ptM(Math.round(sayiCoz(document.getElementById("ptMin").value)*PT_U))}–${ptM(Math.round(sayiCoz(document.getElementById("ptMax").value)*PT_U))} m² arasında</span>`}
+      ${!PT.aralik[0] && !PT.aralik[1] ? `<span>ℹ Aralık verilmedi; parça başı ${ptM(S.base)} m²</span>` : S.dis ? `<span class="no">⚠ ${S.k} parçada parça başı ${ptM(S.base)} m² düşüyor; ${PT.aralik[0] ?? "—"}–${PT.aralik[1] ?? "—"} m² aralığının dışında (senin seçimin)</span>` : `<span class="ok">✓ Bütün parçalar ${PT.aralik[0] ?? "—"}–${PT.aralik[1] ?? "—"} m² arasında</span>`}
+      ${PT.ek ? `<span class="ok">✓ Mevcut ${PT.mevNo} numaraya kadarki parçalara dokunulmuyor; yeniler ${PT.bas + 1}–${PT.bas + S.k}</span>` : ""}
       <span class="ok">✓ Yeni malik yok; payın sahibi listeden çıkıyor (paydaş sayısı ${PT.H.length + 1} → ${PT.H.length})</span>
       ${D.tam ? "" : `<span class="no">⚠ ${esc(D.etiket)} pay 0,0001 m²'ye tam bölünmüyor; aşağı yuvarlandı</span>`}
       ${ciftler ? `<span>ℹ ${ciftler} parçada birden fazla paydaş var (en çok ${S.enCok} kişi): alıcı o paydaşların payını birlikte alır, böylece en küçük paylar da satılabilir parçaya dönüşür</span>` : ""}</div>
@@ -29324,20 +29330,22 @@ function ptCiz(){
       <li>Paydaşların payı elbirliği (miras) mülkiyetindeyse, temlikten önce paylı mülkiyete çevrilmesi istenebilir; bu da bakanlık görüşü ve bütün mirasçıların katılımıyla yapılır.</li>
       <li>Tapuda paylar kesirle yazılır; "Temlik payı" sütunu tapu alanına göre pay/paydadır.</li>
       <li>Başvurudan önce tapu müdürlüğüne ya da bir avukata teyit ettir.</li></ul></details>
-    <div class="acts" style="margin-top:12px"><button class="pri" onclick="ptKaydet()">Parçalara aktar (${S.k} parça)</button><button onclick="ptTarif()">Çapa yerleştir</button></div>`;
+    <div class="acts" style="margin-top:12px"><button class="pri" onclick="ptKaydet()">${PT.ek ? `Parçalara ekle (${S.k} yeni)` : `Parçalara aktar (${S.k} parça)`}</button><button onclick="ptTarif()">Çapa yerleştir</button></div>`;
 }
 function ptKaydet(){
   const S = PT.O.find(s => s.k === PT.secili); if(!S) return;
-  (PARCA_LISTE || []).forEach(o => { if(o.id) SILINECEK_PARCA.push(o.id); });
-  PARCA_LISTE = S.P.map((p, i) => ({ no:p.no, ad:`${p.no} nolu parça`, m2:+(p.son/PT_U).toFixed(4), satilik:true, satildi:false, m2_fiyat:null, maliyet_m2:null, sira:i,
-    notu:`Paydaş: ${p.g.map(h => `${h.ad} (${ptM(h.u)} m²)`).join(" + ")} · temlik ${ptM(p.temlik)} m² (${ptPay(p.temlik, PT.tapuU)}) → ${p.alan.ad}` }));
+  if(!PT.ek) (PARCA_LISTE || []).forEach(o => { if(o.id) SILINECEK_PARCA.push(o.id); });
+  const n0 = PT.ek ? (PARCA_LISTE || []).length : 0;
+  PARCA_LISTE = (PT.ek ? PARCA_LISTE : []).concat(S.P.map((p, i0) => { const i = n0 + i0; return { no:p.no, ad:`${p.no} nolu parça`, m2:+(p.son/PT_U).toFixed(4), satilik:true, satildi:false, m2_fiyat:null, maliyet_m2:null, sira:i,
+    notu:`Paydaş: ${p.g.map(h => `${h.ad} (${ptM(h.u)} m²)`).join(" + ")} · temlik ${ptM(p.temlik)} m² (${ptPay(p.temlik, PT.tapuU)}) → ${p.alan.ad}` }; }));
   document.getElementById("ptPen")?.remove();
   if(typeof parcaListeCiz === "function" && document.getElementById("parcaListe")) parcaListeCiz(PT.parselId);
-  toast(`${S.k} parça hazır. Kontrol edip Kaydet'e bas`);
+  toast(`${S.k} ${PT.ek ? "yeni parça eklendi" : "parça hazır"}. Kontrol edip Kaydet'e bas`);
 }
 function ptTarif(){
   const S = PT.O.find(s => s.k === PT.secili); if(!S) return;
-  const kay = { t:Date.now(), parca:S.P.map(p => ({ no:p.no, m2:+(p.son/PT_U).toFixed(4) })), diger:+((PT.tapuU - S.top)/PT_U).toFixed(4) };
+  const oncekiTop = PT.ek ? (PARCA_LISTE || []).filter(o => !o._sil && parseInt(o.no) <= PT.mevNo).reduce((t, o) => t + (+o.m2 || 0), 0) : 0;
+  const kay = { t:Date.now(), ek:PT.ek, parca:S.P.map(p => ({ no:p.no, m2:+(p.son/PT_U).toFixed(4) })), diger:+((PT.tapuU - S.top)/PT_U - oncekiTop).toFixed(4) };
   try{ localStorage.setItem("ptCap:" + PT.parselId, JSON.stringify(kay)); }catch(e){}
   document.getElementById("ptPen")?.remove();
   toast("Çap ekranı açılıyor: “Tarif ile çiz” › Pay temliğinden yerleştir");
@@ -29345,51 +29353,118 @@ function ptTarif(){
 }
 /* harita muhendisi mantigiyla yerlesim: hisse parcalari erisim (asfalt/resmi yol) tarafinda bir bant; diger paydaslarin alani arkada tek, soluk parca.
    Bant icinde: (A) erisim kenarina dizili tek sira, (B) erisimden iceri giren 1-2 parsel yolu ve iki yanina dizili parcalar. Cephe >= 10 m, derinlik <= 3 x cephe; yol kaybi az olan secilir. */
-function ptCapPlan(kay, taraf){
-  const F = capTarifCerceve(); if(!F) return null;
-  const P = kay.parca, k = P.length, A = P.reduce((t, p) => t + p.m2, 0), yolG = yolVarsayilan();
-  const genOrt = F.genislik.reduce((t, g) => t + g[1], 0)/F.genislik.length || F.W;
-  const L = (taraf === "on" || taraf === "arka") ? genOrt : F.D, T = A/L;
-  const aday = [];
-  // A: tek sira
-  { const f = L/k, d = T; aday.push({ tip:"A", r:0, f, d, kayip:0 }); }
-  // B: r adet erisim yolu, 2r kolon
-  for(let r = 1; r <= 3; r++){ const kol = 2*r; if(k < kol) break; const n = Math.ceil(k/kol), d = (L - r*yolG)/kol, f = (T*kol*d/((L - r*yolG) || 1))/n; if(d <= 0) continue; aday.push({ tip:"B", r, f:T/n, d, kayip:r*yolG*T }); }
+// erisim kenari uzunlugu L olan bir bant icine parcalari dizer (harita muhendisi kurallari)
+function ptBant(P, taraf, L){
+  const k = P.length, A = P.reduce((t, p) => t + p.m2, 0), yolG = yolVarsayilan(), T = A/L, aday = [{ tip:"A", r:0, f:L/k, d:T, kayip:0 }];
+  for(let r = 1; r <= 3; r++){ const kol = 2*r; if(k < kol) break; const n = Math.ceil(k/kol), d = (L - r*yolG)/kol; if(d <= 0) continue; aday.push({ tip:"B", r, f:T/n, d, kayip:r*yolG*T }); }
   const puan = a => { let c = 0; if(a.f < 10) c += (10 - a.f)*8; const o = a.d/a.f; if(o > 3) c += (o - 3)*12; if(o < .8) c += (.8 - o)*10; c += Math.abs(o - 1.8)*2; c += a.kayip/(A || 1)*60; return c; };
   aday.forEach(a => a.p = puan(a)); aday.sort((a, b) => a.p - b.p);
   const sec = aday[0], yap = p => ({ parca:p.no, m2:p.m2 });
-  // erisim kenari ON/ARKA ise parcalar o kenar boyunca yan yana; SOL/SAG ise arka arkaya
   const boyunca = (taraf === "on" || taraf === "arka") ? "yan_yana" : "arka_arkaya", icine = boyunca === "yan_yana" ? "arka_arkaya" : "yan_yana";
   let bant;
   if(sec.tip === "A") bant = { dizilis:boyunca, aradaki_yollar:Array(k - 1).fill(0), parcalar:P.map(yap) };
-  else{ const kol = 2*sec.r, K = Array.from({ length:kol }, () => []); P.forEach((p, i) => K[Math.floor(i/Math.ceil(k/kol))]?.push(p) || K[kol - 1].push(p));
-    const Kd = K.filter(x => x.length);
-    // erisimden iceri: ilk parca yola en yakin; ARKA/SAG erisimde siralama ters
-    const ters = taraf === "arka" || taraf === "sag";
+  else{ const kol = 2*sec.r, K = Array.from({ length:kol }, () => []); P.forEach((p, i) => (K[Math.floor(i/Math.ceil(k/kol))] || K[kol - 1]).push(p));
+    const Kd = K.filter(x => x.length), ters = taraf === "arka" || taraf === "sag";
     bant = { dizilis:boyunca, aradaki_yollar:Kd.slice(1).map((_, i) => i % 2 === 0 ? yolG : 0), parcalar:Kd.map(x => { const L2 = ters ? [...x].reverse() : x; return { dizilis:icine, aradaki_yollar:Array(L2.length - 1).fill(0), parcalar:L2.map(yap) }; }) }; }
+  if(bant.parcalar.length === 1) bant = bant.parcalar[0];
+  const yazi = `${sec.tip === "A" ? "tek sıra halinde, her biri doğrudan erişim kenarına cepheli" : `${sec.r} adet ${String(yolG).replace(".", ",")} m parsel yolunun iki yanında; yollar erişim kenarına bağlanıyor`}. Parça cephesi ~${sec.f.toFixed(1)} m, derinliği ~${sec.d.toFixed(1)} m`;
+  return { bant, yazi, T };
+}
+const PT_TARAF_AD = { on:"ön", arka:"arka", sol:"sol", sag:"sağ" };
+const PT_KENAR = { on:"ÖN", arka:"ARKA", sol:"SOL", sag:"SAĞ" };
+function ptCapPlan(kay, taraf, yolBirak){
+  const F = capTarifCerceve(); if(!F) return null;
+  const genOrt = F.genislik.reduce((t, g) => t + g[1], 0)/F.genislik.length || F.W, yolG = yolVarsayilan();
+  const onArka = taraf === "on" || taraf === "arka", arkaVar = kay.diger > 1, yanYol = arkaVar && yolBirak;
+  // arkadaki alana ileride ulasmak icin: on/arka erisimde SOL kenar boyunca, sol/sag erisimde ON kenar boyunca parsel yolu
+  const L = (onArka ? genOrt : F.D) - (yanYol ? yolG : 0), B = ptBant(kay.parca, taraf, L);
   const soluk = { parca:"", kalan:true, soluk:true };
-  const kok = kay.diger > 1 ? { dizilis:(taraf === "on" || taraf === "arka") ? "arka_arkaya" : "yan_yana", aradaki_yollar:[0], parcalar:(taraf === "on" || taraf === "sol") ? [bant, soluk] : [soluk, bant] } : bant;
-  const ac = `${k} hisse parçası ${({ on:"ön", arka:"arka", sol:"sol", sag:"sağ" })[taraf]} (erişim) tarafında ${sec.tip === "A" ? "tek sıra halinde, her biri doğrudan erişim kenarına cepheli" : `${sec.r} adet ${String(yolG).replace(".", ",")} m parsel yolunun iki yanında; yollar erişim kenarına bağlanıyor`}. Parça cephesi ~${sec.f.toFixed(1)} m, derinliği ~${sec.d.toFixed(1)} m.${kay.diger > 1 ? ` Diğer paydaşların ${nf2(kay.diger)} m²'lik alanı arkada tek, soluk parça.` : ""}`;
+  const kok = arkaVar ? { dizilis:onArka ? "arka_arkaya" : "yan_yana", aradaki_yollar:[0], parcalar:(taraf === "on" || taraf === "sol") ? [B.bant, soluk] : [soluk, B.bant], ...(yanYol ? { kenar_yolu:[{ taraf:onArka ? "SOL" : "ÖN", m:yolG }] } : {}) } : B.bant;
+  const ac = `${kay.parca.length} hisse parçası ${PT_TARAF_AD[taraf]} (erişim) tarafında ${B.yazi}.${arkaVar ? ` Diğer paydaşların ${nf2(kay.diger)} m²'lik alanı ${taraf === "on" || taraf === "sol" ? "arkada" : "önde"} tek, soluk parça.` : ""}${yanYol ? ` ${onArka ? "Sol" : "Ön"} kenar boyunca ${String(yolG).replace(".", ",")} m yol bırakıldı: ileride o alan bölününce yeni parçalar bu yola cephe alır, mevcut parçalara dokunulmaz.` : ""}`;
   return { tur:"cap_plan", surum:1, plan:kok, ayarlar:{ cepheleri_esitle:false }, aciklama:ac, adimlar:[] };
+}
+// sonradan yapilan temlik: soluk parcanin yerine yeni parcalar (mevcut parcalar ayni kalir). Erisim: soluk alana degen parsel yolu tarafi
+function ptCapEk(kay, taraf){
+  const bul = d => d.soluk ? d : (d.cocuk || []).map(bul).find(Boolean), S = PARCA.agac && bul(PARCA.agac); if(!S) return toast("Çapta soluk (diğer paydaşlar) parça yok; ilk yerleşimi kullan");
+  const yp = (PARCA.yer?.parcalar || []).find(o => o.id === S.id), F = capTarifCerceve(); if(!yp || !F) return toast("Çap henüz çizilmedi");
+  // soluk alanin erisim kenarina paralel uzunlugu: alanin cercevedeki izdusumu
+  const C = PARCA.yer.cerceve, eks = (taraf === "on" || taraf === "arka") ? C.u : C.v, iz = yp.poly.map(q => q[0]*eks[0] + q[1]*eks[1]), L = Math.max(...iz) - Math.min(...iz);
+  const B = ptBant(kay.parca, taraf, L), A = kay.parca.reduce((t, p) => t + p.m2, 0), kalanVar = kay.diger > 1;
+  const plan = kalanVar ? { dizilis:(taraf === "on" || taraf === "arka") ? "arka_arkaya" : "yan_yana", aradaki_yollar:[0], parcalar:(taraf === "on" || taraf === "sol") ? [B.bant, { parca:"", kalan:true, soluk:true }] : [{ parca:"", kalan:true, soluk:true }, B.bant] } : B.bant;
+  const hata = [], yeni = capPlanAgac(plan, "ek", hata); if(!yeni || hata.length) return toast("Plan kurulamadı: " + hata.slice(0, 2).join(", "));
+  if(!kalanVar && yaprakMi(yeni)) yeni.kalan = true;
+  degisim(() => { const b = dugumBul(PARCA.agac, S.id); if(!b?.ebeveyn) return; const i = b.ebeveyn.cocuk.indexOf(b.d); b.ebeveyn.cocuk[i] = yeni; PARCA.sec = null; });
+  capTarifDurum(`✓ ${kay.parca.length} yeni parça soluk alana yerleşti (${nf2(A)} m²); mevcut parçalar aynı kaldı. ${B.yazi}.${kalanVar ? ` Kalan ${nf2(kay.diger)} m² yine soluk.` : ""} Beğenmezsen <b>↶ Geri</b>.`);
 }
 function ptCapYerlestir(taraf){
   const pid = PARCA.p?.id; let kay = null; try{ kay = JSON.parse(localStorage.getItem("ptCap:" + pid) || "null"); }catch(e){}
   if(!kay) return toast("Bu parsel için pay temliği planı yok");
-  const o = ptCapPlan(kay, taraf); if(!o) return toast("Önce parsel çapta yüklensin");
+  if(kay.ek) return ptCapEk(kay, taraf);
+  const o = ptCapPlan(kay, taraf, document.getElementById("ptYolBirak")?.checked !== false); if(!o) return toast("Önce parsel çapta yüklensin");
   capTarifCevabi(JSON.stringify(o));
 }
 { const eski = parcalarEkran; parcalarEkran = async function(parselId){ await eski.apply(this, arguments); const a = document.querySelector("#app .acts"); if(a && ME.role !== "uye" && !a.querySelector(".ptTus")){ const b = document.createElement("button"); b.className = "ptTus"; b.textContent = "⚖️ Pay temliği"; b.onclick = () => ptAc(parselId); a.appendChild(b); } }; ekranlar.parcalar = parcalarEkran; }
 { const eski = capTarifAc; capTarifAc = function(){ eski.apply(this, arguments); let kay = null; try{ kay = JSON.parse(localStorage.getItem("ptCap:" + PARCA.p?.id) || "null"); }catch(e){}
     const k = document.querySelector("#tarifPen .card"); if(!kay || !k || !PARCA.yer?.cerceve) return; const C = PARCA.yer.cerceve, ad = t => pusulaAdi(tarafYonu(C, t));
     const d = document.createElement("div"); d.className = "ptCapK";
-    d.innerHTML = `<b>⚖️ Pay temliğinden yerleştir</b><small>${kay.parca.length} hisse parçası (${nf2(kay.parca.reduce((t, p) => t + p.m2, 0))} m²)${kay.diger > 1 ? ` + diğer paydaşların ${nf2(kay.diger)} m²'si soluk tek parça` : ""}. Hisseler yola bakan tarafa konur. ${PARCA.yer.cerceve.resmiler?.length ? "Resmî yol tanımlı: genelde “" + ad("on") + "” (ön) doğru seçim." : "Resmî yol yok: asfalt yol / ulaşım hangi taraftan geliyorsa onu seç."}</small>
+    d.innerHTML = kay.ek ? `<b>⚖️ Sonraki temliği yerleştir</b><small>${kay.parca.length} yeni parça (${kay.parca[0]?.no}–${kay.parca[kay.parca.length - 1]?.no}, ${nf2(kay.parca.reduce((t, p) => t + p.m2, 0))} m²) soluk alana yerleşir; mevcut parçalar olduğu gibi kalır. Yeni parçaların cephe alacağı tarafı seç (ilk yerleşimde bırakılan yol ya da yolun olduğu taraf).</small>` : `<b>⚖️ Pay temliğinden yerleştir</b><small>${kay.parca.length} hisse parçası (${nf2(kay.parca.reduce((t, p) => t + p.m2, 0))} m²)${kay.diger > 1 ? ` + diğer paydaşların ${nf2(kay.diger)} m²'si soluk tek parça` : ""}. Hisseler yola bakan tarafa konur. ${PARCA.yer.cerceve.resmiler?.length ? "Resmî yol tanımlı: genelde “" + ad("on") + "” (ön) doğru seçim." : "Resmî yol yok: asfalt yol / ulaşım hangi taraftan geliyorsa onu seç."}</small>
+      ${kay.diger > 1 ? `<label style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="ptYolBirak" checked> Arkadaki alan ileride bölünecek: şimdiden kenar boyunca yol bırak</label>` : ""}
       <div class="ptCapT">${["on", "sol", "sag", "arka"].map(t => `<button class="pill sade" onclick="ptCapYerlestir('${t}')">${ad(t)}${t === "on" ? " · ön" : ""}</button>`).join("")}</div>`;
     k.insertBefore(d, k.children[1]); }; }
 { const st = document.createElement("style"); st.textContent = `.ptPen{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto}.ptK{width:min(980px,100%);margin:0;padding:18px;display:flex;flex-direction:column;gap:10px}
 .ptBas{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ptBas b{font-size:17px}.ptBas small{color:#8E8C93}.ptGir{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}@media(max-width:700px){.ptGir{grid-template-columns:1fr 1fr}}.ptGir .field,.ptK .field{margin:0}
 #ptListe{width:100%;box-sizing:border-box;font-family:'IBM Plex Mono',monospace;font-size:13px}.ptSec{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}.ptSec button{font:inherit;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:inherit;cursor:pointer}.ptSec button.on{border-color:var(--gold,#E3C05A);background:rgba(227,192,90,.1)}.ptSec b{display:block}.ptSec small{color:#8E8C93;font-size:11.5px}
 .ptT td small{font-size:11.5px}.ptTop td{border-top:1px solid rgba(255,255,255,.18)}.ptKon{display:flex;flex-direction:column;gap:4px;font-size:12.5px;margin-top:10px}.ptKon .ok{color:#4FD08A}.ptKon .no{color:#FF5A64}.ptHuk{margin-top:8px;font-size:12.5px;color:#B9B7BE}.ptHuk summary{cursor:pointer;color:#E6E4E9}.ptHuk li{margin:3px 0}.ptAlt{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.ptAlt .btn{width:auto}.ptAlt label{font-size:13px;display:flex;gap:8px;align-items:center}.ptAlt input{width:90px}
+.ptEk{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:rgba(95,215,154,.07);border:1px solid rgba(95,215,154,.3);font-size:13px}.ptEk small{display:block;color:#8E8C93;margin-top:2px}
 .ptCapK{display:flex;flex-direction:column;gap:6px;padding:12px;margin:8px 0 12px;border-radius:10px;border:1px solid rgba(227,192,90,.45);background:rgba(227,192,90,.07)}.ptCapK small{color:#B9B7BE;font-size:12.5px}.ptCapT{display:flex;gap:6px;flex-wrap:wrap}`; document.head.appendChild(st); }
+
+/* ---------- v5.6 CUZDAN (Portfoy) ----------
+   Tutari yaz: portfoydeki varliklar icinden su an en uygun alim. Olcutler: 1 yillik zirveden uzaklik (ucuzluk), Bay Pipo konsey puani,
+   hedef agirliga gore eksiklik. Maliyetin etkisi yok (gecmis alis fiyati yeni paranin getirisini degistirmez). Aldiktan sonra tek tusla portfoye islenir. */
+const V56 = { son:null };
+const v56Ayar = () => ({ hedef:{}, kapali:{}, ...(PZ.ayar?.cuzdan || {}) });
+async function v56Hesap(tutar){
+  const H = await pzPortHesap(), A = v56Ayar(), usd = PZ.usd || 0, L = H.S.filter(x => x.f != null && x.deger != null);
+  await Promise.all(L.map(async x => { try{ const g = await pzGecmis({ ...x.s, k:x.p.sembol }, "2Y"); const hi = Math.max(...(g.h || g.c || []).filter(isFinite)); x.zirve = isFinite(hi) && hi > 0 ? hi : null; }catch(e){ x.zirve = null; } }));
+  const top = L.reduce((t, x) => t + x.deger, 0) + tutar, hSet = Object.keys(A.hedef).filter(k => +A.hedef[k] > 0), hTop = hSet.reduce((t, k) => t + +A.hedef[k], 0);
+  L.forEach(x => { x.uz = x.zirve ? Math.max(0, (1 - x.f/x.zirve)*100) : null; const pp = v50Pipo(x.p.sembol); x.pipo = pp ? pp.p : null; x.pipoAd = pp?.ad || null;
+    x.agr = H.top ? x.deger/H.top*100 : 0; x.hedef = hTop ? (+A.hedef[x.p.sembol] || 0)/hTop*100 : x.agr; x.acik = x.hedef - x.deger/top*100; x.kapali = !!A.kapali[x.p.sembol];
+    x.puan = x.kapali ? -999 : .6*(x.uz ?? 0) + .25*(x.pipo ?? 0) + 1.2*x.acik; });
+  L.sort((a, b) => b.puan - a.puan);
+  const acik = L.filter(x => !x.kapali), dag = [];
+  if(acik.length){ if(tutar < 2500 || acik.length < 2 || acik[1].puan < acik[0].puan*.6) dag.push({ x:acik[0], tl:tutar }); else { const a = Math.round(tutar*.6/10)*10; dag.push({ x:acik[0], tl:a }, { x:acik[1], tl:tutar - a }); } }
+  dag.forEach(d => { const kat = (d.x.s.para || "TRY") === "USD" ? usd : 1; d.adet = kat ? d.tl/(d.x.f*kat) : null; });
+  return V56.son = { L, dag, tutar, t:Date.now() };
+}
+function v56Html(R){
+  const yz = v => v == null ? "—" : "%" + v.toFixed(0);
+  return `<div class="v56Son">${R.dag.length ? R.dag.map((d, i) => `<div class="v56Al"><div><small>${i ? "Kalanı" : "Bu parayla"}</small><b>${pzPara(d.tl, "TRY", 0)} → ${esc(pzKod(d.x.p.sembol))}</b><span class="mono">≈ ${(+d.adet).toLocaleString("tr-TR", { maximumFractionDigits:d.adet < 1 ? 8 : 4 })} adet · anlık ${pzPara(d.x.f, d.x.s.para)}</span>
+      <em>${[d.x.uz != null ? `2 yıllık zirvesinin ${yz(d.x.uz)} altında` : "", d.x.pipo != null ? `Bay Pipo ${d.x.pipo > 0 ? "+" : ""}${d.x.pipo}` : "", d.x.acik > 1 ? `hedef ağırlığının ${d.x.acik.toFixed(0)} puan altında` : ""].filter(Boolean).join(" · ")}</em></div>
+      <button class="btn" onclick="v56Aldim(${i})">Aldım, portföye işle</button></div>`).join("") : `<div class="pcBos">Alıma açık varlık yok.</div>`}</div>
+    <details class="v56Det"><summary>Neden? · bütün varlıklar</summary><div class="v3TabloK"><table class="pzT"><thead><tr><th>Varlık</th><th class="sag">2Y zirveden</th><th class="sag">Bay Pipo</th><th class="sag">Ağırlık</th><th class="sag">Hedef %</th><th class="sag">Puan</th><th>Alıma açık</th></tr></thead><tbody>
+      ${R.L.map(x => `<tr><td><b>${esc(pzKod(x.p.sembol))}</b></td><td class="sag mono">${yz(x.uz)}</td><td class="sag mono">${x.pipo == null ? "—" : (x.pipo > 0 ? "+" : "") + x.pipo}</td><td class="sag mono">%${x.agr.toFixed(1).replace(".", ",")}</td>
+        <td class="sag"><input class="v56H" type="number" min="0" step="1" value="${+v56Ayar().hedef[x.p.sembol] || ""}" placeholder="—" onchange="v56HedefYaz('${x.p.sembol}', this.value)"></td><td class="sag mono">${x.kapali ? "—" : x.puan.toFixed(0)}</td>
+        <td><input type="checkbox" ${x.kapali ? "" : "checked"} onchange="v56KapaliYaz('${x.p.sembol}', !this.checked)"></td></tr>`).join("")}</tbody></table></div>
+      <p class="pzNot">Puan = ucuzluk (2 yıllık zirveden uzaklık) + Bay Pipo'nun konsey puanı + hedef ağırlığına göre eksiklik. Hedef % boşsa şimdiki ağırlıklar hedef sayılır (yani sadece ucuzluk ve Bay Pipo belirler). Ortalama maliyetin hesaba girmez: geçmiş alış fiyatın yeni paranın getirisini değiştirmez. 2.500 ₺ altı tutarlar tek varlığa gider. Yatırım tavsiyesi değildir.</p></details>`;
+}
+async function v56Hesapla(){ const t = sayiCoz(document.getElementById("v56T")?.value); if(!(t >= 50)) return toast("En az 50 ₺ yaz"); const k = document.getElementById("v56Sonuc"); if(k) k.innerHTML = `<div class="pcBos">Fiyatlar ve zirveler alınıyor…</div>`;
+  try{ localStorage.setItem("v56T", String(t)); }catch(e){} const R = await v56Hesap(t); if(k) k.innerHTML = v56Html(R); }
+async function v56HedefYaz(s, v){ const A = v56Ayar(); A.hedef = { ...A.hedef, [s]:+v || 0 }; await pzAyarYaz({ cuzdan:A }); if(V56.son) v56Hesapla(); }
+async function v56KapaliYaz(s, kapali){ const A = v56Ayar(); A.kapali = { ...A.kapali, [s]:kapali }; await pzAyarYaz({ cuzdan:A }); if(V56.son) v56Hesapla(); }
+async function v56Aldim(i){ const d = V56.son?.dag?.[i]; if(!d) return; const p = d.x.p, usd = PZ.usd || 0, posKat = p.para === "USD" ? usd : 1, fiyatPos = (d.x.s.para || "TRY") === "USD" ? (p.para === "USD" ? d.x.f : d.x.f*usd) : (p.para === "USD" ? (usd ? d.x.f/usd : null) : d.x.f);
+  if(!fiyatPos || !posKat) return toast("Kur alınamadı, elle düzenle");
+  const a0 = +p.adet || 0, m0 = +p.maliyet || 0, a1 = a0 + d.adet, m1 = (a0*m0 + d.adet*fiyatPos)/a1;
+  try{ await pzGuncelle("piyasa_portfoy", p.id, { adet:+a1.toFixed(8), maliyet:+m1.toFixed(6) }); Object.assign(p, { adet:+a1.toFixed(8), maliyet:+m1.toFixed(6) }); }catch(e){ return toast("Olmadı: " + e.message); }
+  toast(`${pzKod(p.sembol)}: ${(+d.adet).toLocaleString("tr-TR", { maximumFractionDigits:8 })} adet eklendi · yeni ortalama ${pzPara(m1, p.para)}. Midas'taki gerçek adet/fiyat farklıysa kalemle düzelt`);
+  d.islendi = true; pzPortCiz(); if(PZ.sekme === "portfoy") pzTablo(); }
+{ const eski = pzPortTablo; pzPortTablo = async function(k){ await eski.apply(this, arguments); if(!PZ.portfoy.length || !k || k.querySelector(".v56Cz")) return; let t = ""; try{ t = localStorage.getItem("v56T") || ""; }catch(e){}
+    const d = document.createElement("section"); d.className = "v56Cz"; d.innerHTML = `<header><b>💰 Cüzdan</b><small>Elindeki parayı yaz, portföyündekiler içinden şu an en uygun alımı söyleyeyim</small></header>
+      <div class="v56Gir"><input id="v56T" inputmode="decimal" placeholder="Tutar (₺)" value="${esc(t)}" onkeydown="if(event.key==='Enter')v56Hesapla()"><button class="btn" onclick="v56Hesapla()">Nereye koyayım?</button></div><div id="v56Sonuc">${V56.son && Date.now() - V56.son.t < 600000 ? v56Html(V56.son) : ""}</div>`;
+    k.prepend(d); }; }
+{ const st = document.createElement("style"); st.textContent = `.v56Cz{padding:14px;margin-bottom:12px;border-radius:12px;background:#0F1319;border:1px solid rgba(227,192,90,.35);display:flex;flex-direction:column;gap:10px}.v56Cz header small{display:block;color:#8E8C93;font-size:12px;margin-top:2px}
+.v56Gir{display:flex;gap:8px;flex-wrap:wrap}.v56Gir input{flex:1;min-width:140px;max-width:240px;padding:9px 11px;border-radius:9px;background:#14181F;border:1px solid rgba(255,255,255,.14);color:#fff;font:inherit;font-size:15px}.v56Gir .btn{width:auto}
+.v56Son{display:flex;flex-direction:column;gap:8px}.v56Al{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;border-radius:10px;background:rgba(79,208,138,.08);border:1px solid rgba(79,208,138,.3)}.v56Al small{display:block;color:#8E8C93;font-size:11.5px}.v56Al b{display:block;font-size:17px}.v56Al span{display:block;font-size:12.5px;color:#C9C7CE}.v56Al em{display:block;font-style:normal;font-size:12px;color:#E8B661;margin-top:2px}.v56Al .btn{width:auto}
+.v56Det summary{cursor:pointer;font-size:13px;color:#C9C7CE}.v56H{width:64px;padding:4px 6px;border-radius:6px;background:#14181F;border:1px solid rgba(255,255,255,.14);color:#fff;font:inherit;text-align:right}`; document.head.appendChild(st); }
 
 // v3.0 hiz: uygulama acildiktan sonra bos anda grafik kutuphanesi + bot verisi + piyasa listeleri isitilir; Piyasalar ve detay aninda acilir
 setTimeout(() => { const isit = () => { try{ if(!ME?.id || !navigator.onLine) return; pzLib().catch(() => {}); pzBotYukle().catch(() => {});
