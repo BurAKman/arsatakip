@@ -458,10 +458,7 @@ const PT_KURAL = {
          yakin:o => o.e20[o.i] > o.e50[o.i] ? `trend yukarı; fiyat EMA20'ye (${o.e20[o.i].toFixed(2)} $) değip üstünde kapatırsa sinyal` : `trend aşağı (EMA20 ${o.e20[o.i].toFixed(2)} < EMA50 ${o.e50[o.i].toFixed(2)}): bu kural şu an pasif` },
        { id:"r2", ad:"Trend üstünde kısa vadeli aşırı satım (RSI2)", h:2, s:2, gun:7, r2c:70, g:o => o.c[o.i] > o.e200[o.i] && o.r2[o.i] < 10,
          yakin:o => o.c[o.i] > o.e200[o.i] ? `fiyat 200 günlük ortalamanın üstünde; 1-2 günlük sert düşüşte (RSI2 < 10, şu an ${o.r2[o.i].toFixed(0)}) sinyal` : `fiyat 200 günlük ortalamanın (${o.e200[o.i].toFixed(2)} $) altında: kural pasif` }],
-  BNO:[{ id:"k20", ad:"20 günlük kırılım", h:4.5, s:1.5, gun:7, g:o => o.c[o.i] > Math.max(...o.c.slice(o.i - 20, o.i)) && o.c[o.i] > o.e50[o.i],
-         yakin:o => `20 günlük en yüksek kapanış ${Math.max(...o.c.slice(o.i - 19, o.i + 1)).toFixed(2)} $; bunun üstünde ve EMA50 (${o.e50[o.i].toFixed(2)} $) üstünde kapanırsa sinyal` },
-       { id:"r2", ad:"Trend üstünde kısa vadeli aşırı satım (RSI2)", h:2, s:3, gun:7, r2c:70, g:o => o.c[o.i] > o.e200[o.i] && o.r2[o.i] < 10,
-         yakin:o => o.c[o.i] > o.e200[o.i] ? `fiyat 200 günlük ortalamanın üstünde; sert düşüşte (RSI2 < 10, şu an ${o.r2[o.i].toFixed(0)}) sinyal` : `fiyat 200 günlük ortalamanın (${o.e200[o.i].toFixed(2)} $) altında: kural pasif` }] };
+  BNO:[] };
 function ptGosterge(K){ const c = K.c, n = c.length, rs = (p) => { const o = new Float64Array(n).fill(50); let g = 0, l = 0; for(let i = 1; i < n; i++){ const d = c[i] - c[i - 1]; g = (g*(p - 1) + Math.max(0, d))/p; l = (l*(p - 1) + Math.max(0, -d))/p; o[i] = l === 0 ? 100 : 100 - 100/(1 + g/l); } return o; };
   const A = new Float64Array(n); let a = K.h[0] - K.l[0]; for(let i = 0; i < n; i++){ const tr = i ? Math.max(K.h[i] - K.l[i], Math.abs(K.h[i] - c[i - 1]), Math.abs(K.l[i] - c[i - 1])) : K.h[i] - K.l[i]; A[i] = a = (a*13 + tr)/14; }
   return { c, K, e20:emaA(c, 20), e50:emaA(c, 50), e200:emaA(c, 200), r2:rs(2), r14:rs(14), A }; }
@@ -472,16 +469,34 @@ function ptTest(O, R){ const K = O.K, T = [];
     if(cik == null){ j = Math.min(K.c.length - 1, i + R.gun); if(j === K.c.length - 1 && i + R.gun > K.c.length - 1){ T.push({ t:K.t[i]*1000, g, hed, st, acik:true, gun:j - i }); break; } cik = K.c[j]; }
     T.push({ t:K.t[i]*1000, ct:K.t[j]*1000, g:+g.toFixed(2), hed:+hed.toFixed(2), st:+st.toFixed(2), cik:+cik.toFixed(2), net:+((cik/g - 1)*100 - .1).toFixed(2), gun:j - i, neden }); i = j; }
   return T; }
-async function petrolRadar(eski){ if(eski?.t && Date.now() - eski.t < 3*3600000) return eski; const P = { t:Date.now(), L:{} };
+/* v6.4: BNO = trend takibi (12 aylik getiri > 0 iken icerde; sabit sure yok, trend donunce cik). Test 2016-2026: +%92 · en derin dusus -%51 (al-tut +%381 / -%68).
+   USO = kisa swing (roll maliyeti uzun tutmayi eritir: al-tut 2014-2026 -%50). Hedef tablosu: gecmiste ayni durumda (giris ertesi acilis) her ufukta en yuksek fiyatin ulastigi seviye;
+   "guvenli" = vakalarin %60'inin degdigi, "iddiali" = %35'inin degdigi seviye. Oranlar ilk yariyla secilip ikinci yarida olculdu (testte tutan). */
+function ptHedef(K, giris, HZ){ const q = (a, p) => { const z = [...a].sort((x, y) => x - y); return z[Math.min(z.length - 1, Math.floor(p*z.length))]; }, O = {};
+  for(const H of HZ){ const ok = giris.filter(i => i + H < K.c.length), yari = Math.floor(ok.length/2); if(ok.length < 40) continue;
+    const mfe = i => { let m = -1; for(let j = i + 1; j <= i + H; j++) m = Math.max(m, K.h[j]/K.o[i + 1] - 1); return m; }, mae = i => { let m = 1; for(let j = i + 1; j <= i + H; j++) m = Math.min(m, K.l[j]/K.o[i + 1] - 1); return m; };
+    const M1 = ok.slice(0, yari).map(mfe), A2 = ok.slice(yari), g = q(M1, .4), d = q(M1, .65), isa = t => Math.round(A2.filter(i => mfe(i) >= t).length/A2.length*100), kap = ok.map(i => K.c[i + H]/K.o[i + 1] - 1);
+    O[H] = { g:+(g*100).toFixed(1), gTut:isa(g), i:+(d*100).toFixed(1), iTut:isa(d), kot:+(q(ok.map(mae), .2)*100).toFixed(1), kar:Math.round(kap.filter(v => v > 0).length/kap.length*100), med:+(q(kap, .5)*100).toFixed(1), n:ok.length }; }
+  return O; }
+function ptTrend(K){ const c = K.c, n = c.length, L = 252, ic = i => i >= L && c[i] > c[i - L], T = []; let poz = null; const bas = 260;
+  for(let i = bas; i < n - 1; i++){ const v = ic(i); if(!poz && v) poz = { i, g:K.o[i + 1] }; else if(poz && !v){ T.push({ t:K.t[poz.i]*1000, ct:K.t[i]*1000, g:+poz.g.toFixed(2), cik:+K.o[i + 1].toFixed(2), net:+((K.o[i + 1]/poz.g - 1)*100 - .2).toFixed(2), gun:i - poz.i }); poz = null; } }
+  const top = T.reduce((m, x) => m*(1 + x.net/100), 1); let tp = 1, v = 1, dd = 0; for(const x of T){ v *= 1 + x.net/100; tp = Math.max(tp, v); dd = Math.min(dd, v/tp - 1); }
+  const i = n - 1, simdi = ic(i); let k = i; while(k > bas && ic(k - 1) === simdi) k--;
+  const giris = []; for(let j = bas; j < n - 1; j++) if(ic(j)) giris.push(j);
+  return { icerde:simdi, gun:i - k, bas:K.t[k]*1000, basF:+c[k].toFixed(2), donus:+((c[i]/c[k] - 1)*100).toFixed(1), sinyal:i === k ? (simdi ? "AL" : "SAT") : null,
+    esik:[1, 2, 3, 4, 5].map(d => +c[i + d - L].toFixed(2)), ist:{ n:T.length, ort:T.length ? +(T.reduce((t, x) => t + x.net, 0)/T.length).toFixed(2) : 0, isabet:T.length ? Math.round(T.filter(x => x.net > 0).length/T.length*100) : 0, toplam:+((top - 1)*100).toFixed(0), dd:+(dd*100).toFixed(0), bh:+((c[i]/c[bas] - 1)*100).toFixed(0), yil:+((n - bas)/252).toFixed(0), ortGun:T.length ? Math.round(T.reduce((t, x) => t + x.gun, 0)/T.length) : 0 },
+    son:T.slice(-6).reverse(), acikPoz:poz ? { t:K.t[poz.i]*1000, g:+poz.g.toFixed(2), kz:+((c[i]/poz.g - 1)*100).toFixed(1) } : null, hedef:ptHedef(K, giris, [1, 5, 21, 63]) }; }
+async function petrolRadar(eski){ if(eski?.v === 2 && eski?.t && Date.now() - eski.t < 3*3600000) return eski; const P = { t:Date.now(), v:2, L:{} };
   for(const sem of ["USO", "BNO"]){ try{ const K = kapaliMumlar(await yahoo(sem, "1d", "10y")); if(K.c.length < 500) continue; const O = ptGosterge(K), i = K.c.length - 1, son = K.c[i];
       const kurallar = PT_KURAL[sem].map(R => { const T = ptTest(O, R), B = T.filter(x => !x.acik), n = B.length, top = B.reduce((m, x) => m*(1 + x.net/100), 1), y3 = B.filter(x => x.t > Date.now() - 3*365*86400000);
         const acik = T.find(x => x.acik), sinyal = R.g({ ...O, i });
         return { id:R.id, ad:R.ad, hK:R.h, sK:R.s, gun:R.gun, ist:{ n, ort:n ? +(B.reduce((t, x) => t + x.net, 0)/n).toFixed(2) : 0, isabet:n ? Math.round(B.filter(x => x.net > 0).length/n*100) : 0, toplam:+((top - 1)*100).toFixed(0), yilda:+(n/10).toFixed(1), son3:y3.length ? +(y3.reduce((t, x) => t + x.net, 0)/y3.length).toFixed(2) : null },
           son:B.slice(-6).reverse(), acik:acik && !acik.sinyal ? { ...acik, kalan:R.gun - (acik.gun || 0) } : null,
           sinyal:sinyal ? { tarih:K.t[i]*1000, kapanis:+son.toFixed(2), al:+son.toFixed(2), hedef:+(son + R.h*O.A[i]).toFixed(2), stop:+(son - R.s*O.A[i]).toFixed(2) } : null, durum:R.yakin({ ...O, i }) }; });
-      P.L[sem] = { ad:sem === "USO" ? "USO · WTI ham petrol fonu" : "BNO · Brent ham petrol fonu", f:+son.toFixed(2), d1:+((son/K.c[i - 1] - 1)*100).toFixed(2), d5:+((son/K.c[i - 5] - 1)*100).toFixed(2), atr:+O.A[i].toFixed(2), e20:+O.e20[i].toFixed(2), e50:+O.e50[i].toFixed(2), e200:+O.e200[i].toFixed(2), rsi14:+O.r14[i].toFixed(0), trend:O.e20[i] > O.e50[i] ? (son > O.e200[i] ? "yükseliş" : "toparlanma") : (son < O.e200[i] ? "düşüş" : "zayıflama"), tarih:K.t[i]*1000, kurallar }; }
+      let swingHedef = null; if(sem === "USO"){ const gi = []; for(let j = 210; j < K.c.length - 1; j++) if(PT_KURAL.USO.some(R => R.g({ ...O, i:j }))) gi.push(j); swingHedef = ptHedef(K, gi, [1, 5]); }
+      P.L[sem] = { mod:sem === "BNO" ? "trend" : "swing", trendT:sem === "BNO" ? ptTrend(K) : null, swingHedef, ad:sem === "USO" ? "USO · WTI ham petrol fonu" : "BNO · Brent ham petrol fonu", f:+son.toFixed(2), d1:+((son/K.c[i - 1] - 1)*100).toFixed(2), d5:+((son/K.c[i - 5] - 1)*100).toFixed(2), atr:+O.A[i].toFixed(2), e20:+O.e20[i].toFixed(2), e50:+O.e50[i].toFixed(2), e200:+O.e200[i].toFixed(2), rsi14:+O.r14[i].toFixed(0), trend:O.e20[i] > O.e50[i] ? (son > O.e200[i] ? "yükseliş" : "toparlanma") : (son < O.e200[i] ? "düşüş" : "zayıflama"), tarih:K.t[i]*1000, kurallar }; }
     catch(e){ console.log("petrol radari", sem, e.message); } }
-  const s = Object.values(P.L).flatMap(x => x.kurallar.filter(k => k.sinyal).map(k => x.ad.split(" ")[0] + " " + k.id)); console.log(`petrol radari: ${Object.keys(P.L).join(", ")} · sinyal ${s.join(", ") || "yok"}`);
+  const s = Object.values(P.L).flatMap(x => [...x.kurallar.filter(k => k.sinyal).map(k => x.ad.split(" ")[0] + " " + k.id), ...(x.trendT?.sinyal ? [x.ad.split(" ")[0] + " trend " + x.trendT.sinyal] : [])]); console.log(`petrol radari: ${Object.keys(P.L).join(", ")} · sinyal ${s.join(", ") || "yok"}`);
   return P; }
 /* ---------- egitim ---------- */
 async function egit(eski, masraf, RJ, RJB, RJN){
@@ -1366,6 +1381,7 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   // --- Petrol radari: yeni USO/BNO sinyali (gun sonu kapanisla)
   { const Y = x.yeniD?.petrol?.L || {}, E = x.eskiD?.petrol?.L || {}; for(const [sem, v] of Object.entries(Y)) for(const k of v.kurallar || []){ if(!k.sinyal) continue; const once = E[sem]?.kurallar?.find(q => q.id === k.id)?.sinyal;
       if(once?.tarih === k.sinyal.tarih) continue; olay.push({ kat:"petrol", key:`petrol|${sem}|${k.id}|${k.sinyal.tarih}`, baslik:`🛢️ ${sem} al sinyali · ${k.ad}`, govde:`Midas'ta ${sem}: ${k.sinyal.al} $ civarından al · hedef ${k.sinyal.hedef} $ · stop ${k.sinyal.stop} $ · en fazla ${k.gun} işlem günü`, git:"piyasa:petrol" }); } }
+  { const Y = x.yeniD?.petrol?.L?.BNO?.trendT, E = x.eskiD?.petrol?.L?.BNO?.trendT; if(Y && E && Y.icerde !== E.icerde) olay.push({ kat:"petrol", key:`petrol|BNO|trend|${Y.bas}`, baslik:Y.icerde ? "🛢️ BNO trend AL" : "🛢️ BNO trend SAT", govde:Y.icerde ? `BNO 12 aylık getirisi artıya döndü (${Y.basF} $). Midas'tan al, trend dönene kadar tut. Hedefler petrol radarında.` : `BNO 12 aylık getirisi eksiye döndü (${Y.basF} $). Elindeki BNO'yu sat, bir sonraki AL'a kadar dışarıda kal.`, git:"piyasa:petrol" }); }
   // --- Radar takibi: Midas'ta elle alinan coinde SAT isigi
   { const R = x.yeniD?.radarSat, eskiT = x.eskiD?.radarSat?.t || 0; if(R?.t > eskiT && Date.now() - R.t < 40*60000 && R.L?.length) olay.push({ kat:"radar", key:`radarSat|${R.t}`, baslik:`🔴 SAT: ${R.L.map(o => o.b).join(", ")}`, govde:R.L.map(o => `${o.b} ${o.kz >= 0 ? "+" : ""}${o.kz}% · ${o.neden}`).join(" · "), git:"piyasa:radar" }); }
   // --- Midas: guclu BIST/NASDAQ sinyali (elle alim)
