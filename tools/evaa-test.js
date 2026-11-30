@@ -10,18 +10,21 @@ function isaretler(W){ const m = W.length, c = W.map(k => k.c), v = W.map(k => k
   if(hk >= 2.5 && m4 >= .02 && m4 < .06 && dipten <= .3) L.push("ilk");
   if(dd7 <= -.5 && c[m - 1] <= tp7*.5 && c[m - 1]/dip72 - 1 >= .2 && m4 >= .05 && hk7 >= 2) L.push("donus");
   return L; }
-function isik(K, i){ const g = K[i].c; let tepe = g; for(let j = i + 1; j < Math.min(K.length, i + 49); j++){ const k = K[j];
-    if(k.l <= g*.88) return { net:-12 - .4, max:(tepe/g - 1)*100 }; if(k.h >= g*1.75) return { net:75 - .4, max:75 };
-    tepe = Math.max(tepe, k.h); if(tepe >= g*1.15 && k.l <= tepe*.88) return { net:(tepe*.88/g - 1)*100 - .4, max:(tepe/g - 1)*100 }; }
-  const son = K[Math.min(K.length - 1, i + 48)]; return { net:(son.c/g - 1)*100 - .4, max:(tepe/g - 1)*100 }; }
+function isik(K, i, P = { st:.12, iz:.12, H:48, hd:.75 }){ const g = K[i].c; let tepe = g; for(let j = i + 1; j < Math.min(K.length, i + P.H + 1); j++){ const k = K[j];
+    if(k.l <= g*(1 - P.st)) return { net:-P.st*100 - .4, max:(tepe/g - 1)*100 }; if(k.h >= g*(1 + P.hd)) return { net:P.hd*100 - .4, max:P.hd*100 };
+    tepe = Math.max(tepe, k.h); if(tepe >= g*1.15 && k.l <= tepe*(1 - P.iz)) return { net:(tepe*(1 - P.iz)/g - 1)*100 - .4, max:(tepe/g - 1)*100 }; }
+  const son = K[Math.min(K.length - 1, i + P.H)]; return { net:(son.c/g - 1)*100 - .4, max:(tepe/g - 1)*100 }; }
+const GR = []; for(const st of [.08, .12, .2, .3]) for(const iz of [.12, .2, .3]) for(const H of [24, 48, 96]) for(const hd of [.3, .75, 3]) GR.push({ st, iz, H, hd });
 (async () => {
   const T = (await J("https://api.mexc.com/api/v3/ticker/24hr")).filter(t => /USDT$/.test(t.symbol) && +t.quoteVolume > 3e5 && !/^(USDC|FDUSD|TUSD|DAI|USDE|USD1|BTC|ETH)USDT$/.test(t.symbol)).sort((a, b) => +b.quoteVolume - +a.quoteVolume).slice(0, 260);
   const S = { erken:[], ilk:[], donus:[] }; let i0 = 0;
   for(const t of T){ let K; try{ K = await mum(t.symbol); }catch(e){ continue; } if(K.length < 300) continue; i0++; const son = {};
-    for(let n = 200; n < K.length - 48; n++){ const L = isaretler(K.slice(0, n + 1)); for(const tur of L){ if(son[tur] && n - son[tur] < 24) continue; son[tur] = n; S[tur].push({ s:t.symbol, t:K[n].t, ...isik(K, n) }); } } }
+    for(let n = 200; n < K.length - 48; n++){ const L = isaretler(K.slice(0, n + 1)); for(const tur of L){ if(son[tur] && n - son[tur] < 24) continue; son[tur] = n; S[tur].push({ s:t.symbol, t:K[n].t, ...isik(K, n), K, n }); } } }
   console.log(`test: ${i0} coin (MEXC, ~40 gun saatlik), isik kurallari: stop -12, +15 sonrasi tepeden -12, hedef +75, 48 saat, masraf %0,4`);
   for(const [tur, L] of Object.entries(S)){ const n = L.length, o = n ? L.reduce((a, x) => a + x.net, 0)/n : 0, k = L.filter(x => x.net > 0).length, b = L.filter(x => x.max >= 50).length, top = [...L].sort((a, b) => b.net - a.net).slice(0, 5).map(x => x.s.replace("USDT", "") + " " + x.net.toFixed(0) + "%");
     console.log(`${tur}: ${n} sinyal · islem basi ort %${o.toFixed(2)} · kazanan %${n ? Math.round(k/n*100) : 0} · +%50 goren ${b} · en iyiler ${top.join(", ")}`); }
+  for(const [tur, L] of Object.entries(S)){ if(L.length < 5) continue; const R = GR.map(P => { const X = L.map(x => isik(x.K, x.n, P).net); return { P, o:X.reduce((a, b) => a + b, 0)/X.length }; }).sort((a, b) => b.o - a.o);
+    console.log(`${tur} en iyi cikis ayarlari: ${R.slice(0, 3).map(r => `stop ${r.P.st*100} iz ${r.P.iz*100} ${r.P.H}s hedef ${r.P.hd*100} -> %${r.o.toFixed(2)}`).join(" | ")} · en kotu %${R[R.length - 1].o.toFixed(2)}`); }
   const ev = S.donus.filter(x => /^EVAA/.test(x.s)).map(x => new Date(x.t + 3*3600000).toISOString().slice(5, 16) + " net " + x.net.toFixed(0) + "% max " + x.max.toFixed(0) + "%"); console.log("EVAA donus sinyalleri:", ev.join(" | ") || "yok");
   const ev2 = [...S.erken, ...S.ilk].filter(x => /^EVAA/.test(x.s)).map(x => new Date(x.t + 3*3600000).toISOString().slice(5, 16) + " net " + x.net.toFixed(0) + "%"); console.log("EVAA erken/ilk:", ev2.join(" | ") || "yok");
 })();
