@@ -48,6 +48,9 @@ const GN = { iv:"1d", H:8, Lb:20, olcek:5, tMin:.04, tMax:.3, sMin:.03, sMax:.1,
 Object.assign(TF, { bk:{ ...GN, pazar:"bist", tip:"kir", ad:"Kırılım · BIST 1-2 hafta" }, bs:{ ...GN, pazar:"bist", tip:"dip", ad:"Dipten dönüş · BIST 1-2 hafta" },
                     nk:{ ...GN, pazar:"nasdaq", tip:"kir", ad:"Kırılım · NASDAQ 1-2 hafta", masraf:MASRAF_NASDAQ }, ns:{ ...GN, pazar:"nasdaq", tip:"dip", ad:"Dipten dönüş · NASDAQ 1-2 hafta", masraf:MASRAF_NASDAQ },
                     np:{ pazar:"nasdaq", iv:"1d", tip:"pg", ad:"Piyango · NASDAQ 2 hafta", H:10, Lb:20, olcek:5, tMin:.06, tMax:.5, sMin:.04, sMax:.15, gun:5, ms:86400000, masraf:MASRAF_NASDAQ },
+                    ck:{ ...GN, tip:"kir", ad:"Kırılım · kripto 1-2 hafta (günlük)", bayat:90 }, cs:{ ...GN, tip:"dip", ad:"Dipten dönüş · kripto 1-2 hafta (günlük)", bayat:90 },
+                    cp:{ iv:"1d", tip:"pg", ad:"Piyango · kripto 2 hafta (günlük)", H:12, Lb:20, olcek:5, tMin:.08, tMax:.8, sMin:.05, sMax:.2, gun:5, ms:86400000, bayat:90 },
+                    cd:{ iv:"1d", tip:"dip", G:"pgdip", ad:"Piyango · dipten dönüş (kripto günlük)", H:12, Lb:20, olcek:5, tMin:.08, tMax:.6, sMin:.05, sMax:.15, gun:5, ms:86400000, bayat:90 },
                     nd:{ pazar:"nasdaq", iv:"1d", tip:"dip", G:"pgdip", ad:"Piyango · dipten dönüş (NASDAQ)", H:10, Lb:20, olcek:5, tMin:.06, tMax:.4, sMin:.04, sMax:.12, gun:5, ms:86400000, masraf:MASRAF_NASDAQ } });
 Object.assign(TF, { tc:{ ...M15, tip:"gc", ad:"Trader · trendde geri çekilme 15 dk (kripto)" }, tg:{ ...TRB, tip:"gc", ad:"Trader · BIST trendde geri çekilme 1 saat" }, tm:{ ...TRN, tip:"gc", ad:"Trader · NASDAQ trendde geri çekilme 1 saat" },
                     tb:{ ...TRB, tip:"dip", ad:"Trader · BIST dipten dönüş 1 saat" }, tk:{ ...TRB, tip:"kir", ad:"Trader · BIST kırılım 1 saat" },
@@ -58,7 +61,7 @@ function kapSaat(T, t){ if(T.pazar !== "nasdaq") return T.kapanisUtc;
     if(m) return 16 - +m[1]; }catch(e){} return T.kapanisUtc; }
 const TRADER = new Set(["t1", "t2", "t3", "tb", "tk", "tn", "tq", "tc", "tg", "tm"]);
 const ONEK = { kripto:"KRIPTO:", bist:"BIST:", nasdaq:"NASDAQ:" };   // trader kasasinin stratejileri
-const PIYANGO = new Set(["p4", "bp", "pd", "bd", "np", "nd"]);   // piyango kasasinin stratejileri (disiplinli kasaya girmez)
+const PIYANGO = new Set(["p4", "bp", "pd", "bd", "np", "nd", "cp", "cd"]);   // piyango kasasinin stratejileri (disiplinli kasaya girmez)
 // v2.4 veri guvenligi: token bolunmesi / yeniden fiyatlama (ör. SNDKB 748 $ -> 81 $) ATR ve tepe hesabini bozar -> o coini atla
 function sicrama(R, son = 200){ const c = R?.c || []; for(let j = Math.max(1, c.length - son); j < c.length; j++){ const r = c[j]/c[j-1]; if(!(r > 0) || r > 2.5 || r < .4) return true; } return false; }
 const seviyeOk = (giris, hedef, stop, maks) => stop > 0 && stop < giris && hedef > giris && 1 - stop/giris <= maks;
@@ -175,7 +178,8 @@ function sinyal(d, P, T){ if(!d || d.n < 100 || !P) return null; const i = d.n -
 /* ---------- KUMAR: indikator konseyi + ogrenen model ---------- */
 const KUMAR = { k4:{ pazar:"kripto", iv:"4h", ad:"Kumar · indikatör konseyi (kripto)", H:30, kH:2, kS:1.2, ms:4*3600000, adim:2 },
                 kb:{ pazar:"bist", iv:"1d", ad:"Kumar · indikatör konseyi (BIST)", H:10, kH:2, kS:1.2, ms:86400000, adim:1 },
-                kn:{ pazar:"nasdaq", iv:"1d", ad:"Kumar · indikatör konseyi (NASDAQ)", H:10, kH:2, kS:1.2, ms:86400000, adim:1 } };
+                kn:{ pazar:"nasdaq", iv:"1d", ad:"Kumar · indikatör konseyi (NASDAQ)", H:10, kH:2, kS:1.2, ms:86400000, adim:1 },
+                kg:{ pazar:"kripto", iv:"1d", ad:"Kumar · indikatör konseyi (kripto günlük)", H:10, kH:2, kS:1.2, ms:86400000, adim:1 } };
 const OZ_AD2 = ["üst zaman dilimi trendi", "üst zaman diliminde fiyat yeri", "RSI uyumsuzluğu (divergence)", "mum formasyonu", "OBV (hacim teyidi)", "piyasa yapısı (tepe/dip)", "dirence mesafe", "desteğe mesafe", "oynaklık rejimi", "Supertrend × rejim", "RSI × rejim", "momentum × hacim"];
 const OZ_AD = ["EMA9>EMA21", "fiyat>EMA50", "fiyat>EMA200", "EMA50'ye uzaklık", "MACD histogram", "MACD yükseliyor", "RSI", "Supertrend", "UT Bot", "Squeeze sıkışma", "Squeeze momentum",
   "ADX güç", "DMI yön", "Bollinger %B", "Ichimoku bulut üstü", "Tenkan>Kijun", "hacim patlaması", "son mum", "5 mum getiri", "20 mum getiri", "20 mum tepesine uzaklık", "göreli güç", "piyasa rejimi"];
@@ -257,10 +261,10 @@ function lojistik(X, y, ep = 120){ const m = X[0].length, w = new Float64Array(m
       const g = gb/nb; mb = .9*mb + .1*g; vb = .999*vb + .001*g*g; b -= lr*(mb/(1 - .9**t))/(Math.sqrt(vb/(1 - .999**t)) + 1e-8); } }
   return { w:[...w], b }; }
 const tahmin = (Mo, x) => { let z = Mo.b; for(let f = 0; f < x.length; f++) z += Mo.w[f]*((x[f] - Mo.mu[f])/Mo.sd[f]); return sigm(z); };
-async function kumarVeri(mk, M, ctx, nM){ const T = { pazar:M.pazar, iv:M.iv }, gun = M.pazar !== "kripto", L = M.pazar === "bist" ? ctx.B : M.pazar === "nasdaq" ? ctx.N : [...new Map([...ctx.C, ...(ctx.CK || [])].map(x => [x.bn, x])).values()];
+async function kumarVeri(mk, M, ctx, nM){ const T = { pazar:M.pazar, iv:M.iv }, gun = M.iv === "1d", L = M.pazar === "bist" ? ctx.B : M.pazar === "nasdaq" ? ctx.N : [...new Map([...ctx.C, ...(ctx.CK || [])].map(x => [x.bn, x])).values()];
   const RJx = M.pazar === "bist" ? ctx.RJB : M.pazar === "nasdaq" ? ctx.RJN : ctx.RJ;
   // goreli guc icin kiyas: BTC (kripto) / XU100 (BIST)
-  const BR = M.pazar === "bist" ? ctx.RJB?.R : M.pazar === "nasdaq" ? ctx.RJN?.R : kapaliMumlar(await klines("BTCUSDT", "4h", 1000)); const bmap = new Map(); if(BR) BR.t.forEach((t, i) => bmap.set(gun ? Math.floor(t/86400) : t, BR.c[i]));
+  const BR = M.pazar === "bist" ? ctx.RJB?.R : M.pazar === "nasdaq" ? ctx.RJN?.R : kapaliMumlar(await klines("BTCUSDT", M.iv, 1000)); const bmap = new Map(); if(BR) BR.t.forEach((t, i) => bmap.set(gun ? Math.floor(t/86400) : t, BR.c[i]));
   const anah = t => gun ? Math.floor(t/86400) : t, BM = (t, t0) => { const a = bmap.get(anah(t)), b = bmap.get(anah(t0)); return a && b ? a/b - 1 : 0; };
   const V = await havuz(L || [], gun ? 4 : 6, async x => { const ka = x.bn + M.iv + (nM ? nM : ""); ctx.onb[ka] = ctx.onb[ka] || mumlar(T, x, nM || 1000); const R = await ctx.onb[ka]; if(R.c.length < 260 || sicrama(R, nM ? 300 : R.c.length)) return null;
     return { x, R, I:indikatorler(R), rj:R.t.map(t => RJx ? RJx.at(t + M.ms/1000) : 0) }; });
@@ -292,7 +296,7 @@ async function kumarTara(A, ctx, var_, mumVar){ const yeni = [];
   for(const [mk, M] of Object.entries(KUMAR)){ const Mo = A[mk]; if(!Mo?.w) continue; if(M.pazar === "bist" && !ctx.B?.length) continue; if(M.pazar === "nasdaq" && !ctx.N?.length) continue;
     const { V, BM } = await kumarVeri(mk, M, ctx, 300);
     for(const d of V){ const i = d.R.c.length - 1, x = ozellik(d.I, d.R, i, BM, d.rj[i]); if(!x) continue; if(x.length !== Mo.w.length) continue; const p = tahmin(Mo, x); if(!isFinite(p) || p < Mo.esik) continue;
-      const k = ONEK[M.pazar] + d.x.kod, tG = d.R.kap[i], an = `${k}|${mk}|0`; if(M.pazar === "kripto" && Date.now() - tG > BAYAT_DK*60000) continue; if(var_.has(an) || mumVar.has(`${an}|${tG}`)) continue; var_.add(an); mumVar.add(`${an}|${tG}`);
+      const k = ONEK[M.pazar] + d.x.kod, tG = d.R.kap[i], an = `${k}|${mk}|0`; if(M.pazar === "kripto" && Date.now() - tG > (M.iv === "1d" ? 90 : BAYAT_DK)*60000) continue; if(var_.has(an) || mumVar.has(`${an}|${tG}`)) continue; var_.add(an); mumVar.add(`${an}|${tG}`);
       const c = d.R.c[i], a = d.I.atr[i], uzat = M.pazar !== "kripto" ? 1.45 : 1;
       const iz = Mo.cikis?.iz ? { m:Mo.cikis.izM, atr:a } : null;
       if(!seviyeOk(c, iz ? c + Mo.cikis.izTavan*a : c + Mo.kH*a, c - Mo.kS*a, M.pazar !== "kripto" ? .2 : .25)) continue;   // v2.4: negatif/asiri genis stop -> girme
@@ -380,11 +384,11 @@ async function sonuclandir(masraf){
    Ortak frenler (uc kasa): ust uste 3 kayip -> 24 saat yeni islem yok; kasa tepeden %15+ asagidaysa pozisyonlar yariya iner;
                zarar kesen coine ayni kasada 24 saat tekrar girilmez. */
 const KASA_BAS = 50000, KASA_BATTI = 1000, SAAT = 3600000;
-const KASA_AYAR = { disiplin:{ risk:5, maks:3, payTavan:.33, butce:12, pazarMaks:2, ad:"Disiplinli" },   // v5.2: 15 gunluk BIST swinglerinde 2 yer hep doluydu
-                    her:{ risk:2, maks:7, pazarMaks:4, ad:"Piyango", buyukKat:2, tavan:.2, butce:15, makro:false },
-                    kumar:{ risk:2, maks:5, pazarMaks:2, ad:"Kumar", kelly:.25, tavan:.15, ayiMaks:2, ayiKat:.5, butce:10, makro:false },
+const KASA_AYAR = { disiplin:{ risk:5, maks:3, payTavan:.33, butce:12, ad:"Disiplinli" },   // v5.2: 15 gunluk BIST swinglerinde 2 yer hep doluydu
+                    her:{ risk:2, maks:7, ad:"Piyango", buyukKat:2, tavan:.2, butce:15, makro:false },
+                    kumar:{ risk:2, maks:5, ad:"Kumar", kelly:.25, tavan:.15, ayiMaks:2, ayiKat:.5, butce:10, makro:false },
                     trader:{ risk:1.5, maks:3, payTavan:.33, butce:6, gunMaks:6, gunHedef:2, gunZarar:1.5, ad:"Trader" },
-                    karma:{ risk:2.5, maks:5, payTavan:.25, pazarMaks:3, butce:12, gunZarar:2.5, ad:"Ana kasa (karma)" } };   // v2.12: disiplinli (swing) + trader (gun ici) + aktif ogrenen model; "nihai bot" adayi
+                    karma:{ risk:2.5, maks:5, payTavan:.25, butce:12, gunZarar:2.5, ad:"Ana kasa (karma)" } };   // v2.12: disiplinli (swing) + trader (gun ici) + aktif ogrenen model; "nihai bot" adayi
 const BUYUK = /^KRIPTO:(BTC|ETH|SOL|XRP|BNB|ADA|DOGE|TRX|LTC|AVAX|LINK|DOT|BCH|SUI|TON|XLM|HBAR)$/;   // birlikte hareket eden buyukler: kasa basina ayni anda 1
 const FREN = { seri:3, seriSaat:24, dusus:.15, dususKat:.5, sogukSaat:24 };
 // canli kanit: ayarin KENDISINE gore (surum/sira degil). Egitim ayni ayari tekrar secerse gecmis canli sonuclari birikmeye devam eder.
@@ -1169,6 +1173,9 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   { const once = new Set((x.eskiD?.harz?.yaklasan || []).map(o => o.url)); (x.yeniD?.harz?.yaklasan || []).forEach(o => { const ad = o.kod || o.ad || "yeni arz", t = o.tah;
       if(!once.has(o.url) && x.eskiD?.harz) olay.push({ kat:"harz", key:`harz|yeni|${o.url}`, baslik:`📈 Yeni halka arz: ${ad}`, govde:`${o.tarihY || "tarih yakında"} · ${o.fiyat ? o.fiyat + " ₺" : ""}${t ? ` · tahmini ${t.lot[1]} lot/kişi · Bay Pipo: ${t.karar}` : ""}`, git:"piyasa:harz" });
       const dk = o.talepBas ? (o.talepBas + 6*3600000 - now)/60000 : null; if(dk != null && dk > -600 && dk < 20*60) olay.push({ kat:"harz", key:`harz|talep|${o.url}`, baslik:`⏰ ${ad} talep toplama ${dk > 0 ? "yarın/bugün başlıyor" : "başladı"}`, govde:t ? `Tahmini ${t.lot[0]}–${t.lot[2]} lot/kişi (~${t.tl.toLocaleString("tr-TR")} ₺) · Bay Pipo: ${t.karar} (${t.puan}/100)` : "Detaylar uygulamada", git:"piyasa:harz" }); }); }
+  // --- Midas: guclu BIST/NASDAQ sinyali (elle alim)
+  { const once = new Set((x.eskiD?.midas?.L || []).map(o => o.k)); const Y = (x.yeniD?.midas?.L || []).filter(o => !once.has(o.k) && (o.pipo ?? 0) >= 20).slice(0, 4);
+    if(Y.length && x.eskiD?.midas) olay.push({ kat:"midas", key:`midas|${Y.map(o => o.k).join(",")}`, baslik:`🛒 Midas için yeni fırsat: ${Y.map(o => String(o.k).split(":")[1]).join(", ")}`, govde:Y.map(o => `${String(o.k).split(":")[1]} hedef +${o.pot}% · stop -${o.risk}% · Pipo ${o.pipo > 0 ? "+" : ""}${o.pipo}`).join(" · "), git:"piyasa:midas" }); }
   // --- ana kasa islemleri
   const KAS = { karma:"🏦 Ana kasa", disiplin:"🧭 Disiplinli" };
   for(const [k, ad] of Object.entries(KAS)){ const once = x.eskiKasa?.[k] || new Set(), K = x.kasa?.[k]; if(!K) continue;
@@ -1213,7 +1220,7 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   let A = satir?.algo || null, egitildi = false;
   const RJ = await rejimKur().catch(() => ({ at:() => 0, simdi:0, fark:0 }));
   const RJB = await rejimBist().catch(e => { console.log("BIST verisi alinamadi (Yahoo):", e.message); return null; }), RJN = await rejimNasdaq().catch(e => { console.log("NASDAQ verisi alinamadi (Yahoo):", e.message); return null; }), ctx = { onb:{}, RJ, RJB, RJN, masraf };
-  if(!A?.surum || !A.t || !A.d1 || !A.p4 || !A.pd || !A.bd || !A.t1 || !A.tb || !A.tn || !A.tc || !A.k4 || !A.nk || !A.np || !A.kn || Object.keys(KUMAR).some(mk => A[mk]?.w && A[mk].w.length !== OZ_AD.length + OZ_AD2.length) || Date.now() - A.t > EGITIM_SAAT*3600000 || process.env.ZORLA_EGIT === "1"){ A = await egit(A, masraf, RJ, RJB, RJN); egitildi = true; }
+  if(!A?.surum || !A.t || !A.d1 || !A.p4 || !A.pd || !A.bd || !A.t1 || !A.tb || !A.tn || !A.tc || !A.k4 || !A.nk || !A.np || !A.kn || !A.ck || !A.cp || !A.kg || Object.keys(KUMAR).some(mk => A[mk]?.w && A[mk].w.length !== OZ_AD.length + OZ_AD2.length) || Date.now() - A.t > EGITIM_SAAT*3600000 || process.env.ZORLA_EGIT === "1"){ A = await egit(A, masraf, RJ, RJB, RJN); egitildi = true; }
   ctx.C = await coinler(80); ctx.CK = [];
   const T1 = await tara(A, masraf, RJ, RJB, ctx), S1 = await sonuclandir(masraf);
   // sanal kasalar
@@ -1223,17 +1230,19 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   const blok = {}; let nBlok = 0; for(const tf of Object.keys(TF)) (A[tf]?.ilk5 || []).forEach((a, i) => { const c = a.canli; if(c && c.n >= 20 && c.ort < -.15 && c.isabet < .45){ (blok[tf] = blok[tf] || new Set()).add(i); a.blok = { t:Date.now(), n:c.n, ort:c.ort }; nBlok++; } else if(a.blok) delete a.blok; });
   if(nBlok){ T1.eklenen = T1.eklenen.filter(x => !blok[x.alt]?.has(x.ai)); console.log(`canli cokme korumasi: ${nBlok} ayar kasalardan cikarildi (sanalda izlenmeye devam)`); }
   const sira = L => L.slice().sort((a, b) => +b.oz?.hk - +a.oz?.hk);
-  const disiplinAday = sira(T1.eklenen.filter(x => { if(PIYANGO.has(x.alt) || TRADER.has(x.alt)) return false; const k = kanit[x.alt]; return k ? x.ai === k.i : A[x.alt]?.aktif && x.ai === 0; }));
+  const EK = T1.eklenen.filter(x => /^KRIPTO:/.test(x.k));
+  const MIDAS_YENI = T1.eklenen.filter(x => !/^KRIPTO:/.test(x.k) && (x.oz?.tip === "ml" ? A[x.alt]?.aktif : kanit[x.alt] ? x.ai === kanit[x.alt].i : A[x.alt]?.aktif && x.ai === 0)).map(x => ({ k:x.k, alt:x.alt, ad:(TF[x.alt] || KUMAR[x.alt])?.ad || x.alt, giris:x.giris, hedef:x.hedef, stop:x.stop, t:x.t, son:x.son, te:A[x.alt]?.te?.ort ?? A[x.alt]?.test?.ort ?? null }));   // v5.4: kasalar sadece Binance TR kriptosu; BIST/NASDAQ sinyalleri Midas icin ayri
+  const disiplinAday = sira(EK.filter(x => { if(PIYANGO.has(x.alt) || TRADER.has(x.alt)) return false; const k = kanit[x.alt]; return k ? x.ai === k.i : A[x.alt]?.aktif && x.ai === 0; }));
   const buyukMu = x => { const c = A[x.alt]?.ilk5?.[x.ai]?.canli; return !!(c && c.n >= 20 && c.ort >= 2 && c.isabet >= .45); };
   // piyango kasasi: en iyi 5 ayarin ileri testte (ya da canlida) kârli olan hepsi; once kanitli olanlar, sonra ileri testi iyi olanlar
   const pgSkor = x => { const a = A[x.alt]?.ilk5?.[x.ai]; return (a?.canli?.n >= 10 ? a.canli.ort : 0)*2 + (a?.te?.ort || 0); };
   const pgUygun = x => { const a = A[x.alt]?.ilk5?.[x.ai]; if(!a) return x.ai === 0; if(a.canli?.n >= 10) return a.canli.ort > 0; return (a.te?.ort || 0) > 0; };
-  const herAday = T1.eklenen.filter(x => PIYANGO.has(x.alt) && pgUygun(x)).map(x => ({ ...x, buyuk:buyukMu(x) })).sort((a, b) => (b.buyuk - a.buyuk) || (pgSkor(b) - pgSkor(a)) || (+b.oz?.hk - +a.oz?.hk));
+  const herAday = EK.filter(x => PIYANGO.has(x.alt) && pgUygun(x)).map(x => ({ ...x, buyuk:buyukMu(x) })).sort((a, b) => (b.buyuk - a.buyuk) || (pgSkor(b) - pgSkor(a)) || (+b.oz?.hk - +a.oz?.hk));
   // trader kasasi: kisa vadeli stratejilerden ileri testi ya da canli kaniti olanlar
   // v2.9 deneme modu: hicbir trader stratejisi kanitli degilse, ileri testi maliyet sinirinda (ort > -%0,1) olan en iyi ayarla ceyrek pozisyon, ayni anda en fazla 2
   const trDeneme = x => { const a = A[x.alt]; return !kanit[x.alt] && !a?.aktif && x.ai === 0 && (a?.te?.n || 0) >= 20 && a.te.ort > -.1; };
-  const traderAday = sira(T1.eklenen.filter(x => { if(!TRADER.has(x.alt)) return false; const k = kanit[x.alt]; if(k) return x.ai === k.i; if(A[x.alt]?.aktif) return x.ai === 0; return trDeneme(x); }).map(x => trDeneme(x) ? { ...x, deneme:true } : x));
-  const kumarAday = T1.eklenen.filter(x => x.oz?.tip === "ml" && A[x.alt]?.aktif).sort((a, b) => b.oz.p - a.oz.p);   // kumar kasasi
+  const traderAday = sira(EK.filter(x => { if(!TRADER.has(x.alt)) return false; const k = kanit[x.alt]; if(k) return x.ai === k.i; if(A[x.alt]?.aktif) return x.ai === 0; return trDeneme(x); }).map(x => trDeneme(x) ? { ...x, deneme:true } : x));
+  const kumarAday = EK.filter(x => x.oz?.tip === "ml" && A[x.alt]?.aktif).sort((a, b) => b.oz.p - a.oz.p);   // kumar kasasi
   // kasadaki acik pozisyonlarin guncel durumu (ayni calismada acilip kapananlar dahil)
   const idler = [...new Set([...(kasa.disiplin?.acik || []), ...(kasa.her?.acik || []), ...(kasa.kumar?.acik || []), ...(kasa.trader?.acik || []), ...(kasa.karma?.acik || [])].map(p => p.id))], kapanmis = {};
   for(let i = 0; i < idler.length; i += 100){ const L = await sb(`piyasa_sanal?id=in.(${idler.slice(i, i + 100).join(",")})&select=id,durum,net,ct,neden`); (L || []).forEach(x => { if(x.durum === "kapali") kapanmis[x.id] = { net:+x.net, ct:new Date(x.ct).getTime(), neden:x.neden }; }); }
@@ -1292,8 +1301,15 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
     catch(e){ console.log("oneri motoru calismadi:", e.message); oneri = eskiD.oneri || null; } }
   if(ihale?.liste){ const n = await meDetayTamamla(ihale).catch(e => { console.log("ihale detay tamamlama:", e.message); return 0; }); if(n) console.log(`ihale detay: +${n} (toplam ${Object.keys(ihale.detay).length}/${ihale.liste.length})`); }
   const haftalik = (() => { const T = new Date(Date.now() + 3*3600000), eski = eskiD.haftalik; return T.getUTCDay() === 0 && T.getUTCHours() >= 19 && (!eski?.t || Date.now() - eski.t > 5*86400000) ? haftalikRapor(kasa, { takvim, makro, buyukSinyal, oneri }) : eski || null; })();
-  const bildirim = await bildirimTuru({ eskiD, yeniD:{ bistSinyal:bistSin, kriptoSinyal:ksin, nasdaqSinyal:nsin, oneri, takvim, kap, buyukSinyal, makro, haftalik, harz }, kasa, eskiKasa:eskiKasaAcik, usd:null }).catch(e => { console.log("bildirim turu hatasi:", e.message); return eskiD.bildirim || null; });
-  const kayit = { user_id:UID, algo:A, kasa, son_tarama:new Date().toISOString(), ...(egitildi ? { son_egitim:new Date().toISOString() } : {}), durum:{ rejim:RJ.simdi, btcFark:+(RJ.fark*100).toFixed(2), acikStrateji:[...Object.keys(TF), ...Object.keys(KUMAR)].filter(tf => A[tf]?.aktif || kanit[tf]), bistRejim:RJB?.simdi || 0, bistFark:RJB ? +(RJB.fark*100).toFixed(2) : null, bist:T1.bist, bistSinyal:bistSin, bistFirsat:bistFr || [], kriptoSinyal:ksin, nasdaqSinyal:nsin, ihale, oneri, takvim, bildirim, tefas, harz, kap, temel, makro, buyukSinyal, haftalik, temelT:(temel !== eskiD.temel ? Date.now() : eskiD.temelT || 0), taranan:T1.taranan, yeni:T1.yeni, acik:S1.acik - S1.bitti, bitti:S1.bitti, sure:Math.round((Date.now() - bas)/1000), masraf } };
+  // v5.4 Midas listesi: testten gecmis BIST/NASDAQ stratejilerinin taze sinyalleri + Bay Pipo puani (elle alim icin; otomasyon yok)
+  const midas = (() => { const pp = {}; for(const pz of ["bist", "nasdaq"]) (oneri?.pazar?.[pz] || []).forEach(o => pp[o.k] = o.puan); const now = Date.now(), M = new Map();
+    [...(eskiD.midas?.L || []), ...MIDAS_YENI.map(x => ({ ...x, ilk:now }))].forEach(x => { if(new Date(x.son).getTime() < now) return; const o = M.get(x.k); M.set(x.k, { ...(o || {}), ...x, ilk:o?.ilk || x.ilk || now, strat:[...new Set([...(o?.strat || []), x.ad])].slice(0, 3) }); });
+    const L = [...M.values()].map(x => ({ ...x, pipo:pp[x.k] ?? null, pot:x.giris ? +((x.hedef/x.giris - 1)*100).toFixed(1) : null, risk:x.giris ? +((1 - x.stop/x.giris)*100).toFixed(1) : null }))
+      .filter(x => x.pipo == null || x.pipo > -20).sort((a, b) => (b.pipo ?? 0) - (a.pipo ?? 0) || b.ilk - a.ilk).slice(0, 20);
+    return { t:now, L, yeni:MIDAS_YENI.length }; })();
+  console.log(`midas listesi: ${midas.L.length} hisse (bu tur ${midas.yeni} yeni sinyal)`);
+  const bildirim = await bildirimTuru({ eskiD, yeniD:{ midas, bistSinyal:bistSin, kriptoSinyal:ksin, nasdaqSinyal:nsin, oneri, takvim, kap, buyukSinyal, makro, haftalik, harz }, kasa, eskiKasa:eskiKasaAcik, usd:null }).catch(e => { console.log("bildirim turu hatasi:", e.message); return eskiD.bildirim || null; });
+  const kayit = { user_id:UID, algo:A, kasa, son_tarama:new Date().toISOString(), ...(egitildi ? { son_egitim:new Date().toISOString() } : {}), durum:{ rejim:RJ.simdi, btcFark:+(RJ.fark*100).toFixed(2), acikStrateji:[...Object.keys(TF), ...Object.keys(KUMAR)].filter(tf => A[tf]?.aktif || kanit[tf]), bistRejim:RJB?.simdi || 0, bistFark:RJB ? +(RJB.fark*100).toFixed(2) : null, bist:T1.bist, bistSinyal:bistSin, bistFirsat:bistFr || [], kriptoSinyal:ksin, nasdaqSinyal:nsin, ihale, oneri, takvim, bildirim, tefas, harz, midas, kap, temel, makro, buyukSinyal, haftalik, temelT:(temel !== eskiD.temel ? Date.now() : eskiD.temelT || 0), taranan:T1.taranan, yeni:T1.yeni, acik:S1.acik - S1.bitti, bitti:S1.bitti, sure:Math.round((Date.now() - bas)/1000), masraf } };
   await sb("piyasa_bot?on_conflict=user_id", "POST", kayit, { Prefer:"resolution=merge-duplicates,return=minimal" });
   console.log(`kasa (anlik): ${["disiplin", "her", "kumar", "trader", "karma"].map(k => `${k} ${Math.round(kasa[k]?.anlik ?? kasa[k]?.bakiye)}${kasa[k]?.bekle ? " [" + kasa[k].bekle.slice(0, 40) + "]" : ""}`).join(" · ")}`); console.log(`kasa: disiplinli tur ${kasa.disiplin.tur} ${Math.round(kasa.disiplin.bakiye)} TL (${kasa.disiplin.acik.length} acik) · piyango tur ${kasa.her.tur} ${Math.round(kasa.her.bakiye)} TL (${kasa.her.acik.length} acik) · kumar tur ${kasa.kumar.tur} ${Math.round(kasa.kumar.bakiye)} TL (${kasa.kumar.acik.length} acik) · trader tur ${kasa.trader.tur} ${Math.round(kasa.trader.bakiye)} TL (${kasa.trader.acik.length} acik) · ana kasa ${Math.round(kasa.karma.bakiye)} TL (${kasa.karma.acik.length} acik)`);
   console.log(`tamam: ${T1.taranan} coin + ${T1.bist} BIST + ${T1.nasdaq || 0} NASDAQ hissesi tarandi, +${T1.yeni} yeni sanal islem, ${S1.bitti} sonuclandi, acik ${S1.acik - S1.bitti}, algoritma v${A.surum}${egitildi ? " (yeni egitildi)" : ""}, ${Math.round((Date.now() - bas)/1000)} sn`);

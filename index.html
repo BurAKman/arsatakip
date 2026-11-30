@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 5.3.2";
+const SURUM_MORDOR = "v 5.4";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29208,6 +29208,22 @@ async function v53BinanceTr(){ try{ const t = +(localStorage.getItem("v53Btr") |
   try{ if(L.length > 30){ await pzEkle("piyasa_analiz", { sembol:"BINANCE_TR", kaynak:"binancetr", veri:{ t:Date.now(), L } }); try{ localStorage.setItem("v53Btr", String(Date.now())); }catch(e){} } }catch(e){ console.log("Binance TR listesi alinamadi", e?.message); } }
 setTimeout(() => { try{ if(typeof pzEkle === "function") v53BinanceTr(); }catch(e){} }, 15000);
 { const st = document.createElement("style"); st.textContent = `.v53Yer{font-size:10.5px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.06);color:#B9B7BE}.v53Yer.oto{background:rgba(240,185,11,.14);color:#F0B90B}`; document.head.appendChild(st); }
+
+/* ---------- v5.4 MIDAS LISTESI ----------
+   Kasalar artik sadece Binance TR kriptosu isler. BIST/NASDAQ'ta testten gecmis stratejilerin taze sinyalleri + Bay Pipo konsey puani burada toplanir; alimi sen Midas'tan elle yaparsin (otomasyon yok). */
+PZ_SEKMELER.push(["midas", "🛒 Midas listesi"]); try{ V4_GRUP_SEK.kesfet.unshift("midas"); }catch(e){} try{ PZ_GRUP.find(g => g[0] === "Keşfet")[1].unshift("midas"); }catch(e){}
+try{ V3_BLD_TUR.push(["midas", "🛒 Midas fırsatı", "BIST/NASDAQ'ta testten geçmiş bir strateji sinyal verip Bay Pipo da onaylayınca (elle alım için)"]); }catch(e){}
+V3_PANEL.midas = function(k){ const Z = v3Dur().midas, L = Z?.L || [], f = v => v == null ? "—" : (+v).toLocaleString("tr-TR", { maximumFractionDigits:v < 10 ? 3 : 2 });
+  const pz = x => /^NASDAQ:/.test(x.k) ? "NASDAQ" : "BIST", kalan = x => { const g = Math.max(0, Math.ceil((new Date(x.son) - Date.now())/86400000)); return g + " gün"; };
+  const pp = v => v == null ? `<span class="soluk">—</span>` : `<b class="${v >= 20 ? "art" : v <= -10 ? "az" : ""}">${v > 0 ? "+" : ""}${v}</b>`;
+  const krr = x => (x.pipo ?? 0) >= 20 ? `<span class="v54Kr art">AL bölgesi</span>` : (x.pipo ?? 0) >= 0 ? `<span class="v54Kr">izle</span>` : `<span class="v54Kr az">bekle</span>`;
+  k.innerHTML = `<div class="v54">
+    <section class="v51Ust"><div><b>🛒 Midas listesi</b><small>Botlar kasada sadece Binance TR kriptosu işler. BIST ve NASDAQ'ta ileri testi geçmiş stratejiler sinyal verince hisse buraya düşer, Bay Pipo'nun konsey puanıyla sıralanır. Alımı Midas'tan sen yaparsın.${Z?.t ? " · " + new Date(Z.t).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) : ""}</small></div></section>
+    ${L.length ? `<div class="pzTabloSar"><table class="pzT v54T"><thead><tr><th>Hisse</th><th>Pazar</th><th>Strateji</th><th class="sag">Giriş</th><th class="sag">Hedef</th><th class="sag">Stop</th><th class="sag">Süre</th><th class="sag">Bay Pipo</th><th>Karar</th></tr></thead><tbody>
+      ${L.map(x => `<tr onclick="go('piyasaDetay','${esc(x.k)}')"><td><b>${esc(String(x.k).split(":")[1])}</b></td><td>${pz(x)}</td><td><small>${esc((x.strat || [x.ad]).join(" · "))}</small></td><td class="sag mono">${f(x.giris)}</td><td class="sag mono art">${f(x.hedef)} <small>+${x.pot}%</small></td><td class="sag mono az">${f(x.stop)} <small>-${x.risk}%</small></td><td class="sag">${kalan(x)}</td><td class="sag">${pp(x.pipo)}</td><td>${krr(x)}</td></tr>`).join("")}
+    </tbody></table></div>` : `<div class="pcBos">Şu an BIST/NASDAQ'ta testten geçmiş bir stratejinin taze sinyali yok. Sinyal gelince burada belirir${Z ? "" : " (ilk liste botun bir sonraki turunda gelir)"}; istersen Ayarlar › Bildirimler'den "Midas fırsatı"nı açık tut.</div>`}
+    <p class="pzNot">Plan: girişe yakın fiyattan al, stop'u Midas'ta hemen kur, hedefte ya da süre dolunca sat. "Bay Pipo" sütunu indikatör konseyinin o hisse için oyudur; +20 üstü stratejiyle aynı yönde demektir. Yatırım tavsiyesi değildir.</p></div>`; };
+{ const st = document.createElement("style"); st.textContent = `.v54{display:flex;flex-direction:column;gap:12px}.v54T td small{font-size:11px;color:#8E8C93}.v54T td.art small,.v54T td.az small{color:inherit;opacity:.8}.v54Kr{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.06);white-space:nowrap}.v54Kr.art{color:#4FD08A;background:rgba(79,208,138,.12)}.v54Kr.az{color:#FF5A64;background:rgba(255,90,100,.12)}`; document.head.appendChild(st); }
 
 // v3.0 hiz: uygulama acildiktan sonra bos anda grafik kutuphanesi + bot verisi + piyasa listeleri isitilir; Piyasalar ve detay aninda acilir
 setTimeout(() => { const isit = () => { try{ if(!ME?.id || !navigator.onLine) return; pzLib().catch(() => {}); pzBotYukle().catch(() => {});
