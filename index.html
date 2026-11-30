@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 5.4.1";
+const SURUM_MORDOR = "v 5.5";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29224,6 +29224,128 @@ V3_PANEL.midas = function(k){ const Z = v3Dur().midas, L = Z?.L || [], f = v => 
     </tbody></table></div>` : `<div class="pcBos">Şu an BIST/NASDAQ'ta testten geçmiş bir stratejinin taze sinyali yok. Sinyal gelince burada belirir${Z ? "" : " (ilk liste botun bir sonraki turunda gelir)"}; istersen Ayarlar › Bildirimler'den "Midas fırsatı"nı açık tut.</div>`}
     <p class="pzNot">Plan: girişe yakın fiyattan al, stop'u Midas'ta hemen kur, hedefte ya da süre dolunca sat. "Bay Pipo" sütunu indikatör konseyinin o hisse için oyudur; +20 üstü stratejiyle aynı yönde demektir. Yatırım tavsiyesi değildir.</p></div>`; };
 { const st = document.createElement("style"); st.textContent = `.v54{display:flex;flex-direction:column;gap:12px}.v54T td small{font-size:11px;color:#8E8C93}.v54T td.art small,.v54T td.az small{color:inherit;opacity:.8}.v54Kr{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.06);white-space:nowrap}.v54Kr.art{color:#4FD08A;background:rgba(79,208,138,.12)}.v54Kr.az{color:#FF5A64;background:rgba(255,90,100,.12)}`; document.head.appendChild(st); }
+
+/* ---------- v5.5 PAY TEMLIGI ----------
+   Bir payin (or. 1/4) tamami, mevcut kucuk paydaslara dagitilir; her parca (bir ya da iki paydas) min-max m2 araligina gelir.
+   Hesap 0,0001 m2 tamsayi biriminde: dagitilan pay virgulune kadar tukenir. Paydas sayisi artmaz (5403 md.8). */
+const PT_U = 10000;
+const PT_HAZIR = { "MİNNETLER|123|11": { pay:"1/4", min:350, max:450, liste:`Rukiye Kasap ; 61,11
+Firdevs Özerem ; 61,11
+Remziye Balkan ; 61,11
+Canan Aydın ; 10,19
+Sakip Tuğcu ; 10,19
+Ragıp Tuğcu ; 10,19
+Perihan Palaz ; 10,19
+Bahtiye Tasmalı ; 10,19
+Kadriye Taşkın ; 290,28
+Hüseyin Tunca ; 290,28
+Fatmagül Dinçkol ; 290,28
+Ali Tunca ; 290,28
+Nurgül Tuğcu ; 2,55
+Rayif Tuğcu ; 2,55
+Samet Tuğcu ; 2,55
+Filiz Akcan ; 2,55
+Havva Dirik ; 15,28
+Fatma Genim ; 15,28
+Süleyman Yılmaz ; 15,28
+İsmail Yılmaz ; 15,28` } };
+let PT = null;
+const ptGcd = (a, b) => { while(b){ [a, b] = [b, a % b]; } return a; };
+const ptM = u => (u/PT_U).toLocaleString("tr-TR", { minimumFractionDigits:4, maximumFractionDigits:4 });
+const ptPay = (u, tapuU) => { const g = ptGcd(u, tapuU) || 1; return `${(u/g).toLocaleString("tr-TR")}/${(tapuU/g).toLocaleString("tr-TR")}`; };
+function ptListeCoz(t){ return String(t || "").split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => { const m = s.match(/^(.*?)[;\t|]\s*([\d.,]+)\s*(m²|m2)?\s*$/) || s.match(/^(.*?)\s+([\d.,]+)\s*(m²|m2)?\s*$/); if(!m) return null; const v = sayiCoz(m[2]); return v > 0 ? { ad:m[1].replace(/[:;,\s]+$/, "").trim(), u:Math.round(v*PT_U) } : null; }).filter(Boolean); }
+function ptDagitU(tapuU, s){ s = String(s || "").trim(); const k = s.match(/^(\d+)\s*\/\s*(\d+)$/); if(k){ const a = +k[1], b = +k[2]; return b ? { u:Math.floor(tapuU*a/b), tam:(tapuU*a) % b === 0, etiket:`${a}/${b}` } : null; } const v = sayiCoz(s); return v > 0 ? { u:Math.round(v*PT_U), tam:true, etiket:null } : null; }
+// k parca icin gruplama: en kucuk m paydas, sonraki en kucuk m paydasla eslesir (parca basi en fazla 2 kisi); son m2'ler esit, kalan 0,0001'ler ilk parcalara
+function ptSecenek(H, TU, k, minU, maxU){
+  const n = H.length, m = n - k; if(m < 0 || 2*m > n) return null;
+  const S = [...H].sort((a, b) => a.u - b.u), G = [];
+  for(let i = 0; i < m; i++) G.push([S[i], S[m + i]]);
+  for(let i = 2*m; i < n; i++) G.push([S[i]]);
+  const top = TU + H.reduce((t, h) => t + h.u, 0), base = Math.floor(top/k), r = top - base*k;
+  if(base < minU || base + (r ? 1 : 0) > maxU) return null;
+  // buyuk paydas once (cap numarasi icin duzenli), esit kalanlari ilk parcalara dagit
+  G.sort((a, b) => b.reduce((t, h) => t + h.u, 0) - a.reduce((t, h) => t + h.u, 0));
+  const P = G.map((g, i) => { const mev = g.reduce((t, h) => t + h.u, 0), son = base + (i < r ? 1 : 0), al = [...g].sort((a, b) => b.u - a.u)[0]; return { no:String(i + 1), g, mev, temlik:son - mev, son, alan:al }; });
+  if(P.some(p => p.temlik < 0)) return null;
+  return { k, P, base, top };
+}
+async function ptAc(parselId){
+  const { data:p } = await sb.from("parcels").select("*").eq("id", parselId).single(); if(!p) return toast("Parsel bulunamadı");
+  const anah = `${String(p.mahalle || "").toLocaleUpperCase("tr-TR").trim()}|${p.ada || ""}|${p.parsel || ""}`;
+  let kay = null; try{ kay = JSON.parse(localStorage.getItem("ptKay:" + parselId) || "null"); }catch(e){}
+  const H0 = kay || PT_HAZIR[anah] || { pay:"", min:350, max:450, liste:"" };
+  PT = { parselId, p, tapu:+p.alan_m2 || +gercekAlan(p) || 0, secili:null };
+  document.getElementById("ptPen")?.remove();
+  const d = document.createElement("div"); d.id = "ptPen"; d.className = "ptPen";
+  d.innerHTML = `<div class="card ptK">
+    <div class="ptBas"><b>⚖️ Pay temliği</b><small>Ada ${esc(p.ada || "—")} · Parsel ${esc(p.parsel || "—")} · ${esc(duzgun(p.mahalle || ""))}</small><span style="flex:1"></span><button class="pill sade" onclick="document.getElementById('ptPen').remove()">Kapat</button></div>
+    <p class="ipuc">Dağıtılacak payın tamamı listedeki mevcut paydaşlara temlik edilir; her parça (bir ya da iki paydaş birlikte) aralığa oturur. Hesap 0,0001 m² hassasiyetinde, dağıtılan pay virgülüne kadar tükenir. Yeni malik eklenmez.</p>
+    <div class="ptGir">
+      <div class="field"><label>Tapu alanı (m²)</label><input id="ptTapu" inputmode="decimal" value="${ham(PT.tapu)}"></div>
+      <div class="field"><label>Dağıtılacak pay (1/4 ya da m²)</label><input id="ptPay" value="${esc(H0.pay)}" placeholder="1/4"></div>
+      <div class="field"><label>Parça en az (m²)</label><input id="ptMin" inputmode="decimal" value="${H0.min}"></div>
+      <div class="field"><label>Parça en çok (m²)</label><input id="ptMax" inputmode="decimal" value="${H0.max}"></div>
+    </div>
+    <div class="field"><label>Paydaşlar · her satıra "Ad Soyad ; m²" (tapudaki hisseye düşen m²)</label><textarea id="ptListe" rows="8">${esc(H0.liste)}</textarea></div>
+    <button class="btn" onclick="ptHesap()">Hesapla</button>
+    <div id="ptSonuc"></div></div>`;
+  document.body.appendChild(d);
+  if(H0.liste && H0.pay) ptHesap();
+}
+function ptHesap(){
+  const g = id => document.getElementById(id)?.value, tapuU = Math.round((sayiCoz(g("ptTapu")) || 0)*PT_U), D = ptDagitU(tapuU, g("ptPay")), minU = Math.round((sayiCoz(g("ptMin")) || 0)*PT_U), maxU = Math.round((sayiCoz(g("ptMax")) || 0)*PT_U), H = ptListeCoz(g("ptListe")), k = document.getElementById("ptSonuc");
+  try{ localStorage.setItem("ptKay:" + PT.parselId, JSON.stringify({ pay:g("ptPay"), min:sayiCoz(g("ptMin")), max:sayiCoz(g("ptMax")), liste:g("ptListe") })); }catch(e){}
+  if(!tapuU || !D || !H.length || !minU || maxU < minU){ k.innerHTML = `<div class="pcBos">Tapu alanı, dağıtılacak pay, aralık ve en az bir paydaş gerekli.</div>`; return; }
+  const top = D.u + H.reduce((t, h) => t + h.u, 0), O = [];
+  for(let n = Math.ceil(top/maxU); n <= Math.floor(top/minU); n++){ const s = ptSecenek(H, D.u, n, minU, maxU); if(s) O.push(s); }
+  PT.O = O; PT.D = D; PT.tapuU = tapuU; PT.H = H;
+  if(!O.length){ k.innerHTML = `<div class="pcBos">Bu aralıkla olmuyor: dağıtılacak ${ptM(D.u)} m² + paydaşların ${ptM(top - D.u)} m²'si = ${ptM(top)} m². ${H.length} paydaş en fazla ikişer birleşerek ${Math.ceil(H.length/2)}–${H.length} parça olabilir; parça başı ${ptM(Math.floor(top/H.length))}–${ptM(Math.floor(top/Math.ceil(H.length/2)))} m² düşüyor. Aralığı ya da listeyi değiştir.</div>`; return; }
+  const orta = (minU + maxU)/2; if(PT.secili == null || !O.some(s => s.k === PT.secili)) PT.secili = O.slice().sort((a, b) => Math.abs(a.base - orta) - Math.abs(b.base - orta))[0].k;
+  ptCiz();
+}
+function ptCiz(){
+  const k = document.getElementById("ptSonuc"), S = PT.O.find(s => s.k === PT.secili), D = PT.D, tapuU = PT.tapuU;
+  const kontrol = S.P.reduce((t, p) => t + p.temlik, 0) === D.u, ciftler = S.P.filter(p => p.g.length > 1).length;
+  k.innerHTML = `<div class="ptSec">${PT.O.map(s => `<button class="${s.k === PT.secili ? "on" : ""}" onclick="PT.secili=${s.k};ptCiz()"><b>${s.k} parça</b><small>~${(s.base/PT_U).toLocaleString("tr-TR", { maximumFractionDigits:1 })} m² · ${s.P.filter(p => p.g.length > 1).length ? s.P.filter(p => p.g.length > 1).length + " çift paydaşlı" : "hepsi tek paydaşlı"}</small></button>`).join("")}</div>
+    <div class="pzTabloSar"><table class="pzT ptT"><thead><tr><th>Parça</th><th>Paydaş(lar) · mevcut m²</th><th class="sag">Temlik (m²)</th><th class="sag">Temlik payı</th><th class="sag">Parça (m²)</th></tr></thead><tbody>
+    ${S.P.map(p => `<tr><td><b>${p.no}</b></td><td>${p.g.map(h => `${esc(h.ad)} <small class="soluk">${ptM(h.u)}</small>`).join("<br>")}${p.g.length > 1 ? `<br><small class="soluk">temlik ${esc(p.alan.ad)}'a; alıcı iki paydaşın payını birlikte alır</small>` : ""}</td><td class="sag mono">${ptM(p.temlik)}</td><td class="sag mono"><small>${ptPay(p.temlik, tapuU)}</small></td><td class="sag mono"><b>${ptM(p.son)}</b></td></tr>`).join("")}
+    <tr class="ptTop"><td colspan="2"><b>Toplam</b></td><td class="sag mono"><b>${ptM(S.P.reduce((t, p) => t + p.temlik, 0))}</b></td><td class="sag mono"><small>${D.etiket || ptPay(D.u, tapuU)}</small></td><td class="sag mono"><b>${ptM(S.top)}</b></td></tr></tbody></table></div>
+    <div class="ptKon">
+      <span class="${kontrol ? "ok" : "no"}">${kontrol ? "✓" : "✗"} Dağıtılan pay sıfırlandı: ${ptM(D.u)} m² − ${ptM(S.P.reduce((t, p) => t + p.temlik, 0))} m² = ${ptM(D.u - S.P.reduce((t, p) => t + p.temlik, 0))}</span>
+      <span class="ok">✓ Bütün parçalar ${ptM(Math.round(sayiCoz(document.getElementById("ptMin").value)*PT_U))}–${ptM(Math.round(sayiCoz(document.getElementById("ptMax").value)*PT_U))} m² arasında</span>
+      <span class="ok">✓ Yeni malik yok; payın sahibi listeden çıkıyor (paydaş sayısı ${PT.H.length + 1} → ${PT.H.length})</span>
+      ${D.tam ? "" : `<span class="no">⚠ ${esc(D.etiket)} pay 0,0001 m²'ye tam bölünmüyor; aşağı yuvarlandı</span>`}
+      ${ciftler ? `<span>ℹ ${ciftler} parçada iki paydaş var: alıcı ikisinin payını birlikte alır, böylece en küçük paylar da satılabilir parçaya dönüşür</span>` : ""}</div>
+    <details class="ptHuk"><summary>Tapuda dikkat edilecekler</summary><ul>
+      <li>Tarla niteliğindeki parselde 5403 sayılı Kanun md. 8 gereği paydaş sayısı artırılamaz; bu dağıtımda yeni malik yok, payın tamamı mevcut paydaşlara geçiyor.</li>
+      <li>Payın bölünerek mevcut paydaşlara devri için tapu, İl/İlçe Tarım ve Orman Müdürlüğü görüşü ister (tapu elektronik olarak sorar).</li>
+      <li>Paydaşların payı elbirliği (miras) mülkiyetindeyse, temlikten önce paylı mülkiyete çevrilmesi istenebilir; bu da bakanlık görüşü ve bütün mirasçıların katılımıyla yapılır.</li>
+      <li>Tapuda paylar kesirle yazılır; "Temlik payı" sütunu tapu alanına göre pay/paydadır.</li>
+      <li>Başvurudan önce tapu müdürlüğüne ya da bir avukata teyit ettir.</li></ul></details>
+    <div class="acts" style="margin-top:12px"><button class="pri" onclick="ptKaydet()">Parçalara aktar (${S.k} parça)</button><button onclick="ptTarif()">Çap tarifine aktar</button></div>`;
+}
+function ptKaydet(){
+  const S = PT.O.find(s => s.k === PT.secili); if(!S) return;
+  (PARCA_LISTE || []).forEach(o => { if(o.id) SILINECEK_PARCA.push(o.id); });
+  PARCA_LISTE = S.P.map((p, i) => ({ no:p.no, ad:`${p.no} nolu parça`, m2:+(p.son/PT_U).toFixed(4), satilik:true, satildi:false, m2_fiyat:null, maliyet_m2:null, sira:i,
+    notu:`Paydaş: ${p.g.map(h => `${h.ad} (${ptM(h.u)} m²)`).join(" + ")} · temlik ${ptM(p.temlik)} m² (${ptPay(p.temlik, PT.tapuU)}) → ${p.alan.ad}` }));
+  document.getElementById("ptPen")?.remove();
+  if(typeof parcaListeCiz === "function" && document.getElementById("parcaListe")) parcaListeCiz(PT.parselId);
+  toast(`${S.k} parça hazır. Kontrol edip Kaydet'e bas`);
+}
+function ptTarif(){
+  const S = PT.O.find(s => s.k === PT.secili); if(!S) return;
+  const diger = PT.tapuU - S.top, t = `${S.k} hisse parçası${diger > 0 ? " + diğer paydaşların alanı" : ""}. Parçalar (m²): ${S.P.map(p => `${p.no}: ${(p.son/PT_U).toFixed(4).replace(".", ",")}`).join(", ")}.${diger > 0 ? ` Kalan ${(diger/PT_U).toFixed(2).replace(".", ",")} m² diğer paydaşlara ait; tek parça olarak parselin bir ucunda kalsın (parça no: D, kalan alanın tamamı).` : ""} Hisse parçaları mümkün olduğunca dikdörtgen ve eşit cepheli olsun, her biri resmî yola ya da ona bağlanan parsel yoluna cepheli; parsel yolunu gereksiz çoğaltma.`;
+  try{ localStorage.setItem("capTarifMetin", t); }catch(e){}
+  if(navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {});
+  toast("Tarif hazır: Çap ekranında “Tarif ile çiz”i aç, metin dolu gelir");
+}
+{ const eski = parcalarEkran; parcalarEkran = async function(parselId){ await eski.apply(this, arguments); const a = document.querySelector("#app .acts"); if(a && ME.role !== "uye" && !a.querySelector(".ptTus")){ const b = document.createElement("button"); b.className = "ptTus"; b.textContent = "⚖️ Pay temliği"; b.onclick = () => ptAc(parselId); a.appendChild(b); } }; ekranlar.parcalar = parcalarEkran; }
+{ const eski = capTarifAc; capTarifAc = function(){ eski.apply(this, arguments); try{ const t = localStorage.getItem("capTarifMetin"), m = document.getElementById("tarifMetin"); if(t && m && !m.value) m.value = t; }catch(e){} }; }
+{ const st = document.createElement("style"); st.textContent = `.ptPen{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto}.ptK{width:min(980px,100%);margin:0;padding:18px;display:flex;flex-direction:column;gap:10px}
+.ptBas{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ptBas b{font-size:17px}.ptBas small{color:#8E8C93}.ptGir{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}@media(max-width:700px){.ptGir{grid-template-columns:1fr 1fr}}.ptGir .field,.ptK .field{margin:0}
+#ptListe{width:100%;box-sizing:border-box;font-family:'IBM Plex Mono',monospace;font-size:13px}.ptSec{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}.ptSec button{font:inherit;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:inherit;cursor:pointer}.ptSec button.on{border-color:var(--gold,#E3C05A);background:rgba(227,192,90,.1)}.ptSec b{display:block}.ptSec small{color:#8E8C93;font-size:11.5px}
+.ptT td small{font-size:11.5px}.ptTop td{border-top:1px solid rgba(255,255,255,.18)}.ptKon{display:flex;flex-direction:column;gap:4px;font-size:12.5px;margin-top:10px}.ptKon .ok{color:#4FD08A}.ptKon .no{color:#FF5A64}.ptHuk{margin-top:8px;font-size:12.5px;color:#B9B7BE}.ptHuk summary{cursor:pointer;color:#E6E4E9}.ptHuk li{margin:3px 0}`; document.head.appendChild(st); }
 
 // v3.0 hiz: uygulama acildiktan sonra bos anda grafik kutuphanesi + bot verisi + piyasa listeleri isitilir; Piyasalar ve detay aninda acilir
 setTimeout(() => { const isit = () => { try{ if(!ME?.id || !navigator.onLine) return; pzLib().catch(() => {}); pzBotYukle().catch(() => {});
