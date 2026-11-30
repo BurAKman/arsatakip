@@ -1382,7 +1382,7 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   // v5.8 radar -> piyango kasasi: uygulamanin Binance TR'de yakaladigi taze "erken" sinyaller (bot verisi olan coinler), hedef %30 / stop %12, 48 saat, iz suren stop
   try{ const r = await sb("piyasa_analiz?kaynak=eq.btrRadar&order=created_at.desc&limit=3&select=veri"), acikRd = new Set((await sb(`piyasa_sanal?user_id=eq.${UID}&durum=eq.acik&alt=eq.rd&select=k`) || []).map(x => x.k)), gor = new Set();
     const S = (r || []).flatMap(x => x.veri?.L || []).filter(o => o.tur === "erken" && Date.now() - (o.t || 0) < 40*60000 && !gor.has(o.b) && gor.add(o.b)), yeniRd = [];
-    for(const o of S.slice(0, 4)){ const k = "KRIPTO:" + o.b; if(acikRd.has(k)) continue; try{ const K = await klines(o.b + "USDT", "15m", 2); const c = +K?.[K.length - 1]?.[4]; if(!(c > 0)) continue;
+    for(const o of S.slice(0, 4)){ const k = "KRIPTO:" + o.b; if(acikRd.has(k)) continue; try{ const K = await klines(o.b + "USDT", "15m", 2); const c = +K?.c?.[K.c.length - 1]; if(!(c > 0)) continue;
         yeniRd.push({ user_id:UID, k, alt:"rd", ai:0, algo:A.surum, giris:c, hedef:c*1.75, stop:c*.88, t:new Date().toISOString(), son:new Date(Date.now() + 48*3600000).toISOString(),
           oz:{ alt:"rd", tip:"radar", pazar:"kripto", iz:{ m:1, atr:c*.15 }, hk:o.hk, m4:o.m4, bn:o.b + "USDT" }, kaynak:"bot", durum:"acik" }); }catch(e){} }
     if(yeniRd.length){ const r2 = await sb("piyasa_sanal", "POST", yeniRd, { Prefer:"return=representation" }); if(Array.isArray(r2)) T1.eklenen.push(...r2); console.log(`radar islemi: ${yeniRd.map(x => x.k).join(", ")}`); }
