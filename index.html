@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.0.3";
+const SURUM_MORDOR = "v 6.0.4";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29619,6 +29619,13 @@ const rdTakip = () => rdOku("rdTakip", []);
 function rdAldim(b, s){ const x = RD.tum.find(o => o.b === b) || RD.L.find(o => o.b === b), f = x?.f; if(!f) return toast("Fiyat alınamadı, biraz sonra dene");
   const tl = +(prompt(`${b} için kaç TL aldın? (boş bırakırsan 1000)`, "1000") || 1000) || 1000; const L = rdTakip().filter(o => o.b !== b);
   L.unshift({ b, s:s || x.s, giris:f, tepe:f, tl, t:Date.now(), durum:"TUT", hedef:(x.hedef || []).map(h => ({ ad:h.ad, f:h.f, y:h.y, not:h.not })) }); rdYaz("rdTakip", L); toast(`🟢 ${b} takipte: SAT ışığı yanınca bildirim gelecek`); rdTakipKontrol(true); }
+// radarda o an sinyali olmayan bir coini de elle takibe al (alis fiyati = su anki Binance TR fiyati, ayni birim)
+async function rdElleEkle(){ const b = String(prompt("Hangi coin? (ör. BEAMX)", "") || "").trim().toUpperCase().replace(/(USDT|TRY)$/, ""); if(!b) return;
+  let x = RD.tum.find(o => o.b === b); if(!x){ for(const q of ["USDT", "TRY"]){ try{ const j = await rdJ(`/api/v3/ticker/price?symbol=${b}${q}`); if(+j?.price > 0){ x = { b, s:b + q, f:+j.price }; break; } }catch(e){} } }
+  if(!x?.f) return toast(`${b} Binance TR'de bulunamadı`);
+  try{ const K = await rdJ(`/api/v3/klines?symbol=${x.s}&interval=1h&limit=170`); if(Array.isArray(K) && K.length > 30){ const y = { ...x, hk:0 }; RD.tum = RD.tum.filter(o => o.b !== b).concat([x]); const H = K.map(k => +k[2]), c0 = +K[K.length - 1][4]; const t7 = Math.max(...H.slice(-168)); x.hedef = [{ ad:"1. hedef", f:c0*1.15, y:15, not:"" }, ...(t7 > c0*1.2 ? [{ ad:"7 günlük tepe", f:t7, y:+((t7/c0 - 1)*100).toFixed(1), not:"" }] : []), { ad:"vurgun", f:c0*1.75, y:75, not:"" }]; } }catch(e){}
+  const L = rdTakip().filter(o => o.b !== b); L.unshift({ b, s:x.s, giris:x.f, tepe:x.f, tl:+(prompt(`${b} için kaç TL aldın?`, "1000") || 1000) || 1000, t:Date.now(), durum:"TUT", hedef:x.hedef || [] }); rdYaz("rdTakip", L);
+  toast(`🟢 ${b} takipte (alış ${x.f} · Binance TR fiyatı)`); rdTakipKontrol(true); }
 function rdSattim(b){ rdYaz("rdTakip", rdTakip().filter(o => o.b !== b)); if(PZ.sekme === "radar") V3_PANEL.radar(document.getElementById("rdKutu").parentElement); }
 async function rdTakipKontrol(ciz){ const L = rdTakip(); if(!L.length) return; let degisti = false; const yeniSat = [];
   for(const o of L){ try{ let f = RD.tum.find(x => x.b === o.b)?.f; if(!f){ const j = await rdJ(`/api/v3/ticker/price?symbol=${o.s}`); f = +j?.price; } if(!(f > 0)) continue;
@@ -29640,9 +29647,9 @@ async function rdTakipKontrol(ciz){ const L = rdTakip(); if(!L.length) return; l
 { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ eski(k); const kutu = document.getElementById("rdKutu"); if(!kutu) return;
     // sinyal satirlarina "Aldim" tusu
     kutu.querySelectorAll("table.pzT tbody tr").forEach(tr => { const b = tr.querySelector("td b")?.textContent; const x = RD.L.find(o => o.b === b) || RD.tum.find(o => o.b === b); if(!b || !x || tr.querySelector(".rdAl")) return; const td = document.createElement("td"); td.innerHTML = `<button class="pill sade rdAl" onclick="event.stopPropagation();rdAldim('${esc(b)}','${esc(x.s)}')">🟢 Aldım</button>`; tr.appendChild(td); });
-    const L = rdTakip(); if(!L.length) return;
+    const L = rdTakip(); if(!L.length){ const e = document.createElement("div"); e.className = "rdTk"; e.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span><b style="font-size:14px">🎯 Takibimdekiler</b> <small class="soluk">Sinyaldeki coinde “🟢 Aldım”a bas ya da sinyali geçmiş bir coini elle ekle</small></span><button class="pill sade" onclick="rdElleEkle()">➕ Elle ekle</button></div>`; kutu.insertBefore(e, kutu.children[1]); return; }
     const yz = v => `<b class="${v >= 0 ? "art" : "az"}">${v >= 0 ? "+" : ""}${(v*100).toFixed(1).replace(".", ",")}%</b>`;
-    const d = document.createElement("div"); d.className = "rdTk"; d.innerHTML = `<b style="font-size:14px">🎯 Takibimdekiler · Midas'ta aldıkların</b>
+    const d = document.createElement("div"); d.className = "rdTk"; d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">🎯 Takibimdekiler · Midas'ta aldıkların</b><button class="pill sade" onclick="rdElleEkle()">➕ Elle ekle</button></div>
       <div class="pzTabloSar"><table class="pzT"><thead><tr><th>Coin</th><th class="sag">Alış</th><th class="sag">Şimdi</th><th class="sag">K/Z</th><th class="sag">Tepe</th><th>Işık</th><th></th></tr></thead><tbody>
       ${L.map(o => { const f = o.durum === "SAT" ? o.satF : o.f || o.giris, kz = f/o.giris - 1; return `<tr class="${o.durum === "SAT" ? "rdSatS" : ""}"><td><b>${esc(o.b)}</b><br><small class="soluk">${new Date(o.t).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })} · ${bmTl(o.tl)}</small></td>
         <td class="sag mono">${(+o.giris).toLocaleString("tr-TR", { maximumFractionDigits:6 })}</td><td class="sag mono">${(+(o.f || o.giris)).toLocaleString("tr-TR", { maximumFractionDigits:6 })}</td><td class="sag">${yz(kz)}<br><small>${Math.round(o.tl*kz) >= 0 ? "+" : ""}${Math.round(o.tl*kz)} ₺</small></td><td class="sag">${yz((o.tepe || o.giris)/o.giris - 1)}</td>
