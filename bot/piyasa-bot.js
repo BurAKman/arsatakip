@@ -365,8 +365,8 @@ async function sonuclandir(masraf){
    Ortak frenler (uc kasa): ust uste 3 kayip -> 24 saat yeni islem yok; kasa tepeden %15+ asagidaysa pozisyonlar yariya iner;
                zarar kesen coine ayni kasada 24 saat tekrar girilmez. */
 const KASA_BAS = 50000, KASA_BATTI = 1000, SAAT = 3600000;
-const KASA_AYAR = { disiplin:{ risk:5, maks:2, payTavan:.33, butce:12, ad:"Disiplinli" },
-                    her:{ risk:2, maks:5, ad:"Piyango", buyukKat:2, tavan:.2, butce:15, makro:false },
+const KASA_AYAR = { disiplin:{ risk:5, maks:3, payTavan:.33, butce:12, ad:"Disiplinli" },   // v5.2: 15 gunluk BIST swinglerinde 2 yer hep doluydu
+                    her:{ risk:2, maks:7, ad:"Piyango", buyukKat:2, tavan:.2, butce:15, makro:false },
                     kumar:{ risk:2, maks:3, ad:"Kumar", kelly:.25, tavan:.15, ayiMaks:2, ayiKat:.5, butce:10, makro:false },
                     trader:{ risk:1.5, maks:3, payTavan:.33, butce:6, gunMaks:6, gunHedef:2, gunZarar:1.5, ad:"Trader" },
                     karma:{ risk:2.5, maks:5, payTavan:.25, pazarMaks:3, butce:12, gunZarar:2.5, ad:"Ana kasa (karma)" } };   // v2.12: disiplinli (swing) + trader (gun ici) + aktif ogrenen model; "nihai bot" adayi
