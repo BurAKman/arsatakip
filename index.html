@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 5.9";
+const SURUM_MORDOR = "v 6.0";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29675,6 +29675,49 @@ async function rtCiz(k){ const b = String(k).replace(/^KRIPTO:/, "").replace(/US
 { const eski = ekranlar.piyasaDetay; ekranlar.piyasaDetay = async function(k){ const r = await eski.apply(this, arguments); try{ setTimeout(() => rtCiz(String(k || "")).catch(() => {}), 1200); }catch(e){} return r; }; }
 { const st = document.createElement("style"); st.textContent = `.rt59{padding:14px;margin:12px 0;border-radius:12px;background:#0F1319;border:1px solid rgba(255,255,255,.09);display:flex;flex-direction:column;gap:8px}.rt59 header{display:flex;justify-content:space-between;align-items:center}.rt59>small{color:#77757C;font-size:11px}
 .rtL{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}@media(max-width:800px){.rtL{grid-template-columns:1fr}}.rtL>div{font-size:12.5px;line-height:1.4}.rtL span{display:block;color:#B9B7BE;font-size:12px;margin-left:22px}`; document.head.appendChild(st); }
+
+/* ---------- v6.0 KIM SIKISMIS? (ucretsiz) ----------
+   Binance Futures canli likidasyon akisi (websocket) + long/short hesap orani + buyuk trader orani. Uygulama acikken toplanir, saatlik arsive ve radara girer. */
+const LQ = { ws:null, S:{}, t0:Date.now() };   // S[b] = [{t, yon:"long"|"short", usd}]
+function lqBaslat(){ if(LQ.ws || !window.WebSocket) return; try{ const w = new WebSocket("wss://fstream.binance.com/ws/!forceOrder@arr"); LQ.ws = w;
+    w.onmessage = e => { try{ const o = JSON.parse(e.data)?.o; if(!o) return; const b = String(o.s).replace(/^1000/, "").replace(/USDT$/, ""), usd = +o.q*+o.ap; if(!(usd > 0)) return;
+      // SELL emri = long pozisyon zorla kapatildi; BUY = short pozisyon zorla kapatildi (short sikismasi)
+      (LQ.S[b] = LQ.S[b] || []).push({ t:Date.now(), yon:o.S === "SELL" ? "long" : "short", usd }); }catch(x){} };
+    w.onclose = () => { LQ.ws = null; setTimeout(lqBaslat, 30000); }; w.onerror = () => { try{ w.close(); }catch(x){} }; }catch(e){ LQ.ws = null; } }
+function lqOzet(b, dk = 60){ const L = (LQ.S[b] || []).filter(x => Date.now() - x.t < dk*60000); return { long:L.filter(x => x.yon === "long").reduce((t, x) => t + x.usd, 0), short:L.filter(x => x.yon === "short").reduce((t, x) => t + x.usd, 0), n:L.length }; }
+setInterval(() => { for(const b in LQ.S){ LQ.S[b] = LQ.S[b].filter(x => Date.now() - x.t < 3*3600000); if(!LQ.S[b].length) delete LQ.S[b]; } }, 10*60000);
+const lqUsd = v => v >= 1e6 ? (v/1e6).toFixed(1).replace(".", ",") + " milyon $" : v >= 1e3 ? Math.round(v/1e3) + " bin $" : Math.round(v) + " $";
+// saatlik arsive long/short orani ve likidasyonlari ekle
+{ const eski = rdVeriTopla; rdVeriTopla = async function(){ const once = rdOku("rdVeriT", 0); if(Date.now() - once < 55*60000) return; lqBaslat();
+    const yaz = pzEkle; let kay = null; pzEkle = async (t, v) => { if(v?.kaynak === "pbVeri") kay = v; else return yaz(t, v); };
+    try{ await eski.apply(this, arguments); }finally{ pzEkle = yaz; }
+    if(!kay) return; const F = kay.veri.F, top = Object.entries(F).sort((a, b) => (b[1][1] || 0) - (a[1][1] || 0)).slice(0, 60);
+    for(let i = 0; i < top.length; i += 6) await Promise.all(top.slice(i, i + 6).map(async ([b]) => { for(const s of [b + "USDT", "1000" + b + "USDT"]){ try{ const j = await (await fetch(`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${s}&period=1h&limit=1`)).json(); if(Array.isArray(j) && j[0]){ F[b][4] = +(+j[0].longShortRatio).toFixed(3); break; } }catch(e){} } }));
+    for(const b in F){ const q = lqOzet(b); F[b][5] = Math.round(q.long); F[b][6] = Math.round(q.short); }
+    RD.pb = kay.veri; try{ await yaz("piyasa_analiz", kay); }catch(e){} }; }
+setTimeout(() => { try{ if(typeof PC_ACIK !== "undefined" && PC_ACIK) lqBaslat(); }catch(e){} }, 25000);
+// radar skoruna likidasyon: son 1 saatte buyuk short likidasyonu = sikisma basladi
+{ const eski = rdSkor; rdSkor = function(x){ eski(x); const q = lqOzet(x.b); if(q.short > 2e5 && q.short > q.long*2){ x.skor = Math.min(100, x.skor + 12); x.neden.push(`son 1 saatte ${lqUsd(q.short)} short zorla kapatıldı (sıkışma)`); } else if(q.long > 5e5 && q.long > q.short*3){ x.skor = Math.max(0, x.skor - 8); x.neden.push(`son 1 saatte ${lqUsd(q.long)} long zorla kapatıldı`); }
+    const H = v3Dur()?.haber; if(H){ if((H.listing || []).some(o => o.coin.includes(x.b) && Date.now() - o.t < 48*3600000)){ x.skor = Math.min(100, x.skor + 15); x.neden.push("yeni borsa listeleme duyurusu"); }
+      const u = (H.unlock || []).find(o => String(o.coin).toUpperCase() === x.b && o.t - Date.now() < 7*86400000); if(u){ x.skor = Math.max(0, x.skor - 10); x.neden.push(`${new Date(u.t).toLocaleDateString("tr-TR", { day:"numeric", month:"short" })} kilit açılımı${u.oran ? " (arzın %" + u.oran + "'i)" : ""}`); } }
+    return x; }; }
+// radar: haber ve vurgun paneli
+{ const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ eski(k); const kutu = document.getElementById("rdKutu"); if(!kutu) return; const H = v3Dur()?.haber;
+    const lq = Object.keys(LQ.S).map(b => ({ b, ...lqOzet(b) })).filter(x => x.short + x.long > 1e5).sort((a, b) => b.short - a.short).slice(0, 8);
+    const BTR = new Set((rdOku("rdBtrSet", null) || RD.tum.map(x => x.b))); const tarih = t => new Date(t).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" });
+    const lis = (H?.listing || []).filter(o => Date.now() - o.t < 7*86400000).slice(0, 8), unl = (H?.unlock || []).filter(o => BTR.has(String(o.coin).toUpperCase()) && o.t > Date.now()).slice(0, 10);
+    const d = document.createElement("div"); d.className = "rdHb"; d.innerHTML = `
+      <div><b>💥 Kim sıkışıyor? · son 1 saat likidasyon</b>${lq.length ? lq.map(x => `<span><i>${esc(x.b)}</i> <em class="art">short ${lqUsd(x.short)}</em> · <em class="az">long ${lqUsd(x.long)}</em></span>`).join("") : `<small>${LQ.ws ? "Akış açık, büyük likidasyon yok." : "Akış PC'de program açıkken toplanır."}</small>`}</div>
+      <div><b>📰 Listeleme duyuruları</b>${lis.length ? lis.map(o => `<span><i>${esc(o.coin.join(", "))}</i> ${esc(o.borsa)} · <small>${tarih(o.t)}</small></span>`).join("") : `<small>Son 7 günde yok${H?.kaynak ? ` (Binance: ${esc(String(H.kaynak.binance))}, Upbit: ${esc(String(H.kaynak.upbit))})` : ""}.</small>`}</div>
+      <div><b>🔓 Yaklaşan kilit açılımları (Binance TR coinleri)</b>${unl.length ? unl.map(o => `<span><i>${esc(String(o.coin).toUpperCase())}</i> ${tarih(o.t)}${o.oran ? ` · arzın %${o.oran}'i` : ""}</span>`).join("") : `<small>${H?.kaynak?.defillama && /hata/.test(H.kaynak.defillama) ? "Kaynağa ulaşılamadı." : "Önümüzdeki 3 haftada yok."}</small>`}</div>
+      <div><b>🦎 DEX'te öne çıkanlar (DexScreener)</b>${(H?.dex || []).slice(0, 6).map(o => `<span><i>${esc(o.zincir)}</i> <a href="${esc(o.url || "#")}" target="_blank" rel="noopener">${esc(o.aciklama || o.adres.slice(0, 10) + "…")}</a></span>`).join("") || `<small>Veri yok.</small>`}</div>`;
+    kutu.appendChild(d); }; }
+{ const eski = rtHesap; rtHesap = function(b, V){ const R = eski(b, V); const q = lqOzet(b), H = v3Dur()?.haber;
+    if(q.n) R.M.push({ ad:"Likidasyon (son 1 saat)", d:q.short > q.long*2 && q.short > 1e5 ? 1 : q.long > q.short*2 && q.long > 1e5 ? -1 : 0, y:`short ${lqUsd(q.short)} · long ${lqUsd(q.long)}${q.short > q.long*2 && q.short > 1e5 ? " · short sıkışması yaşanıyor" : ""}` });
+    const u = (H?.unlock || []).find(o => String(o.coin).toUpperCase() === b && o.t > Date.now()); if(u) R.M.push({ ad:"Kilit açılımı", d:u.t - Date.now() < 7*86400000 ? -1 : 0, y:`${new Date(u.t).toLocaleDateString("tr-TR", { day:"numeric", month:"long" })}${u.oran ? ` · arzın %${u.oran}'i piyasaya çıkacak` : ""}` });
+    const l = (H?.listing || []).find(o => o.coin.includes(b) && Date.now() - o.t < 7*86400000); if(l) R.M.push({ ad:"Listeleme", d:1, y:`${l.borsa}: ${l.baslik}` });
+    R.puan = R.M.reduce((t, m) => t + m.d, 0); return R; }; }
+{ const st = document.createElement("style"); st.textContent = `.rdHb{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:900px){.rdHb{grid-template-columns:1fr}}.rdHb>div{padding:12px;border-radius:10px;background:#0F1319;border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:4px;font-size:12.5px}.rdHb i{font-style:normal;font-weight:700}.rdHb em{font-style:normal}.rdHb small{color:#8E8C93}.rdHb a{color:#9DB7FF}`; document.head.appendChild(st); }
 
 // v3.0 hiz: uygulama acildiktan sonra bos anda grafik kutuphanesi + bot verisi + piyasa listeleri isitilir; Piyasalar ve detay aninda acilir
 setTimeout(() => { const isit = () => { try{ if(!ME?.id || !navigator.onLine) return; pzLib().catch(() => {}); pzBotYukle().catch(() => {});
