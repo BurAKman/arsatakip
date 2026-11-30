@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 5.6";
+const SURUM_MORDOR = "v 5.6.1";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -21552,6 +21552,11 @@ let PC_SIRA = { k:"yer", art:true };
 }
 // masaustu programinda prompt() calismaz: programin kendi soru penceresine yonlendir
 if(window.arsaPC?.sor) window.prompt = (m, d) => window.arsaPC.sor(String(m ?? ""), d == null ? "" : String(d));
+// masaustu programinda Windows'un yerel onay/uyari penceresi kapaninca pencere klavyeyi kaybediyor (kutulara yazi girilmiyor).
+// Onaylari programin kendi soru penceresinden al: Tamam = evet, Iptal/bos = hayir (yanlis eslesmede hep "hayir" doner, yani guvenli). Uyarilar bildirim olarak.
+if(window.arsaPC?.sor){ const yerelOnay = window.confirm.bind(window);
+  window.confirm = m => { try{ const r = window.arsaPC.sor(String(m ?? "") + "\n\nOnaylıyorsan Tamam'a bas, vazgeçmek için İptal.", "evet"); return r != null && String(r).trim() !== ""; }catch(e){ return yerelOnay(m); } };
+  window.alert = m => { try{ toast(String(m ?? "")); }catch(e){} }; }
 
 /* ---- Belgeler sekmesi: parselin butun dosyalari tek yerde ---- */
 ekranlar.belgeler = async function(id){
@@ -23066,7 +23071,7 @@ async function pzPozKaydet(id){
   catch(e){ return h("Kaydedilemedi: " + (e.message || e)); }
   document.querySelector(".pzModal")?.remove(); toast("Portföy güncellendi"); pzPortCiz(); pzSekmeCiz(); if(PZ.sekme === "portfoy") pzTablo(); if(app.dataset.ekran === "piyasaDetay") pzDetay(app.dataset.pid);
 }
-async function pzPozSil(id){ if(!confirm("Bu pozisyon portföyden silinsin mi?")) return; try{ await pzSil("piyasa_portfoy", id); }catch(e){ return toast("Olmadı: " + e.message); }
+async function pzPozSil(id){ const t = document.querySelector(".pzModal .hspSil"); if(t && !t.dataset.emin){ t.dataset.emin = "1"; t.innerHTML = "Emin misin? Silmek için tekrar bas"; t.style.color = "#FF5A64"; setTimeout(() => { if(t.isConnected){ delete t.dataset.emin; t.innerHTML = svg("trash") + "Sil"; t.style.color = ""; } }, 4000); return; } if(!t && !confirm("Bu pozisyon portföyden silinsin mi?")) return; try{ await pzSil("piyasa_portfoy", id); }catch(e){ return toast("Olmadı: " + e.message); }
   PZ.portfoy = PZ.portfoy.filter(x => x.id !== id); document.querySelector(".pzModal")?.remove(); toast("Silindi"); pzPortCiz(); pzSekmeCiz(); if(PZ.sekme === "portfoy") pzTablo(); }
 
 /* ---- gunun hareketlileri ---- */
