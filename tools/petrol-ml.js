@@ -6,11 +6,11 @@ async function yh(s){ const u = `https://query1.finance.yahoo.com/v8/finance/cha
   for(let d = 0; d < 3; d++){ try{ const r = await (await fetch(u, UA)).json(), x = r.chart.result[0], q = x.indicators.quote[0];
     const L = x.timestamp.map((t, i) => ({ t:t*1000, d:new Date(t*1000).toISOString().slice(0, 10), o:q.open[i] ?? q.close[i], h:q.high[i], l:q.low[i], c:q.close[i] })).filter(k => k.c != null && k.h != null && k.l != null);
     return L; }catch(e){ await new Promise(r => setTimeout(r, 1500)); } } throw new Error("yahoo " + s); }
-async function gdelt(mode){ try{ const q = encodeURIComponent('("crude oil" OR opec OR "oil prices")'), now = new Date(), e = now.toISOString().replace(/[-:T]/g, "").slice(0, 14);
-    const u = `https://api.gdeltproject.org/api/v2/doc/doc?query=${q}&mode=${mode}&startdatetime=20170101000000&enddatetime=${e}&format=json&timelinesmooth=0`;
-    await new Promise(r => setTimeout(r, 7000)); const r = await fetch(u, UA); const txt = await r.text(); const j = JSON.parse(txt), s = j.timeline?.[0]?.data || []; const M = {};
-    s.forEach(p => { const d = String(p.date).replace(/^(\d{4})(\d{2})(\d{2}).*/, "$1-$2-$3"); M[d] = (M[d] || 0) + p.value; });
-    console.log(`GDELT ${mode}: ${s.length} nokta, ilk ${s[0]?.date} son ${s.at(-1)?.date}`); return M; }catch(e){ console.log(`GDELT ${mode} HATA: ${e.message}`); return null; } }
+async function gdelt(mode){ const q = encodeURIComponent('("crude oil" OR opec OR "oil prices")'), M = {}; let say = 0;
+  for(let y = 2017; y <= new Date().getUTCFullYear(); y++){ const e = y === new Date().getUTCFullYear() ? new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14) : `${y}1231235959`;
+    for(let d = 0; d < 3; d++){ await new Promise(r => setTimeout(r, 9000)); try{ const r = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${q}&mode=${mode}&startdatetime=${y}0101000000&enddatetime=${e}&format=json&timelinesmooth=0`, UA); const txt = await r.text();
+      if(!txt.startsWith("{")){ console.log(`GDELT ${mode} ${y}: ${txt.slice(0, 60)}`); continue; } const s = JSON.parse(txt).timeline?.[0]?.data || []; s.forEach(p => { const k = String(p.date).replace(/^(\d{4})(\d{2})(\d{2}).*/, "$1-$2-$3"); M[k] = (M[k] || 0) + p.value; }); say += s.length; break; }catch(er){ console.log(`GDELT ${mode} ${y} hata ${er.message}`); } } }
+  console.log(`GDELT ${mode}: ${say} nokta, ${Object.keys(M).length} gün`); return Object.keys(M).length > 500 ? M : null; }
 const ema = (a, n) => { const k = 2/(n + 1); let e = a[0]; return a.map(v => e = v*k + e*(1 - k)); };
 const rsi = (c, n) => { const o = Array(c.length).fill(50); let g = 0, l = 0; for(let i = 1; i < c.length; i++){ const d = c[i] - c[i - 1]; g = (g*(n - 1) + Math.max(0, d))/n; l = (l*(n - 1) + Math.max(0, -d))/n; o[i] = l === 0 ? 100 : 100 - 100/(1 + g/l); } return o; };
 const atrF = (K, n) => { let a = K[0].h - K[0].l; return K.map((k, i) => { const tr = i ? Math.max(k.h - k.l, Math.abs(k.h - K[i - 1].c), Math.abs(k.l - K[i - 1].c)) : k.h - k.l; return a = (a*(n - 1) + tr)/n; }); };
