@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.5";
+const SURUM_MORDOR = "v 6.6";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29872,6 +29872,15 @@ V3_PANEL.petrol = function(k){ const Z = v3Dur().petrol, L = Z?.L || {}, f = v =
 .ptAcik{display:block;color:#8E8C93;font-size:11px;line-height:1.4}.ptEia{font-size:12.5px;padding:10px 12px;border-radius:10px;background:rgba(91,157,255,.09);line-height:1.45}.ptPoz{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12.5px}.ptPoz small{color:#8E8C93}
 .ptIsik{font-weight:800;font-size:12px;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.07)}.ptIsik.art{background:rgba(79,208,138,.18);color:#4FD08A}.ptIsik.az{background:rgba(255,107,107,.16);color:#FF6B6B}
 @media(max-width:600px){.ptBas,.ptPoz{flex-direction:column}.sag{text-align:left}}`; document.head.appendChild(st); }
+
+/* ---------- v6.6 BULUT TAKIP SENKRONU ----------
+   "Aldim" listesi degisince buluta yazilir; PC kapaliyken bot (15 dk'da bir) SAT kurallarini kontrol edip telefona bildirim atar. Radar taramasi da PC kapaliyken bulutta surer. */
+let RD_SENK = rdOku("rdSenkImza", "");
+async function rdTakipSenk(){ if(!ME?.id) return; try{ const L = rdTakip(), imza = JSON.stringify(L.map(o => [o.b, +(+o.giris).toPrecision(6), o.tl, o.t, o.durum, (o.tepe || 0) >= o.giris*1.15 ? 1 : 0]));
+    if(imza === RD_SENK) return; const kur = RD.kur || PZ.usd || 42;
+    const V = L.map(o => { const x = RD.tum.find(q => q.b === o.b), oran = x?.ftl && x?.f ? x.ftl/x.f : kur; return { b:o.b, giris:o.giris, tepe:o.tepe || o.giris, tl:o.tl, t:o.t, durum:o.durum, oran }; });
+    await pzEkle("piyasa_analiz", { sembol:"RADAR_TAKIP", kaynak:"rdTakipSenk", veri:{ t:Date.now(), L:V } }); RD_SENK = imza; rdYaz("rdSenkImza", imza); }catch(e){ console.log("takip senk", e?.message); } }
+setInterval(rdTakipSenk, 60000); setTimeout(rdTakipSenk, 20000);
 
 // v3.0 hiz: uygulama acildiktan sonra bos anda grafik kutuphanesi + bot verisi + piyasa listeleri isitilir; Piyasalar ve detay aninda acilir
 setTimeout(() => { const isit = () => { try{ if(!ME?.id || !navigator.onLine) return; pzLib().catch(() => {}); pzBotYukle().catch(() => {});
