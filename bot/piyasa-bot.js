@@ -562,6 +562,7 @@ function kasaIsle(K, kapanan, adaylar, O, ort = {}){ const simdi = ort.simdi || 
   // 2) batti mi? yeni tur
   if(K.bakiye < KASA_BATTI && !K.acik.length){ K.turlar.push({ tur:K.tur, bas:K.bas, son:+K.bakiye.toFixed(2), islem:K.islem, kazan:K.kazan, bitis:Date.now(), neden:"battı" }); K.tur++; K.bakiye = KASA_BAS; K.bas = KASA_BAS; K.islem = 0; K.kazan = 0; K.tepe = KASA_BAS; K.maxDus = 0; K.seri = 0; K.fren = 0; K.soguk = {}; K.egri.push({ t:Date.now(), b:KASA_BAS, yeniTur:K.tur }); }
   // 3) yeni girisler (frenler)
+  if(O.ad === "Piyango" && adaylar.length) console.log(`piyango kasa: fren ${K.fren && K.fren > simdi ? "VAR" : "yok"} · seri ${K.seri} · acik ${K.acik.length} · bakiye ${Math.round(K.bakiye)} · tepe ${Math.round(K.tepe)}`);
   if(K.fren && K.fren > simdi){ K.durum = `fren: üst üste ${FREN.seri} kayıp, ${new Date(K.fren).toLocaleString("tr-TR", { timeZone:"Europe/Istanbul", hour:"2-digit", minute:"2-digit", day:"2-digit", month:"2-digit" })} saatine kadar yeni işlem yok`; return kasaSon(K); }
   const dususte = K.bakiye < K.tepe*(1 - FREN.dusus), maks = ayi && O.ayiMaks ? Math.min(O.maks, O.ayiMaks) : O.maks;
   let kat = 1; if(dususte) kat *= FREN.dususKat; if(ayi && O.ayiKat) kat *= O.ayiKat; if(O.makro !== false && ort.makroKat) kat *= ort.makroKat;
@@ -574,12 +575,13 @@ function kasaIsle(K, kapanan, adaylar, O, ort = {}){ const simdi = ort.simdi || 
   if(O.makro !== false && ort.makroKat && ort.makroKat !== 1) K.durumMakro = ort.makroNot || "";
   K.durum = [dususte ? `kasa tepeden %${Math.round((1 - K.bakiye/K.tepe)*100)} aşağıda: yarım pozisyon` : "", ayi && O.ayiMaks ? `BTC düşüş trendinde: en fazla ${maks} işlem${O.ayiKat ? ", yarım pozisyon" : ""}` : ""].filter(Boolean).join(" · ") || "normal";
   const acikRisk = () => K.acik.reduce((t, p) => t + (p.risk ?? p.para*.03), 0);
-  for(const x of adaylar){ if(K.acik.length >= maks || K.acik.some(p => p.k === x.k) || (K.soguk[x.k] || 0) > simdi) continue;
+  const ele = {}, E = n => { ele[n] = (ele[n] || 0) + 1; };
+  for(const x of adaylar){ if(K.acik.length >= maks || K.acik.some(p => p.k === x.k) || (K.soguk[x.k] || 0) > simdi){ E("dolu/ayni/soguk"); continue; }
     if(O.gunMaks && K.acik.concat(K.gecmis || []).filter(p => gunOf(p.t) === bugun).length >= O.gunMaks){ K.durum = `bugün ${O.gunMaks} işlem yapıldı: günlük sınır`; break; }
     if(x.agirlik != null && x.agirlik < .5) continue;
-    if(ort.kor && K.acik.some(p => (ort.kor(p.k, x.k) ?? 0) >= .8)) continue;   // v4.3 acik bir islemle cok benzer hareket ediyorsa (30 gunluk korelasyon >= 0,8) ayni riski iki kez alma
-    if(x.deneme && K.acik.filter(p => p.deneme).length >= (O.denemeMaks || 2)) continue;
-    if(BUYUK.test(x.k) && K.acik.some(p => BUYUK.test(p.k))) continue;
+    if(ort.kor && K.acik.some(p => (ort.kor(p.k, x.k) ?? 0) >= .8)) { E("kor"); continue; }   // v4.3 acik bir islemle cok benzer hareket ediyorsa (30 gunluk korelasyon >= 0,8) ayni riski iki kez alma
+    if(x.deneme && K.acik.filter(p => p.deneme).length >= (O.denemeMaks || 2)) { E("deneme kotasi"); continue; }
+    if(BUYUK.test(x.k) && K.acik.some(p => BUYUK.test(p.k))) { E("buyuk"); continue; }
     if(O.pazarMaks && K.acik.filter(p => String(p.k).split(":")[0] === String(x.k).split(":")[0]).length >= O.pazarMaks) continue;   // v3.2 risk: ayni piyasada yigilma olmasin
     const kay = Math.max(.005, 1 - x.stop/x.giris) + .005, kullan = K.acik.reduce((t, p) => t + p.para, 0), bos = K.bakiye - kullan;
     const riskPara = K.bakiye*O.risk/100/kay; let para = Math.min(bos, K.bakiye*(O.payTavan || 1/O.maks), riskPara), not = "";
@@ -591,7 +593,8 @@ function kasaIsle(K, kapanan, adaylar, O, ort = {}){ const simdi = ort.simdi || 
     if(x.agirlik != null && x.agirlik !== 1){ para *= Math.min(1.5, x.agirlik); not = (not ? not + " · " : "") + `${x.kaynak || "kaynak"} ağırlığı ×${x.agirlik.toFixed(2)}`; }
     // v4.1 risk butcesi: acik islemlerin zarar kese kadar toplam riski kasanin %butce'sini gecmez
     if(O.butce){ const bos2 = K.bakiye*O.butce/100 - acikRisk(); if(bos2 <= 0) break; para = Math.min(para, bos2/kay); }
-    if(para < 10) continue; K.acik.push({ id:x.id, k:x.k, alt:x.alt, ai:x.ai, para:+para.toFixed(2), risk:+(para*kay).toFixed(2), t:Date.now(), not, ...(x.kaynak ? { kaynak:x.kaynak } : {}), ...(x.deneme ? { deneme:true } : {}) }); }
+    if(para < 10){ E("para<10"); continue; } K.acik.push({ id:x.id, k:x.k, alt:x.alt, ai:x.ai, para:+para.toFixed(2), risk:+(para*kay).toFixed(2), t:Date.now(), not, ...(x.kaynak ? { kaynak:x.kaynak } : {}), ...(x.deneme ? { deneme:true } : {}) }); }
+  if(O.ad === "Piyango" && adaylar.length) console.log(`piyango eleme: ${JSON.stringify(ele)}`);
   return kasaSon(K); }
 function kasaSon(K){ K.egri = K.egri.slice(-3000); K.gecmis = (K.gecmis || []).slice(-1000); return K; }
 
