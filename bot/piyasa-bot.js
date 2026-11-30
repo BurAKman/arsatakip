@@ -486,17 +486,30 @@ function ptTrend(K){ const c = K.c, n = c.length, L = 252, ic = i => i >= L && c
   return { icerde:simdi, gun:i - k, bas:K.t[k]*1000, basF:+c[k].toFixed(2), donus:+((c[i]/c[k] - 1)*100).toFixed(1), sinyal:i === k ? (simdi ? "AL" : "SAT") : null,
     esik:[1, 2, 3, 4, 5].map(d => +c[i + d - L].toFixed(2)), ist:{ n:T.length, ort:T.length ? +(T.reduce((t, x) => t + x.net, 0)/T.length).toFixed(2) : 0, isabet:T.length ? Math.round(T.filter(x => x.net > 0).length/T.length*100) : 0, toplam:+((top - 1)*100).toFixed(0), dd:+(dd*100).toFixed(0), bh:+((c[i]/c[bas] - 1)*100).toFixed(0), yil:+((n - bas)/252).toFixed(0), ortGun:T.length ? Math.round(T.reduce((t, x) => t + x.gun, 0)/T.length) : 0 },
     son:T.slice(-6).reverse(), acikPoz:poz ? { t:K.t[poz.i]*1000, g:+poz.g.toFixed(2), kz:+((c[i]/poz.g - 1)*100).toFixed(1) } : null, hedef:ptHedef(K, giris, [1, 5, 21, 63]) }; }
-async function petrolRadar(eski){ if(eski?.v === 2 && eski?.t && Date.now() - eski.t < 3*3600000) return eski; const P = { t:Date.now(), v:2, L:{} };
+/* v6.5 PETROL GOZLEM KASASI: kripto kasalarindan ayri, sanal 1000 $ USO + 1000 $ BNO, 1 ay gozlem. USO kisa swing kurallari (hedef/stop/7 gun/RSI2), BNO trend (12 ay getiri > 0 iken icerde).
+   Giris sinyal gunu kapanisi +%0,2 kayma; cikis hedef/stop seviyesi ya da kapanis, -%0,1. Her yeni kapanmis gunluk mum bir kez islenir. */
+function ptKasaIsle(KS, sem, K, O){ const c = K.c, n = c.length, ic = j => j >= 252 && c[j] > c[j - 252]; let x = KS[sem];
+  if(!x) x = KS[sem] = { bas:1000, nakit:1000, poz:null, islem:[], son:K.t[n - 2] };
+  for(let j = 0; j < n; j++){ if(K.t[j] <= x.son) continue; x.son = K.t[j]; const tj = K.t[j]*1000;
+    if(x.poz){ const p = x.poz; p.gun++; let cik = null, neden = null;
+      if(sem === "BNO"){ if(!ic(j)){ cik = c[j]; neden = "trend döndü (12 ay getiri eksiye)"; } }
+      else { if(K.l[j] <= p.st){ cik = Math.min(p.st, K.o[j]); neden = "stop"; } else if(K.h[j] >= p.hed){ cik = Math.max(p.hed, K.o[j]); neden = "hedef"; } else if(O.r2[j] > 70){ cik = c[j]; neden = "kısa vadeli toparlanma (RSI2 > 70)"; } else if(p.gun >= p.maks){ cik = c[j]; neden = "süre doldu"; } }
+      if(cik != null){ const deger = p.adet*cik*.999; x.nakit += deger; x.islem.unshift({ t:p.t, ct:tj, g:+p.g.toFixed(2), cik:+cik.toFixed(2), net:+((deger/p.para - 1)*100).toFixed(2), kz:+(deger - p.para).toFixed(2), gun:p.gun, kural:p.kural, neden }); x.islem = x.islem.slice(0, 40); x.poz = null; continue; } }
+    if(!x.poz){ let R = null; if(sem === "BNO") R = ic(j) ? { id:"trend", ad:"Trend takibi (12 ay)" } : null; else R = PT_KURAL.USO.find(q => q.g({ ...O, i:j }));
+      if(R){ const g = c[j]*1.002, para = x.nakit; x.poz = { t:tj, g, adet:para/g, para, kural:R.ad, gun:0, maks:R.gun || null, hed:R.h ? g + R.h*O.A[j] : null, st:R.s ? g - R.s*O.A[j] : null }; x.nakit = 0; } } }
+  const f = c[n - 1]; x.f = +f.toFixed(2); x.deger = +(x.nakit + (x.poz ? x.poz.adet*f : 0)).toFixed(2); if(x.poz){ x.poz.kz = +((f/x.poz.g - 1)*100).toFixed(2); } }
+async function petrolRadar(eski){ if(eski?.v === 3 && eski?.t && Date.now() - eski.t < 3*3600000) return eski; const P = { t:Date.now(), v:3, L:{}, kasa:eski?.kasa || { bas:Date.now(), gozlemGun:30 } };
   for(const sem of ["USO", "BNO"]){ try{ const K = kapaliMumlar(await yahoo(sem, "1d", "10y")); if(K.c.length < 500) continue; const O = ptGosterge(K), i = K.c.length - 1, son = K.c[i];
       const kurallar = PT_KURAL[sem].map(R => { const T = ptTest(O, R), B = T.filter(x => !x.acik), n = B.length, top = B.reduce((m, x) => m*(1 + x.net/100), 1), y3 = B.filter(x => x.t > Date.now() - 3*365*86400000);
         const acik = T.find(x => x.acik), sinyal = R.g({ ...O, i });
         return { id:R.id, ad:R.ad, hK:R.h, sK:R.s, gun:R.gun, ist:{ n, ort:n ? +(B.reduce((t, x) => t + x.net, 0)/n).toFixed(2) : 0, isabet:n ? Math.round(B.filter(x => x.net > 0).length/n*100) : 0, toplam:+((top - 1)*100).toFixed(0), yilda:+(n/10).toFixed(1), son3:y3.length ? +(y3.reduce((t, x) => t + x.net, 0)/y3.length).toFixed(2) : null },
           son:B.slice(-6).reverse(), acik:acik && !acik.sinyal ? { ...acik, kalan:R.gun - (acik.gun || 0) } : null,
           sinyal:sinyal ? { tarih:K.t[i]*1000, kapanis:+son.toFixed(2), al:+son.toFixed(2), hedef:+(son + R.h*O.A[i]).toFixed(2), stop:+(son - R.s*O.A[i]).toFixed(2) } : null, durum:R.yakin({ ...O, i }) }; });
+      try{ ptKasaIsle(P.kasa, sem, K, O); }catch(e){ console.log("petrol kasa", sem, e.message); }
       let swingHedef = null; if(sem === "USO"){ const gi = []; for(let j = 210; j < K.c.length - 1; j++) if(PT_KURAL.USO.some(R => R.g({ ...O, i:j }))) gi.push(j); swingHedef = ptHedef(K, gi, [1, 5]); }
       P.L[sem] = { mod:sem === "BNO" ? "trend" : "swing", trendT:sem === "BNO" ? ptTrend(K) : null, swingHedef, ad:sem === "USO" ? "USO · WTI ham petrol fonu" : "BNO · Brent ham petrol fonu", f:+son.toFixed(2), d1:+((son/K.c[i - 1] - 1)*100).toFixed(2), d5:+((son/K.c[i - 5] - 1)*100).toFixed(2), atr:+O.A[i].toFixed(2), e20:+O.e20[i].toFixed(2), e50:+O.e50[i].toFixed(2), e200:+O.e200[i].toFixed(2), rsi14:+O.r14[i].toFixed(0), trend:O.e20[i] > O.e50[i] ? (son > O.e200[i] ? "yükseliş" : "toparlanma") : (son < O.e200[i] ? "düşüş" : "zayıflama"), tarih:K.t[i]*1000, kurallar }; }
     catch(e){ console.log("petrol radari", sem, e.message); } }
-  const s = Object.values(P.L).flatMap(x => [...x.kurallar.filter(k => k.sinyal).map(k => x.ad.split(" ")[0] + " " + k.id), ...(x.trendT?.sinyal ? [x.ad.split(" ")[0] + " trend " + x.trendT.sinyal] : [])]); console.log(`petrol radari: ${Object.keys(P.L).join(", ")} · sinyal ${s.join(", ") || "yok"}`);
+  const s = Object.values(P.L).flatMap(x => [...x.kurallar.filter(k => k.sinyal).map(k => x.ad.split(" ")[0] + " " + k.id), ...(x.trendT?.sinyal ? [x.ad.split(" ")[0] + " trend " + x.trendT.sinyal] : [])]); console.log(`petrol kasa: ${["USO", "BNO"].map(k => P.kasa[k] ? `${k} ${P.kasa[k].deger}$${P.kasa[k].poz ? " (pozda)" : ""}` : "").join(" · ")}`); console.log(`petrol radari: ${Object.keys(P.L).join(", ")} · sinyal ${s.join(", ") || "yok"}`);
   return P; }
 /* ---------- egitim ---------- */
 async function egit(eski, masraf, RJ, RJB, RJN){
