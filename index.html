@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 5.6.1";
+const SURUM_MORDOR = "v 5.7";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29470,6 +29470,62 @@ async function v56Aldim(i){ const d = V56.son?.dag?.[i]; if(!d) return; const p 
 .v56Gir{display:flex;gap:8px;flex-wrap:wrap}.v56Gir input{flex:1;min-width:140px;max-width:240px;padding:9px 11px;border-radius:9px;background:#14181F;border:1px solid rgba(255,255,255,.14);color:#fff;font:inherit;font-size:15px}.v56Gir .btn{width:auto}
 .v56Son{display:flex;flex-direction:column;gap:8px}.v56Al{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;border-radius:10px;background:rgba(79,208,138,.08);border:1px solid rgba(79,208,138,.3)}.v56Al small{display:block;color:#8E8C93;font-size:11.5px}.v56Al b{display:block;font-size:17px}.v56Al span{display:block;font-size:12.5px;color:#C9C7CE}.v56Al em{display:block;font-style:normal;font-size:12px;color:#E8B661;margin-top:2px}.v56Al .btn{width:auto}
 .v56Det summary{cursor:pointer;font-size:13px;color:#C9C7CE}.v56H{width:64px;padding:4px 6px;border-radius:6px;background:#14181F;border:1px solid rgba(255,255,255,.14);color:#fff;font:inherit;text-align:right}`; document.head.appendChild(st); }
+
+/* ---------- v5.7 PATLAMA RADARI (Binance TR) ----------
+   Bot ABD sunucusunda calistigi icin Binance TR'ye ulasamiyor; tarama uygulamanin icinden (Turkiye) yapilir.
+   Butun Binance TR coinleri: saatlik mumda hacim normalinin kat kat ustune cikip fiyat henuz cok kosmamissa "erken" sinyal.
+   Sinyaller veritabanina yazilir, bot telefona bildirim gonderir; masaustunde aninda bildirim. */
+const RD = { t:0, L:[], tum:[], durum:"", is:false };
+const RD_API = ["https://api.binance.me", "https://www.binance.tr"];
+const RD_STABIL = /^(USDT|USDC|FDUSD|TUSD|BUSD|EUR|DAI|USDP|AEUR|TRY|BRL)$/;
+async function rdJ(yol){ let son = null; for(const b of RD_API){ try{ const r = await fetch(b + yol); if(!r.ok) throw new Error(r.status); const j = await r.json(); RD.api = b; return j; }catch(e){ son = e; } } throw son || new Error("ulaşılamadı"); }
+const rdOku = (k, v) => { try{ return JSON.parse(localStorage.getItem(k) || "null") ?? v; }catch(e){ return v; } }, rdYaz = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+async function rdTara(elle){
+  if(RD.is || !ME?.id) return; if(!elle && Date.now() - RD.t < 3.5*60000) return; RD.is = true;
+  try{
+    let T; try{ T = await rdJ("/api/v3/ticker/24hr"); }catch(e){ RD.durum = "Binance TR verisine ulaşılamadı (" + (e?.message || e) + ")"; return; }
+    if(!Array.isArray(T)){ RD.durum = "Binance TR beklenmeyen cevap verdi"; return; }
+    const kur = +(T.find(x => x.symbol === "USDTTRY")?.lastPrice) || PZ.usd || 40, M = {};
+    for(const x of T){ const m = String(x.symbol).match(/^(.+?)(USDT|TRY)$/); if(!m || RD_STABIL.test(m[1])) continue; const qv = (+x.quoteVolume || 0)/(m[2] === "TRY" ? kur : 1), o = M[m[1]];
+      const y = { b:m[1], s:x.symbol, q:m[2], f:+x.lastPrice, ch:+x.priceChangePercent, qv:(o?.qv || 0) + qv };
+      if(!o || (m[2] === "USDT" && o.q !== "USDT")) M[m[1]] = y; else o.qv += qv; }
+    const L = Object.values(M).filter(x => x.qv >= 150000 && x.f > 0);
+    RD.tum = L; RD.kur = kur;
+    // aday: 24 saatte kipirdayanlar + hacmi en hizli artanlar (once cok yukselenler)
+    const aday = L.filter(x => x.ch > 3).sort((a, b) => b.ch - a.ch).slice(0, 40);
+    const S = [];
+    await Promise.all(aday.map(async x => { try{ const K = await rdJ(`/api/v3/klines?symbol=${x.s}&interval=1h&limit=50`); if(!Array.isArray(K) || K.length < 30) return;
+      const c = K.map(k => +k[4]), v = K.map(k => +k[7] || +k[5]*+k[4]), n = K.length, tamam = (Date.now() - +K[n - 1][0])/3600000;
+      const son2 = v[n - 1]/Math.max(.25, Math.min(1, tamam)) + v[n - 2], tab = v.slice(n - 26, n - 2).reduce((a, b) => a + b, 0)/24*2, hk = tab > 0 ? son2/tab : 0;
+      const m4 = c[n - 1]/c[n - 5] - 1, m1 = c[n - 1]/c[n - 2] - 1, dip24 = Math.min(...K.slice(n - 24).map(k => +k[3])), dipten = c[n - 1]/dip24 - 1;
+      Object.assign(x, { hk:+hk.toFixed(1), m4:+(m4*100).toFixed(1), m1:+(m1*100).toFixed(1), dipten:+(dipten*100).toFixed(1) });
+      if(hk >= 4 && m4 >= .06 && m4 <= .4 && dipten <= .6) S.push({ ...x, tur:"erken" });
+      else if(hk >= 3 && (m4 > .4 || dipten > .6)) S.push({ ...x, tur:"gec" }); }catch(e){} }));
+    RD.t = Date.now(); RD.durum = ""; RD.L = S.sort((a, b) => (a.tur === "erken" ? 0 : 1) - (b.tur === "erken" ? 0 : 1) || b.hk - a.hk);
+    // gecmis + bildirim (ayni coin 12 saatte bir)
+    const gor = rdOku("rdGor", {}), G = rdOku("rdGecmis", []), yeni = S.filter(x => x.tur === "erken" && !(Date.now() - (gor[x.b] || 0) < 12*3600000));
+    if(yeni.length){ yeni.forEach(x => { gor[x.b] = Date.now(); G.unshift({ b:x.b, s:x.s, q:x.q, f:x.f, t:Date.now(), hk:x.hk, m4:x.m4 }); }); rdYaz("rdGor", gor); rdYaz("rdGecmis", G.slice(0, 40));
+      const msg = yeni.slice(0, 3).map(x => `${x.b} 4 saatte +${x.m4}% · hacim ${x.hk}x`).join(" · ");
+      try{ toast("🚀 Hacim patlaması: " + msg); }catch(e){} try{ if(window.Notification && Notification.permission === "granted") new Notification("🚀 Arsa Takip · Patlama radarı", { body:msg + "\nErken uyarı; kumar parası, stop şart." }); }catch(e){}
+      try{ await pzEkle("piyasa_analiz", { sembol:"RADAR", kaynak:"btrRadar", veri:{ t:Date.now(), L:yeni.map(x => ({ b:x.b, s:x.s, f:x.f, hk:x.hk, m4:x.m4, tur:x.tur, t:Date.now() })) } }); }catch(e){} }
+  } finally { RD.is = false; if(PZ.sekme === "radar" && document.getElementById("rdKutu")) V3_PANEL.radar(document.getElementById("rdKutu").parentElement); }
+}
+PZ_SEKMELER.push(["radar", "🚀 Patlama radarı"]); try{ V4_GRUP_SEK.kesfet.unshift("radar"); }catch(e){} try{ PZ_GRUP.find(g => g[0] === "Keşfet")[1].unshift("radar"); }catch(e){}
+try{ V3_BLD_TUR.push(["radar", "🚀 Hacim patlaması", "Binance TR'de bir coinin hacmi normalinin kat kat üstüne çıkıp fiyat henüz çok koşmamışken (erken uyarı)"]); }catch(e){}
+V3_PANEL.radar = function(k){
+  const f = v => v == null ? "—" : (+v).toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 6 : v < 100 ? 4 : 2 }), yz = v => v == null ? "—" : `<b class="${v > 0 ? "art" : v < 0 ? "az" : ""}">${v > 0 ? "+" : ""}${(+v).toFixed(1).replace(".", ",")}%</b>`;
+  const G = rdOku("rdGecmis", []), simdi = b => RD.tum.find(x => x.b === b)?.f;
+  const sat = x => `<tr><td><b>${esc(x.b)}</b> <small class="soluk">${esc(x.q)}</small></td><td class="sag mono">${f(x.f)}</td><td class="sag">${yz(x.m1)}</td><td class="sag">${yz(x.m4)}</td><td class="sag">${yz(x.ch)}</td><td class="sag mono"><b>${x.hk ?? "—"}x</b></td><td>${x.tur === "erken" ? `<span class="v54Kr art">🚀 erken</span>` : x.tur === "gec" ? `<span class="v54Kr az">🔥 uçmuş</span>` : ""}</td></tr>`;
+  const izle = RD.tum.filter(x => x.hk != null && !RD.L.includes(x)).sort((a, b) => b.hk - a.hk).slice(0, 12);
+  k.innerHTML = `<div class="v54" id="rdKutu">
+    <section class="v51Ust"><div><b>🚀 Patlama radarı</b><small>Binance TR'deki bütün coinler (${RD.tum.length || "—"}) uygulama açıkken 4 dakikada bir taranır. Saatlik hacmi normalinin 4 katını geçip fiyatı 4 saatte %6–40 yükselmiş, yani hareketin başındaki coinler “erken” sinyal olur; telefona da bildirim gider. ${RD.t ? "Son tarama " + new Date(RD.t).toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit" }) : ""}${RD.durum ? ` · <b class="az">${esc(RD.durum)}</b>` : ""}</small></div><span style="flex:1"></span><button class="pill sade" onclick="rdTara(true)">${RD.is ? "Taranıyor…" : "Şimdi tara"}</button></section>
+    ${RD.L.length ? `<div class="pzTabloSar"><table class="pzT"><thead><tr><th>Coin</th><th class="sag">Fiyat</th><th class="sag">1 saat</th><th class="sag">4 saat</th><th class="sag">24 saat</th><th class="sag">Hacim / normal</th><th>Durum</th></tr></thead><tbody>${RD.L.map(sat).join("")}</tbody></table></div>`
+      : `<div class="pcBos">${RD.t ? "Şu an hacim patlaması yok." : "İlk tarama birazdan…"}</div>`}
+    ${izle.length ? `<details><summary class="soluk" style="cursor:pointer;font-size:13px">Isınanlar (eşiğin altında, hacmi artanlar)</summary><div class="pzTabloSar"><table class="pzT"><tbody>${izle.map(sat).join("")}</tbody></table></div></details>` : ""}
+    ${G.length ? `<div><b style="font-size:14px">Son erken sinyaller · sinyalden bu yana</b><div class="pzTabloSar"><table class="pzT"><thead><tr><th>Coin</th><th>Zaman</th><th class="sag">Sinyal fiyatı</th><th class="sag">Şimdi</th><th class="sag">Fark</th></tr></thead><tbody>
+      ${G.slice(0, 15).map(g => { const s = simdi(g.b); return `<tr><td><b>${esc(g.b)}</b></td><td><small>${new Date(g.t).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })}</small></td><td class="sag mono">${f(g.f)}</td><td class="sag mono">${f(s)}</td><td class="sag">${s ? yz((s/g.f - 1)*100) : "—"}</td></tr>`; }).join("")}</tbody></table></div></div>` : ""}
+    <p class="pzNot">Bu tür hareketlerin çoğu sönüp geri iner; “erken” sinyal bile yarı yarıya yanlış alarm olabilir. Sadece kumar parasıyla, alırken stop (%10–15) koyarak. “Uçmuş” olanların peşinden koşma: çoğu zaman tepeden alınır.</p></div>`; };
+setTimeout(() => { setInterval(() => { try{ if(ME?.id && (typeof PC_ACIK !== "undefined" && PC_ACIK || document.visibilityState === "visible")) rdTara(); }catch(e){} }, 60000); try{ if(window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {}); }catch(e){} }, 20000);
 
 // v3.0 hiz: uygulama acildiktan sonra bos anda grafik kutuphanesi + bot verisi + piyasa listeleri isitilir; Piyasalar ve detay aninda acilir
 setTimeout(() => { const isit = () => { try{ if(!ME?.id || !navigator.onLine) return; pzLib().catch(() => {}); pzBotYukle().catch(() => {});
