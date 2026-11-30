@@ -1451,7 +1451,9 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   { const AN0 = S1.anlik || {}; let n = 0; for(const kk of ["disiplin", "her", "kumar", "trader", "karma"]){ const K = kasa[kk]; if(!K?.acik) continue;
       K.acik = K.acik.filter(p => { if(/^KRIPTO:/.test(p.k)) return true; const a = AN0[p.id], net = a?.pnl ?? 0; K.bakiye += p.para*net/100; K.islem++; if(net > 0) K.kazan++;
         (K.gecmis = K.gecmis || []).push({ id:p.id, k:p.k, alt:p.alt, ai:p.ai, para:p.para, not:p.not, tur:K.tur, net:+net.toFixed(2), kz:+(p.para*net/100).toFixed(2), neden:"kasa sadece kripto: anlık fiyattan çıkarıldı", t:p.t, ct:Date.now() }); n++; return false; }); }
-    if(n) console.log(`kripto-only: ${n} BIST/NASDAQ pozisyonu kasalardan cikarildi`); }
+    if(n) console.log(`kripto-only: ${n} BIST/NASDAQ pozisyonu kasalardan cikarildi`);
+    // v6.0.6 bir kerelik: eski BIST/NASDAQ kayiplarindan gelen "ust uste 3 kayip" molasi kripto donemine tasinmasin
+    if(!kasa.v606){ for(const kk of ["disiplin", "her", "kumar"]) if(kasa[kk]){ kasa[kk].fren = 0; kasa[kk].seri = 0; } kasa.v606 = Date.now(); console.log("kasa molalari sifirlandi (kripto donemi basladi)"); } }
   console.log(`adaylar: disiplin ${disiplinAday.length} · piyango ${herAday.length} (${herAday.slice(0, 6).map(x => bmK(x)).join(", ")}) · kumar ${kumarAday.length}`);
   kasa.disiplin = kasaIsle(kasa.disiplin || kasaYeni(), kapanmis, disiplinAday, KASA_AYAR.disiplin, ortam); kasa.her = kasaIsle(kasa.her || kasaYeni(), kapanmis, herAday, KASA_AYAR.her, ortam); kasa.kumar = kasaIsle(kasa.kumar || kasaYeni(), kapanmis, kumarAday, KASA_AYAR.kumar, ortam); kasa.trader = kasaIsle(kasa.trader || kasaYeni(), kapanmis, [], KASA_AYAR.trader, ortam);   // v5.9: 3 kasa (disiplinli, piyango, kumar); trader ve ana kasa yeni islem acmaz, aciklar kendi kapanir
   A.meta = await metaOgren(A.meta).catch(e => { console.log("meta model:", e.message); return A.meta || null; });
@@ -1470,6 +1472,7 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
       (K.acik || []).forEach(p => { const a = AN[p.id]; if(a){ p.f = a.f; p.pnl = a.pnl; p.son = a.son; } acikKz += (p.para || 0)*(p.pnl || 0)/100; });
       K.anlik = +(K.bakiye + acikKz).toFixed(2); K.anlikT = Date.now(); const O = KASA_AYAR[k], dolu = (K.acik || []).length >= (O.maks || 99), yeniAcilan = (K.acik || []).filter(p => Date.now() - p.t < 20*60000).length;
       if(yeniAcilan) K.bekle = null;
+      else if(K.fren && K.fren > Date.now()) K.bekle = `üst üste 3 kayıp sonrası mola · ${gunAd(K.fren)} ${new Date(K.fren + 3*3600000).toISOString().slice(11, 16)}'e kadar yeni işlem yok`;
       else if(dolu){ const ilk = Math.min(...K.acik.map(p => p.son || Infinity)); K.bekle = `bütün yerler dolu (${K.acik.length}/${O.maks}) · yeni işlem için biri kapanmalı${isFinite(ilk) ? ` · en geç ${gunAd(ilk)} içinde boşalır` : ""}`; }
       else if(!(AD[k] || []).length) K.bekle = k === "trader" ? `gün içi stratejilerin hiçbiri son testte kâr etmedi (aktif ${aktifSay(TRADER)}) · para kaybettirecek işleme girmiyor, piyasa değişince kendisi açılır` : k === "kumar" ? "öğrenen model son testte kârlı değil · yeni model eğitilip geçene kadar bekliyor" : k === "her" ? "şu an piyango kurallarına uyan aday yok" : "kanıtlı ve şu an uygun aday yok · bekliyor";
       else K.bekle = "adaylar var ama risk/çeşitlilik kuralları elendi (aynı piyasada yığılma, benzer hareket, risk bütçesi)"; } }
