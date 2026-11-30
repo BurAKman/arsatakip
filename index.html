@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.0.4";
+const SURUM_MORDOR = "v 6.0.5";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29646,7 +29646,7 @@ async function rdTakipKontrol(ciz){ const L = rdTakip(); if(!L.length) return; l
   if((ciz || degisti) && PZ.sekme === "radar" && document.getElementById("rdKutu")) V3_PANEL.radar(document.getElementById("rdKutu").parentElement); }
 { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ eski(k); const kutu = document.getElementById("rdKutu"); if(!kutu) return;
     // sinyal satirlarina "Aldim" tusu
-    kutu.querySelectorAll("table.pzT tbody tr").forEach(tr => { const b = tr.querySelector("td b")?.textContent; const x = RD.L.find(o => o.b === b) || RD.tum.find(o => o.b === b); if(!b || !x || tr.querySelector(".rdAl")) return; const td = document.createElement("td"); td.innerHTML = `<button class="pill sade rdAl" onclick="event.stopPropagation();rdAldim('${esc(b)}','${esc(x.s)}')">🟢 Aldım</button>`; tr.appendChild(td); });
+    kutu.querySelectorAll("table.pzT tbody tr").forEach(tr => { const b = tr.querySelector("td b")?.textContent; const x = RD.L.find(o => o.b === b) || RD.tum.find(o => o.b === b); if(!b || !x || tr.querySelector(".rdAl")) return; const td = document.createElement("td"); td.innerHTML = rdTakip().some(o => o.b === b) ? `<span class="rdAl soluk" style="font-size:12px">✔ takipte</span>` : `<button class="pill sade rdAl" onclick="event.stopPropagation();rdAldim('${esc(b)}','${esc(x.s)}')">🟢 Aldım</button>`; tr.appendChild(td); });
     const L = rdTakip(); if(!L.length){ const e = document.createElement("div"); e.className = "rdTk"; e.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span><b style="font-size:14px">🎯 Takibimdekiler</b> <small class="soluk">Sinyaldeki coinde “🟢 Aldım”a bas ya da sinyali geçmiş bir coini elle ekle</small></span><button class="pill sade" onclick="rdElleEkle()">➕ Elle ekle</button></div>`; kutu.insertBefore(e, kutu.children[1]); return; }
     const yz = v => `<b class="${v >= 0 ? "art" : "az"}">${v >= 0 ? "+" : ""}${(v*100).toFixed(1).replace(".", ",")}%</b>`;
     const d = document.createElement("div"); d.className = "rdTk"; d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">🎯 Takibimdekiler · Midas'ta aldıkların</b><button class="pill sade" onclick="rdElleEkle()">➕ Elle ekle</button></div>
