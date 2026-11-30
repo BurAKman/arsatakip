@@ -108,11 +108,19 @@ let TREND = [];   // CoinGecko trend listesi (sembol)
    vadeli piyasa sikismasi (uygulamanin Turkiye'den topladigi fonlama / acik pozisyon / long-short / likidasyon). Her kaynak ayri denenir; ulasilamayan atlanir ve loglanir. */
 async function haberYukle(eski){ const H = { t:Date.now(), listing:[], dex:[], unlock:[], kaynak:{} }, J = async (u, o) => { try{ const r = await fetch(u, { headers:{ "User-Agent":"Mozilla/5.0", Accept:"application/json" }, ...(o || {}) }); if(!r.ok) throw new Error(r.status); return await r.json(); }catch(e){ return { _hata:e.message }; } };
   const coinAl = t => [...new Set((String(t).match(/\(([A-Z0-9]{2,12})\)/g) || []).map(x => x.slice(1, -1)))];
-  const [BN1, UP, DX, DXP, LL] = await Promise.all([
+  const [BN1, UP, DX, DXP, LL, UM, UPC] = await Promise.all([
     J("https://www.binance.com/bapi/apex/v1/public/apex/cms/article/list/query?type=1&pageNo=1&pageSize=15&catalogId=48"),
     J("https://api-manager.upbit.com/api/v1/announcements?os=web&page=1&per_page=20&category=trade"),
     J("https://api.dexscreener.com/token-boosts/top/v1"), J("https://api.dexscreener.com/token-profiles/latest/v1"),
-    (eski?.unlockT && Date.now() - eski.unlockT < 12*3600000) ? Promise.resolve({ _onb:eski.unlock }) : J("https://api.llama.fi/emissions")]);
+    (eski?.unlockT && Date.now() - eski.unlockT < 12*3600000) ? Promise.resolve({ _onb:eski.unlock }) : J("https://api.llama.fi/emissions"),
+    J("https://api.upbit.com/v1/market/all?isDetails=false"),
+    sb("piyasa_analiz?kaynak=eq.upbitDuyuru&order=created_at.desc&limit=3&select=veri").catch(() => [])]);
+  // Upbit (Kore): yeni KRW pazari acilmasi = listeleme (en guclu pompa tetiklerinden). Market listesini onceki turla karsilastir; uygulamanin Turkiye'den okudugu duyurular da eklenir
+  const krw = Array.isArray(UM) ? UM.filter(m => /^KRW-/.test(m.market)).map(m => m.market.slice(4)) : null; H.kaynak.upbitPazar = UM?._hata ? "hata " + UM._hata : krw?.length;
+  if(krw){ H.upbitSet = krw; if(eski?.upbitSet?.length){ const once = new Set(eski.upbitSet); krw.filter(c => !once.has(c)).forEach(c => H.listing.push({ borsa:"Upbit", baslik:`Upbit KRW pazarı açıldı: ${c}`, coin:[c], t:Date.now() })); } }
+  else if(eski?.upbitSet) H.upbitSet = eski.upbitSet;
+  (UPC || []).flatMap(x => x.veri?.L || []).forEach(o => { if(o?.coin?.length && !H.listing.some(l => l.borsa === "Upbit" && l.coin.join() === o.coin.join())) H.listing.push({ borsa:"Upbit", baslik:o.baslik, coin:o.coin, t:o.t }); });
+  (eski?.listing || []).forEach(o => { if(Date.now() - o.t < 7*86400000 && !H.listing.some(l => l.borsa === o.borsa && l.coin.join() === o.coin.join())) H.listing.push(o); });
   const bnL = BN1?.data?.catalogs?.[0]?.articles || BN1?.data?.articles || []; H.kaynak.binance = BN1?._hata ? "hata " + BN1._hata : bnL.length;
   bnL.forEach(a => { const c = coinAl(a.title); if(c.length && /list|will add|launchpool|hodler/i.test(a.title)) H.listing.push({ borsa:"Binance", baslik:a.title, coin:c, t:+a.releaseDate || Date.now() }); });
   const upL = UP?.data?.notices || UP?.data?.list || []; H.kaynak.upbit = UP?._hata ? "hata " + UP._hata : upL.length;

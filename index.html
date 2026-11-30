@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.0";
+const SURUM_MORDOR = "v 6.0.1";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29718,6 +29718,22 @@ setTimeout(() => { try{ if(typeof PC_ACIK !== "undefined" && PC_ACIK) lqBaslat()
     const l = (H?.listing || []).find(o => o.coin.includes(b) && Date.now() - o.t < 7*86400000); if(l) R.M.push({ ad:"Listeleme", d:1, y:`${l.borsa}: ${l.baslik}` });
     R.puan = R.M.reduce((t, m) => t + m.d, 0); return R; }; }
 { const st = document.createElement("style"); st.textContent = `.rdHb{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:900px){.rdHb{grid-template-columns:1fr}}.rdHb>div{padding:12px;border-radius:10px;background:#0F1319;border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:4px;font-size:12.5px}.rdHb i{font-style:normal;font-weight:700}.rdHb em{font-style:normal}.rdHb small{color:#8E8C93}.rdHb a{color:#9DB7FF}`; document.head.appendChild(st); }
+
+/* ---------- v6.0.1 UPBIT LISTELEME (Turkiye'den) ----------
+   Upbit'e (Kore) yeni coin eklenmesi en sert pompa tetiklerinden. Bot ABD'den Upbit duyurularina ulasamiyor; uygulama 10 dakikada bir
+   hem duyurulari hem KRW pazar listesini okur, yeni olani veritabanina yazar, bot listeleme vurgunu islemini acar. */
+async function upbitTara(){ if(!ME?.id) return; if(Date.now() - (rdOku("upT", 0)) < 9*60000) return; rdYaz("upT", Date.now()); const yeni = [], gor = rdOku("upGor", {});
+  try{ const j = await (await fetch("https://api-manager.upbit.com/api/v1/announcements?os=web&page=1&per_page=20&category=trade")).json(), L = j?.data?.notices || j?.data?.list || j?.data || [];
+    (Array.isArray(L) ? L : []).forEach(a => { const tt = String(a.title || ""), c = [...new Set((tt.match(/\(([A-Z0-9]{2,12})\)/g) || []).map(x => x.slice(1, -1)))]; if(!c.length || !/(신규|추가|거래 지원|디지털 자산)/.test(tt)) return; const an = c.join(",") + "|" + (a.id || tt);
+      if(gor[an]) return; gor[an] = Date.now(); yeni.push({ coin:c, baslik:tt, t:Date.parse(a.listed_at || a.first_listed_at || a.created_at) || Date.now() }); }); }catch(e){ RD.upbitHata = "duyuru: " + (e?.message || e); }
+  try{ const M = await (await fetch("https://api.upbit.com/v1/market/all?isDetails=false")).json(); const krw = (M || []).filter(m => /^KRW-/.test(m.market)).map(m => m.market.slice(4)), once = rdOku("upSet", null);
+    if(once?.length){ const s0 = new Set(once); krw.filter(c => !s0.has(c)).forEach(c => { if(!yeni.some(o => o.coin.includes(c))) yeni.push({ coin:[c], baslik:`Upbit KRW pazarı açıldı: ${c}`, t:Date.now() }); }); } if(krw.length > 50) rdYaz("upSet", krw); }catch(e){ RD.upbitHata = (RD.upbitHata ? RD.upbitHata + " · " : "") + "pazar: " + (e?.message || e); }
+  rdYaz("upGor", gor);
+  // ilk calismada gecmis duyurularin hepsi "yeni" gorunur: sadece son 2 gunluk olanlar
+  const taze = yeni.filter(o => Date.now() - o.t < 2*86400000);
+  if(taze.length){ try{ await pzEkle("piyasa_analiz", { sembol:"UPBIT", kaynak:"upbitDuyuru", veri:{ t:Date.now(), L:taze } }); }catch(e){}
+    const msg = taze.map(o => o.coin.join(", ")).join(" · "); try{ toast("📰 Upbit listeleme: " + msg); }catch(e){} try{ if(window.Notification && Notification.permission === "granted") new Notification("📰 Upbit listeleme", { body:msg }); }catch(e){} } }
+setTimeout(() => { setInterval(() => { try{ if(typeof PC_ACIK !== "undefined" && PC_ACIK) upbitTara(); }catch(e){} }, 60000); }, 30000);
 
 // v3.0 hiz: uygulama acildiktan sonra bos anda grafik kutuphanesi + bot verisi + piyasa listeleri isitilir; Piyasalar ve detay aninda acilir
 setTimeout(() => { const isit = () => { try{ if(!ME?.id || !navigator.onLine) return; pzLib().catch(() => {}); pzBotYukle().catch(() => {});
