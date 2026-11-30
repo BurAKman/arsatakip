@@ -1438,6 +1438,11 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   const makroKat = makro?.puan == null ? 1 : makro.puan >= 8 ? .6 : makro.puan >= 7 ? .8 : makro.puan <= 2 ? 1.15 : 1;
   const kor = await korelasyonKur([...disiplinAday, ...traderAday, ...kumarAday, ...herAday].slice(0, 40).map(x => x.k).concat(["disiplin", "trader", "karma", "her", "kumar"].flatMap(k => (kasa[k]?.acik || []).map(p => p.k)))).catch(e => { console.log("korelasyon:", e.message); return null; });
   const ortam = { kor, rejim:RJ.simdi, simdi:Date.now(), makroKat, makroNot:makro?.puan != null ? `Boğa-Ayı göstergesi ${makro.puan}/10 (${makro.etiket}): pozisyonlar ×${makroKat}` : "" };
+  // v6.0.2 kasalar sadece Binance TR kriptosu: eski donemden kalan BIST/NASDAQ pozisyonlari kasadan anlik fiyatla cikarilir (sanal deneme kaydi Midas sinyali icin surer)
+  { const AN0 = S1.anlik || {}; let n = 0; for(const kk of ["disiplin", "her", "kumar", "trader", "karma"]){ const K = kasa[kk]; if(!K?.acik) continue;
+      K.acik = K.acik.filter(p => { if(/^KRIPTO:/.test(p.k)) return true; const a = AN0[p.id], net = a?.pnl ?? 0; K.bakiye += p.para*net/100; K.islem++; if(net > 0) K.kazan++;
+        (K.gecmis = K.gecmis || []).push({ id:p.id, k:p.k, alt:p.alt, ai:p.ai, para:p.para, not:p.not, tur:K.tur, net:+net.toFixed(2), kz:+(p.para*net/100).toFixed(2), neden:"kasa sadece kripto: anlık fiyattan çıkarıldı", t:p.t, ct:Date.now() }); n++; return false; }); }
+    if(n) console.log(`kripto-only: ${n} BIST/NASDAQ pozisyonu kasalardan cikarildi`); }
   kasa.disiplin = kasaIsle(kasa.disiplin || kasaYeni(), kapanmis, disiplinAday, KASA_AYAR.disiplin, ortam); kasa.her = kasaIsle(kasa.her || kasaYeni(), kapanmis, herAday, KASA_AYAR.her, ortam); kasa.kumar = kasaIsle(kasa.kumar || kasaYeni(), kapanmis, kumarAday, KASA_AYAR.kumar, ortam); kasa.trader = kasaIsle(kasa.trader || kasaYeni(), kapanmis, [], KASA_AYAR.trader, ortam);   // v5.9: 3 kasa (disiplinli, piyango, kumar); trader ve ana kasa yeni islem acmaz, aciklar kendi kapanir
   A.meta = await metaOgren(A.meta).catch(e => { console.log("meta model:", e.message); return A.meta || null; });
   const metaGec = x => { const M = A.meta; if(!M?.aktif) return true; const v = metaOz(x.oz); if(!v) return true; const p = tahmin(M, v); x.metaP = +p.toFixed(3); return p >= M.esik; };

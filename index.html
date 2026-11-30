@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.0.1";
+const SURUM_MORDOR = "v 6.0.2";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29577,7 +29577,7 @@ function b59Ciz(){
   const T = tipler.map(([t]) => bmIst(K[t])), topBas = tipler.reduce((s, [t]) => s + K[t].bas, 0), topDeg = T.reduce((s, x) => s + x.deger, 0), topN = T.reduce((s, x) => s + x.n, 0), topKaz = tipler.reduce((s, [t]) => s + (K[t].gecmis || []).filter(g => g.kz > 0).length, 0);
   const kasaAd = { disiplin:"🧭 Disiplinli", her:"🎰 Piyango", kumar:"🎲 Kumar", trader:"⚡ Trader (emekli)", karma:"🏦 Ana kasa (emekli)" };
   const acik = [...tipler.map(([t]) => t), ...emekli].flatMap(t => (K[t].acik || []).map(p => ({ p, t, s:B.acik?.find(x => x.id === p.id) || {} }))).sort((a, b) => (b.p.pnl ?? -999) - (a.p.pnl ?? -999));
-  const son = [...tipler.map(([t]) => t), "trader", "karma"].filter(t => K[t]).flatMap(t => (K[t].gecmis || []).map(g => ({ ...g, kasa:t }))).sort((a, b) => (b.ct || 0) - (a.ct || 0)).slice(0, 30);
+  const son = [...tipler.map(([t]) => t), "trader", "karma"].filter(t => K[t]).flatMap(t => (K[t].gecmis || []).map(g => ({ ...g, kasa:t }))).filter(g => /^KRIPTO:/.test(g.k)).sort((a, b) => (b.ct || 0) - (a.ct || 0)).slice(0, 30);
   const yz = (a, b) => a && b ? pzYuzde((a/b - 1)*100, 1) : "—";
   k.innerHTML = `
     <div class="bmDurum ${akt ? "ok" : "kapali"}"><b>${akt ? "✅ Bot çalışıyor" : "⚠ Bot son " + bmOnce(r.son_tarama) + " çalıştı"}</b> · ${bmOnce(r.son_tarama)} ${d.taranan || 0} coin taradı · sanal para · sadece Binance TR kriptoları</div>
