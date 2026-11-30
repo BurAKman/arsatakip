@@ -88,8 +88,15 @@ async function sb(yol, yontem = "GET", govde, ek){ const r = await fetch(`${SB}/
 async function sbHepsi(yol){ const L = []; for(let o = 0; o < 200000; o += 1000){ const p = await sb(`${yol}&order=id.asc&limit=1000&offset=${o}`); if(!Array.isArray(p) || !p.length) break; L.push(...p); if(p.length < 1000) break; } return L; }
 async function klines(sem, iv, lim, bas){ const r = await jget(`${BN}/api/v3/klines?symbol=${sem}&interval=${iv}&limit=${lim}${bas ? "&startTime=" + bas : ""}`);
   const v = { t:[], o:[], h:[], l:[], c:[], v:[], kap:[] }; (r || []).forEach(x => { v.t.push(Math.round(x[0]/1000)); v.o.push(+x[1]); v.h.push(+x[2]); v.l.push(+x[3]); v.c.push(+x[4]); v.v.push(+x[7]); v.kap.push(+x[6]); }); return v; }
-async function coinler(n){ const r = await jget(`${BN}/api/v3/ticker/24hr`);
-  return r.filter(t => /USDT$/.test(t.symbol) && !/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol) && !HARIC.test(t.symbol.replace(/USDT$/, "")) && +t.quoteVolume > 1e6 && +t.count > 0)
+/* v5.3 sadece Binance TR'de alinip satilabilen coinler: gercek paraya gecince bot ayni coinleri Binance TR'de alacak. Liste alinamazsa (gecici hata) son bilinen liste, o da yoksa filtresiz. */
+let BTR = null;
+async function binanceTrSet(){ if(BTR) return BTR;
+  for(const u of ["https://www.binance.tr/open/v1/common/symbols", "https://api.binance.me/api/v3/exchangeInfo"]){ try{ const j = await jget(u, 2, UA_JSON), L = j?.data?.list || j?.symbols || [];
+      const S = new Set(L.filter(x => (x.spotTradingEnable ?? 1) && (x.status == null || x.status === 1 || x.status === "TRADING")).map(x => x.baseAsset).filter(Boolean)); if(S.size > 30){ BTR = S; console.log(`Binance TR: ${S.size} coin alinip satilabiliyor (${u.includes("binance.tr") ? "binance.tr" : "binance.me"})`); return BTR; } }catch(e){ console.log("Binance TR listesi:", u.slice(8, 30), e.message.slice(0, 80)); } }
+  return null; }
+const UA_JSON = { headers:{ "User-Agent":"Mozilla/5.0", Accept:"application/json" } };
+async function coinler(n){ const r = await jget(`${BN}/api/v3/ticker/24hr`), TR = await binanceTrSet().catch(() => null);
+  return r.filter(t => !TR || TR.has(t.symbol.replace(/USDT$/, ""))).filter(t => /USDT$/.test(t.symbol) && !/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol) && !HARIC.test(t.symbol.replace(/USDT$/, "")) && +t.quoteVolume > 1e6 && +t.count > 0)
     .map(t => ({ bn:t.symbol, kod:t.symbol.replace(/USDT$/, ""), d:+t.priceChangePercent, hacim:+t.quoteVolume })).sort((a, b) => b.hacim - a.hacim).slice(0, n); }
 const UA = { headers:{ "User-Agent":"Mozilla/5.0 (X11; Linux x86_64) ArsaTakipBot/2.0", Accept:"application/json" } };
 async function yahoo(sem, iv, aralik, p1){ const q = p1 ? `period1=${Math.floor(p1/1000)}&period2=${Math.floor(Date.now()/1000) + 3600}` : `range=${aralik}`;
