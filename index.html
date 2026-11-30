@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 5.8";
+const SURUM_MORDOR = "v 5.9";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29549,6 +29549,132 @@ V3_PANEL.radar = function(k){
       ${G.slice(0, 15).map(g => { const s = simdi(g.b); return `<tr><td><b>${esc(g.b)}</b></td><td><small>${new Date(g.t).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })}</small></td><td class="sag mono">${f(g.f)}</td><td class="sag mono">${f(s)}</td><td class="sag">${s ? yz((s/g.f - 1)*100) : "—"}</td></tr>`; }).join("")}</tbody></table></div></div>` : ""}
     <p class="pzNot">Bu tür hareketlerin çoğu sönüp geri iner; “erken” sinyal bile yarı yarıya yanlış alarm olabilir. Sadece kumar parasıyla, alırken stop (%10–15) koyarak. “Uçmuş” olanların peşinden koşma: çoğu zaman tepeden alınır.</p></div>`; };
 setTimeout(() => { setInterval(() => { try{ if(ME?.id && (typeof PC_ACIK !== "undefined" && PC_ACIK || document.visibilityState === "visible")){ rdTara(); if(typeof PC_ACIK !== "undefined" && PC_ACIK) rdVeriTopla(); } }catch(e){} }, 60000); try{ if(window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {}); }catch(e){} }, 20000);
+
+/* ---------- v5.9 BOT EKRANI (3 kasa, net istatistik) ---------- */
+const BM3 = [["disiplin", "🧭 Disiplinli", "İstikrarlı kazanç: sadece testte kanıtlanmış stratejiler + ikinci model onayı (meta)."], ["her", "🎰 Piyango", "Büyük vuruş avcısı: piyango beyni, hacim patlaması radarı, CoinGecko trendi. 10 iddianın 3-4'ü tutsa yeter."], ["kumar", "🎲 Kumar", "Öğrenen modeller (karar ağaçları) karar verir; günlük hacmi 5 milyon $ altı oyuncak coinlere girmez."]];
+const bmAd = a => { const A = pzAlgo() || {}; return A[a]?.ad ? String(A[a].ad).replace(/^(Kumar|Piyango) · /, "") : ({ rd:"Radar · hacim patlaması", kp:"Piyango beyni" })[a] || bmSureAd(a); };
+function bmIst(K){ const G = K?.gecmis || [], n = G.length, kaz = G.filter(g => g.kz > 0), kay = G.filter(g => g.kz <= 0), deger = K.anlik ?? K.bakiye;
+  return { deger, kz:deger - K.bas, kzY:(deger/K.bas - 1)*100, ger:K.bakiye - K.bas, acikKz:K.anlik != null ? K.anlik - K.bakiye : 0, n, isb:n ? kaz.length/n*100 : null, ortKaz:kaz.length ? kaz.reduce((t, g) => t + g.kz, 0)/kaz.length : null, ortKay:kay.length ? kay.reduce((t, g) => t + g.kz, 0)/kay.length : null,
+    enIyi:n ? Math.max(...G.map(g => g.kz)) : null, enKotu:n ? Math.min(...G.map(g => g.kz)) : null, acik:(K.acik || []).length, bagli:(K.acik || []).reduce((t, p) => t + (+p.para || 0), 0), kazanan:kaz.length, kaybeden:kay.length,
+    pf:kay.length && kaz.length ? kaz.reduce((t, g) => t + g.kz, 0)/Math.abs(kay.reduce((t, g) => t + g.kz, 0) || 1) : null }; }
+const bmTlI = v => (v >= 0 ? "+" : "−") + bmTl(Math.abs(v));
+function bmKart(tip, ad, ozet, K){ if(!K) return ""; const S = bmIst(K), fren = /^fren/.test(K.durum || "");
+  const dYazi = fren ? "⏸ Molada · " + esc(String(K.durum).replace(/^fren:\s*/, "")) : K.acik?.length ? `▶ ${K.acik.length} işlem açık` : K.bekle ? "⏳ " + esc(K.bekle) : "▶ Fırsat bekliyor";
+  const r = v => `<b class="${v > 0 ? "art" : v < 0 ? "az" : ""}">${bmTlI(v)}</b>`;
+  return `<section class="b59K"><header><b>${ad}</b><span class="bmRozet ${fren ? "kir" : "yes"}">${dYazi}</span></header>
+    <div class="b59Deg"><b class="${S.kz >= 0 ? "art" : "az"}">${bmTl(S.deger)}</b><em class="${S.kz >= 0 ? "art" : "az"}">${bmTlI(S.kz)} · ${pzYuzde(S.kzY, 1)}</em></div>
+    <div class="b59Grid">
+      <div><small>Kapanan işlemlerden</small>${r(S.ger)}</div><div><small>Açık işlemlerde şu an</small>${r(S.acikKz)}</div>
+      <div><small>Biten işlem</small><b>${S.n}</b></div><div><small>Başarı oranı</small><b>${S.isb == null ? "—" : "%" + Math.round(S.isb)}</b><i>${S.kazanan} kazanç · ${S.kaybeden} kayıp</i></div>
+      <div><small>Ort. kazanç / kayıp</small><b><span class="art">${S.ortKaz == null ? "—" : bmTlI(S.ortKaz)}</span> / <span class="az">${S.ortKay == null ? "—" : bmTlI(S.ortKay)}</span></b></div><div><small>Kâr faktörü</small><b>${S.pf == null ? "—" : S.pf.toFixed(2).replace(".", ",")}</b><i>1 üstü = kazanç kayıptan büyük</i></div>
+      <div><small>En iyi / en kötü</small><b><span class="art">${S.enIyi == null ? "—" : bmTlI(S.enIyi)}</span> / <span class="az">${S.enKotu == null ? "—" : bmTlI(S.enKotu)}</span></b></div><div><small>Açık işlem</small><b>${S.acik}</b><i>${S.bagli ? bmTl(S.bagli) + " bağlı" : "nakitte"}</i></div></div>
+    ${bmEgri((K.egri || []).slice(-600))}<p class="b59Ozet">${ozet} Başlangıç ${bmTl(K.bas)} · zirveden en derin düşüş %${Math.round((K.maxDus || 0)*100)}.</p></section>`; }
+function b59Ciz(){
+  const k = document.getElementById("bmS"); if(!k) return; const B = PZ.bot || {}, r = B.row, K = r?.kasa, d = r?.durum || {}, akt = pzBotAktif();
+  if(B.hata) return k.innerHTML = `<div class="bmBos">Bot verisi okunamadı: ${esc(String(B.hata).slice(0, 160))}</div>`;
+  if(!r || !K) return k.innerHTML = `<div class="bmBos">Bot henüz çalışmamış.</div>`;
+  const tipler = BM3.filter(([t]) => K[t]), emekli = ["trader", "karma"].filter(t => K[t]?.acik?.length);
+  const T = tipler.map(([t]) => bmIst(K[t])), topBas = tipler.reduce((s, [t]) => s + K[t].bas, 0), topDeg = T.reduce((s, x) => s + x.deger, 0), topN = T.reduce((s, x) => s + x.n, 0), topKaz = tipler.reduce((s, [t]) => s + (K[t].gecmis || []).filter(g => g.kz > 0).length, 0);
+  const kasaAd = { disiplin:"🧭 Disiplinli", her:"🎰 Piyango", kumar:"🎲 Kumar", trader:"⚡ Trader (emekli)", karma:"🏦 Ana kasa (emekli)" };
+  const acik = [...tipler.map(([t]) => t), ...emekli].flatMap(t => (K[t].acik || []).map(p => ({ p, t, s:B.acik?.find(x => x.id === p.id) || {} }))).sort((a, b) => (b.p.pnl ?? -999) - (a.p.pnl ?? -999));
+  const son = [...tipler.map(([t]) => t), "trader", "karma"].filter(t => K[t]).flatMap(t => (K[t].gecmis || []).map(g => ({ ...g, kasa:t }))).sort((a, b) => (b.ct || 0) - (a.ct || 0)).slice(0, 30);
+  const yz = (a, b) => a && b ? pzYuzde((a/b - 1)*100, 1) : "—";
+  k.innerHTML = `
+    <div class="bmDurum ${akt ? "ok" : "kapali"}"><b>${akt ? "✅ Bot çalışıyor" : "⚠ Bot son " + bmOnce(r.son_tarama) + " çalıştı"}</b> · ${bmOnce(r.son_tarama)} ${d.taranan || 0} coin taradı · sanal para · sadece Binance TR kriptoları</div>
+    <div class="b59Hero"><div><small>3 kasa toplam</small><b class="${topDeg >= topBas ? "art" : "az"}">${bmTl(topDeg)}</b><em class="${topDeg >= topBas ? "art" : "az"}">${bmTlI(topDeg - topBas)} · ${pzYuzde((topDeg/topBas - 1)*100, 1)}</em></div>
+      <div><small>Biten işlem</small><b>${topN}</b><em>${topN ? "%" + Math.round(topKaz/topN*100) + " başarı" : ""}</em></div><div><small>Açık işlem</small><b>${acik.length}</b><em>${bmTl(acik.reduce((s, x) => s + (+x.p.para || 0), 0))} bağlı</em></div>
+      <div><small>Açıklardaki k/z</small><b class="${T.reduce((s, x) => s + x.acikKz, 0) >= 0 ? "art" : "az"}">${bmTlI(T.reduce((s, x) => s + x.acikKz, 0))}</b><em>şu anki fiyatla</em></div></div>
+    <div class="b59Kasalar">${tipler.map(([t, ad, oz]) => bmKart(t, ad, oz, K[t])).join("")}</div>
+    <div class="bmBas">Açık işlemler (${acik.length})</div>
+    ${acik.length ? `<div class="v3TabloK"><table class="pzT b59T"><thead><tr><th>Kasa</th><th>Coin</th><th>Strateji</th><th class="sag">Yatırılan</th><th class="sag">Giriş</th><th class="sag">Şimdi</th><th class="sag">K/Z</th><th class="sag">Hedef</th><th class="sag">Stop</th><th>Süre</th></tr></thead><tbody>
+      ${acik.map(({ p, t, s }) => `<tr><td><small>${kasaAd[t]}</small></td><td><b>${esc(bmKod(p.k))}</b>${p.deneme ? ` <small class="soluk">deneme</small>` : ""}</td><td><small>${esc(bmAd(p.alt))}</small></td><td class="sag mono">${bmTl(p.para)}</td>
+        <td class="sag mono">${s.giris ? bmPara(p.k, s.giris) : "—"}</td><td class="sag mono">${p.f ? bmPara(p.k, p.f) : "—"}</td>
+        <td class="sag">${p.pnl != null ? `<b class="${p.pnl >= 0 ? "art" : "az"}">${pzYuzde(p.pnl, 1)}</b><br><small class="${p.pnl >= 0 ? "art" : "az"}">${bmTlI(p.para*p.pnl/100)}</small>` : "—"}</td>
+        <td class="sag mono art">${s.hedef ? yz(s.hedef, s.giris) : "—"}</td><td class="sag mono az">${s.stop ? yz(s.stop, s.giris) : "—"}</td><td><small>${s.son ? bmKalan(new Date(s.son).getTime()) : "—"}</small></td></tr>`).join("")}</tbody></table></div>` : `<div class="bmBos">Açık işlem yok, kasalar fırsat bekliyor.</div>`}
+    <div class="bmBas">Son işlemler</div>
+    ${son.length ? `<div class="v3TabloK"><table class="pzT b59T"><thead><tr><th>Kapanış</th><th>Kasa</th><th>Coin</th><th>Strateji</th><th>Neden kapandı</th><th class="sag">Yatırılan</th><th class="sag">Sonuç</th></tr></thead><tbody>
+      ${son.map(g => `<tr><td><small>${bmSaat(g.ct)}</small></td><td><small>${kasaAd[g.kasa]}</small></td><td><b>${esc(bmKod(g.k))}</b></td><td><small>${esc(bmAd(g.alt))}</small></td><td><small>${esc(g.neden || "")}</small></td><td class="sag mono">${bmTl(g.para)}</td>
+        <td class="sag"><b class="${g.kz >= 0 ? "art" : "az"}">${bmTlI(g.kz)}</b><br><small class="${g.kz >= 0 ? "art" : "az"}">${pzYuzde(g.net, 2)}</small></td></tr>`).join("")}</tbody></table></div>` : `<div class="bmBos">Henüz biten işlem yok.</div>`}
+    ${emekli.length ? `<p class="pzNot">Trader ve Ana kasa emekliye ayrıldı: yeni işlem açmıyorlar, kalan ${emekli.reduce((s, t) => s + K[t].acik.length, 0)} işlemleri kendi kapanınca listeden düşecekler.</p>` : ""}
+    <div class="bmBas">Gerçek paraya geçiş</div>${pzGecisKontrol()}
+    <button class="bmYen" onclick="this.textContent='Yenileniyor…';pzBotYukle(true).then(()=>{ if(document.querySelector('.pzBotPc')) pzTablo(); else bmCiz(); })">↻ Yenile · ${new Date().toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit" })}</button>`; }
+bmCiz = b59Ciz;
+{ const st = document.createElement("style"); st.textContent = `.b59Hero{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}.b59Hero>div{padding:12px 14px;border-radius:12px;background:#0F1319;border:1px solid rgba(255,255,255,.08)}.b59Hero small{display:block;color:#8E8C93;font-size:11.5px}.b59Hero b{display:block;font-size:20px;margin:2px 0}.b59Hero em{font-style:normal;font-size:12px;color:#B9B7BE}
+.b59Kasalar{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}@media(max-width:1100px){.b59Kasalar{grid-template-columns:1fr}.b59Hero{grid-template-columns:1fr 1fr}}
+.b59K{padding:14px;border-radius:12px;background:#0F1319;border:1px solid rgba(255,255,255,.09);display:flex;flex-direction:column;gap:8px}.b59K header{display:flex;justify-content:space-between;align-items:center;gap:8px}.b59K header b{font-size:15px}
+.b59Deg b{font-size:24px;display:block}.b59Deg em{font-style:normal;font-size:13px}.b59Grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.b59Grid small{display:block;color:#8E8C93;font-size:11px}.b59Grid b{font-size:13.5px}.b59Grid i{display:block;font-style:normal;font-size:10.5px;color:#77757C}.b59Ozet{font-size:11.5px;color:#8E8C93;margin:0}
+.b59T td small{font-size:11px}`; document.head.appendChild(st); }
+
+/* ---------- v5.9 RADAR: "Aldım" + SAT ışığı (Midas'ta elle alım için, botlardan bağımsız) ----------
+   Kurallar: hedef +%75 · stop -%12 · +%15'i gördükten sonra tepeden %12 geri çekilme (kâr kilidi) · kârdayken ivme biterse (saatlik kapanış EMA9 altı + hacim normale döndü) · 48 saat */
+const rdTakip = () => rdOku("rdTakip", []);
+function rdAldim(b, s){ const x = RD.tum.find(o => o.b === b) || RD.L.find(o => o.b === b), f = x?.f; if(!f) return toast("Fiyat alınamadı, biraz sonra dene");
+  const tl = +(prompt(`${b} için kaç TL aldın? (boş bırakırsan 1000)`, "1000") || 1000) || 1000; const L = rdTakip().filter(o => o.b !== b);
+  L.unshift({ b, s:s || x.s, giris:f, tepe:f, tl, t:Date.now(), durum:"TUT" }); rdYaz("rdTakip", L); toast(`🟢 ${b} takipte: SAT ışığı yanınca bildirim gelecek`); rdTakipKontrol(true); }
+function rdSattim(b){ rdYaz("rdTakip", rdTakip().filter(o => o.b !== b)); if(PZ.sekme === "radar") V3_PANEL.radar(document.getElementById("rdKutu").parentElement); }
+async function rdTakipKontrol(ciz){ const L = rdTakip(); if(!L.length) return; let degisti = false; const yeniSat = [];
+  for(const o of L){ try{ let f = RD.tum.find(x => x.b === o.b)?.f; if(!f){ const j = await rdJ(`/api/v3/ticker/price?symbol=${o.s}`); f = +j?.price; } if(!(f > 0)) continue;
+      o.f = f; o.tepe = Math.max(o.tepe || o.giris, f); const kz = f/o.giris - 1, tepeK = o.tepe/o.giris - 1; let neden = null;
+      if(kz >= .75) neden = "hedef (+%75) geldi";
+      else if(kz <= -.12) neden = "zarar kes (−%12)";
+      else if(tepeK >= .15 && f <= o.tepe*.88) neden = `kâr kilidi: tepeden %12 geri çekildi (tepe +%${Math.round(tepeK*100)})`;
+      else if(Date.now() - o.t > 48*3600000) neden = "48 saat doldu";
+      else if(kz >= .1){ try{ const K = await rdJ(`/api/v3/klines?symbol=${o.s}&interval=1h&limit=30`); const c = K.map(k => +k[4]), v = K.map(k => +k[7] || +k[5]*+k[4]), n = c.length; let e = c[0]; for(const x of c) e = x*.2 + e*.8;
+          const vN = v.slice(n - 25, n - 1).reduce((a, b) => a + b, 0)/24, sonV = v[n - 2]; if(c[n - 2] < e && sonV < vN*1.2) neden = "ivme bitti: saatlik kapanış ortalamanın altında, hacim söndü"; }catch(e){} }
+      if(neden && o.durum !== "SAT"){ o.durum = "SAT"; o.neden = neden; o.satT = Date.now(); o.satF = f; degisti = true; yeniSat.push(o); } else if(!neden && o.durum === "SAT"){ /* sat isigi yandiysa kalir */ }
+    }catch(e){} }
+  rdYaz("rdTakip", L);
+  if(yeniSat.length){ const msg = yeniSat.map(o => `${o.b}: ${o.neden} · ${pzYuzde((o.satF/o.giris - 1)*100, 1)} (${Math.round(o.tl*(o.satF/o.giris - 1)) >= 0 ? "+" : ""}${Math.round(o.tl*(o.satF/o.giris - 1))} ₺)`).join(" · ");
+    try{ toast("🔴 SAT: " + msg); }catch(e){} try{ if(window.Notification && Notification.permission === "granted") new Notification("🔴 SAT · Arsa Takip radar", { body:msg }); }catch(e){}
+    try{ await pzEkle("piyasa_analiz", { sembol:"RADAR_SAT", kaynak:"rdSat", veri:{ t:Date.now(), L:yeniSat.map(o => ({ b:o.b, neden:o.neden, kz:+((o.satF/o.giris - 1)*100).toFixed(1), tl:o.tl })) } }); }catch(e){} }
+  if((ciz || degisti) && PZ.sekme === "radar" && document.getElementById("rdKutu")) V3_PANEL.radar(document.getElementById("rdKutu").parentElement); }
+{ const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ eski(k); const kutu = document.getElementById("rdKutu"); if(!kutu) return;
+    // sinyal satirlarina "Aldim" tusu
+    kutu.querySelectorAll("table.pzT tbody tr").forEach(tr => { const b = tr.querySelector("td b")?.textContent; const x = RD.L.find(o => o.b === b) || RD.tum.find(o => o.b === b); if(!b || !x || tr.querySelector(".rdAl")) return; const td = document.createElement("td"); td.innerHTML = `<button class="pill sade rdAl" onclick="event.stopPropagation();rdAldim('${esc(b)}','${esc(x.s)}')">🟢 Aldım</button>`; tr.appendChild(td); });
+    const L = rdTakip(); if(!L.length) return;
+    const yz = v => `<b class="${v >= 0 ? "art" : "az"}">${v >= 0 ? "+" : ""}${(v*100).toFixed(1).replace(".", ",")}%</b>`;
+    const d = document.createElement("div"); d.className = "rdTk"; d.innerHTML = `<b style="font-size:14px">🎯 Takibimdekiler · Midas'ta aldıkların</b>
+      <div class="pzTabloSar"><table class="pzT"><thead><tr><th>Coin</th><th class="sag">Alış</th><th class="sag">Şimdi</th><th class="sag">K/Z</th><th class="sag">Tepe</th><th>Işık</th><th></th></tr></thead><tbody>
+      ${L.map(o => { const f = o.durum === "SAT" ? o.satF : o.f || o.giris, kz = f/o.giris - 1; return `<tr class="${o.durum === "SAT" ? "rdSatS" : ""}"><td><b>${esc(o.b)}</b><br><small class="soluk">${new Date(o.t).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })} · ${bmTl(o.tl)}</small></td>
+        <td class="sag mono">${(+o.giris).toLocaleString("tr-TR", { maximumFractionDigits:6 })}</td><td class="sag mono">${(+(o.f || o.giris)).toLocaleString("tr-TR", { maximumFractionDigits:6 })}</td><td class="sag">${yz(kz)}<br><small>${Math.round(o.tl*kz) >= 0 ? "+" : ""}${Math.round(o.tl*kz)} ₺</small></td><td class="sag">${yz((o.tepe || o.giris)/o.giris - 1)}</td>
+        <td>${o.durum === "SAT" ? `<span class="rdIsik sat">🔴 SAT</span><br><small>${esc(o.neden)}</small>` : `<span class="rdIsik tut">🟢 TUT</span><br><small>stop ${(o.tepe/o.giris - 1) >= .15 ? "tepeden −%12" : "−%12"} · hedef +%75</small>`}</td><td><button class="pill sade" onclick="rdSattim('${esc(o.b)}')">Sattım</button></td></tr>`; }).join("")}</tbody></table></div>
+      <p class="pzNot">Işık kuralı: hedef +%75 · zarar kes −%12 · +%15'i gördükten sonra tepeden %12 geri çekilirse kârı kilitle · kârdayken ivme biterse sat · en geç 48 saat. Uygulama açıkken her 4 dakikada kontrol edilir, telefona da bildirim gider.</p>`;
+    kutu.insertBefore(d, kutu.children[1]); }; }
+{ const eski = rdTara; rdTara = async function(){ const r = await eski.apply(this, arguments); try{ await rdTakipKontrol(); }catch(e){} return r; }; }
+{ const st = document.createElement("style"); st.textContent = `.rdTk{padding:12px;border-radius:12px;background:rgba(79,208,138,.05);border:1px solid rgba(79,208,138,.25);display:flex;flex-direction:column;gap:8px}.rdIsik{font-weight:800;font-size:12.5px;padding:3px 9px;border-radius:7px;display:inline-block}.rdIsik.tut{background:rgba(79,208,138,.15);color:#4FD08A}.rdIsik.sat{background:rgba(255,90,100,.18);color:#FF5A64;animation:rdYan 1s infinite alternate}@keyframes rdYan{to{opacity:.55}}.rdSatS td{background:rgba(255,90,100,.05)}.rdAl{white-space:nowrap}`; document.head.appendChild(st); }
+
+/* ---------- v5.9 BAY PIPO · KRIPTO RONTGENI (coin detayinda) ----------
+   Emir akisi (agresif alici payi, CVD), VWAP / hacim profili, vadeli piyasa (fonlama, acik pozisyon, long/short), CoinGecko trend + sektor + dolasimdaki arz, Korku-Acgozluluk. */
+const RT = {};
+async function rtVeri(b){ if(RT[b] && Date.now() - RT[b].t < 5*60000) return RT[b]; const J = async u => { try{ const r = await fetch(u); return r.ok ? await r.json() : null; }catch(e){ return null; } }, s = b + "USDT";
+  const [K, FN, OI, LS, FG, TR, AR] = await Promise.all([J(`https://api.binance.com/api/v3/klines?symbol=${s}&interval=1h&limit=200`), J(`https://fapi.binance.com/fapi/v1/premiumIndex?symbol=${s}`), J(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${s}&period=1h&limit=25`),
+    J(`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${s}&period=1h&limit=24`), J("https://api.alternative.me/fng/?limit=8"), rdTrend().catch(() => []), J(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(b)}`)]);
+  let CG = null; const id = (AR?.coins || []).find(c => String(c.symbol).toUpperCase() === b)?.id; if(id) CG = await J(`https://api.coingecko.com/api/v3/coins/${id}?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false`);
+  return RT[b] = { t:Date.now(), K, FN, OI, LS, FG, TR, CG }; }
+function rtHesap(b, V){ const M = []; const K = Array.isArray(V.K) ? V.K : [];
+  if(K.length > 50){ const n = K.length, c = K.map(k => +k[4]), v = K.map(k => +k[7]), tb = K.map(k => +k[10]), h = K.map(k => +k[2]), l = K.map(k => +k[3]);
+    const pay = m => { let a = 0, t = 0; for(let i = n - m; i < n; i++){ a += tb[i]; t += v[i]; } return t ? a/t : .5; }, p6 = pay(6), p24 = pay(24), r24 = c[n - 1]/c[n - 25] - 1;
+    M.push({ ad:"Emir akışı", d:p6 > .55 && p24 > .52 ? 1 : p6 < .45 && p24 < .48 ? -1 : 0, y:`son 6 saatte işlemlerin %${Math.round(p6*100)}'i agresif alıcı, 24 saatte %${Math.round(p24*100)}` + (p24 > .53 && r24 < .02 ? " · fiyat kıpırdamadan alıcı birikiyor (birikim izi)" : p24 < .47 && r24 > 0 ? " · fiyat çıkıyor ama satıcı baskın (zayıf yükseliş)" : "") });
+    let q = 0, t = 0; for(let i = n - 48; i < n; i++){ const tp = (h[i] + l[i] + c[i])/3; t += v[i]; q += v[i]/tp; } const vw = t/q, f = c[n - 1];
+    let lo = Math.min(...l), hi = Math.max(...h), B = 24, kv = new Array(B).fill(0), g = (hi - lo)/B || 1; for(let i = 0; i < n; i++){ const k = Math.min(B - 1, Math.max(0, Math.floor(((h[i] + l[i] + c[i])/3 - lo)/g))); kv[k] += v[i]; } const poc = lo + (kv.indexOf(Math.max(...kv)) + .5)*g;
+    M.push({ ad:"Büyük paranın maliyeti", d:f > vw && f > poc ? 1 : f < vw && f < poc ? -1 : 0, y:`48 saatlik VWAP ${vw.toPrecision(5)} (fiyat ${f > vw ? "üstünde" : "altında"}), 8 günlük hacim yoğunluğu ${poc.toPrecision(5)} (${f > poc ? "üstünde: alıcılar kârda" : "altında: o seviye direnç"})` }); }
+  if(V.FN?.lastFundingRate != null){ const fr = +V.FN.lastFundingRate*100; M.push({ ad:"Fonlama oranı", d:fr < -.02 ? 1 : fr > .08 ? -1 : 0, y:`%${fr.toFixed(4)} · ${fr < -.02 ? "açığa satanlar kalabalık: yukarı hareket short sıkışmasına dönebilir" : fr > .08 ? "kaldıraçlı alıcılar şişkin: ani silkeleme riski" : "dengeli"}` }); }
+  if(Array.isArray(V.OI) && V.OI.length > 5){ const a = +V.OI[0].sumOpenInterestValue, z = +V.OI[V.OI.length - 1].sumOpenInterestValue, ch = a ? (z/a - 1)*100 : 0; M.push({ ad:"Açık pozisyon (24s)", d:ch > 15 ? 1 : ch < -15 ? -1 : 0, y:`${ch >= 0 ? "+" : ""}${ch.toFixed(0)}% · ${ch > 15 ? "yeni para giriyor" : ch < -15 ? "pozisyonlar kapanıyor, ilgi azalıyor" : "yatay"}` }); }
+  if(Array.isArray(V.LS) && V.LS.length){ const r = +V.LS[V.LS.length - 1].longShortRatio; M.push({ ad:"Long / short hesap oranı", d:r < .9 ? 1 : r > 2.5 ? -1 : 0, y:`${r.toFixed(2)} · ${r < .9 ? "çoğunluk düşüş bekliyor (ters köşe potansiyeli)" : r > 2.5 ? "herkes yükseliş bekliyor (kalabalık işlem)" : "normal"}` }); }
+  const tr = (V.TR || []).indexOf(b); M.push({ ad:"CoinGecko trend", d:tr >= 0 ? 1 : 0, y:tr >= 0 ? `trend listesinde #${tr + 1}: ilgi patlıyor` : "trend listesinde değil" });
+  const md = V.CG?.market_data; if(md){ const dol = md.circulating_supply && md.total_supply ? md.circulating_supply/md.total_supply : null, mc = md.market_cap?.usd, kat = (V.CG.categories || []).filter(Boolean).slice(0, 3).join(", ");
+    M.push({ ad:"Arz ve büyüklük", d:dol != null && dol < .35 ? -1 : 0, y:`${mc ? "piyasa değeri " + (mc >= 1e9 ? (mc/1e9).toFixed(1) + " milyar $" : Math.round(mc/1e6) + " milyon $") : ""}${dol != null ? ` · arzın %${Math.round(dol*100)}'i dolaşımda${dol < .35 ? " (kilit açılımları satış baskısı yaratabilir)" : ""}` : ""}${kat ? ` · sektör: ${kat}` : ""}` }); }
+  const fg = V.FG?.data?.[0] ? +V.FG.data[0].value : null, fg7 = V.FG?.data?.[7] ? +V.FG.data[7].value : null; if(fg != null) M.push({ ad:"Korku-Açgözlülük", d:fg < 25 ? 1 : fg > 75 ? -1 : 0, y:`${fg}/100 ${fg < 25 ? "(aşırı korku: tarihsel olarak iyi alım bölgesi)" : fg > 75 ? "(aşırı açgözlülük: temkin)" : ""}${fg7 != null ? ` · 1 hafta önce ${fg7}` : ""}` });
+  const puan = M.reduce((t, m) => t + m.d, 0); return { M, puan }; }
+async function rtCiz(k){ const b = String(k).replace(/^KRIPTO:/, "").replace(/USDT$/, ""); if(!/^KRIPTO:/.test(k)) return; document.getElementById("rt59")?.remove();
+  const yer = document.getElementById("v48") || document.getElementById("pzdLejant"); if(!yer) return; const d = document.createElement("section"); d.id = "rt59"; d.className = "rt59"; d.innerHTML = `<b>🔬 Bay Pipo · kripto röntgeni</b><small>Yükleniyor…</small>`; yer.after(d);
+  const V = await rtVeri(b), R = rtHesap(b, V); if(!document.getElementById("rt59")) return; const ik = v => v > 0 ? "🟢" : v < 0 ? "🔴" : "⚪";
+  d.innerHTML = `<header><b>🔬 Bay Pipo · kripto röntgeni</b><span class="v54Kr ${R.puan >= 2 ? "art" : R.puan <= -2 ? "az" : ""}">${R.puan >= 2 ? "röntgen olumlu" : R.puan <= -2 ? "röntgen olumsuz" : "karışık"} (${R.puan > 0 ? "+" : ""}${R.puan})</span></header>
+    <div class="rtL">${R.M.map(m => `<div>${ik(m.d)} <b>${m.ad}</b><span>${esc(m.y)}</span></div>`).join("")}</div>
+    <small>Profesyonellerin grafiğin dışında baktığı katman: kim alıyor (emir akışı), büyük para hangi fiyatta, vadelide kim sıkışmış, ilgi patlıyor mu, arz kilidi var mı. Veriler Binance, Binance Futures, CoinGecko ve alternative.me'den anlık.</small>`; }
+{ const eski = ekranlar.piyasaDetay; ekranlar.piyasaDetay = async function(k){ const r = await eski.apply(this, arguments); try{ setTimeout(() => rtCiz(String(k || "")).catch(() => {}), 1200); }catch(e){} return r; }; }
+{ const st = document.createElement("style"); st.textContent = `.rt59{padding:14px;margin:12px 0;border-radius:12px;background:#0F1319;border:1px solid rgba(255,255,255,.09);display:flex;flex-direction:column;gap:8px}.rt59 header{display:flex;justify-content:space-between;align-items:center}.rt59>small{color:#77757C;font-size:11px}
+.rtL{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}@media(max-width:800px){.rtL{grid-template-columns:1fr}}.rtL>div{font-size:12.5px;line-height:1.4}.rtL span{display:block;color:#B9B7BE;font-size:12px;margin-left:22px}`; document.head.appendChild(st); }
 
 // v3.0 hiz: uygulama acildiktan sonra bos anda grafik kutuphanesi + bot verisi + piyasa listeleri isitilir; Piyasalar ve detay aninda acilir
 setTimeout(() => { const isit = () => { try{ if(!ME?.id || !navigator.onLine) return; pzLib().catch(() => {}); pzBotYukle().catch(() => {});
