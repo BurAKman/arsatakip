@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 5.3.1";
+const SURUM_MORDOR = "v 5.3.2";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29201,8 +29201,11 @@ V3_PANEL.harz = function(k){ const Z = v3Dur().harz, H = v51Hesap();
 
 /* v5.3 Binance TR coin listesi: bulut botu (ABD sunucusu) Binance TR'ye erisemiyor (451). Uygulama Turkiye'den gunde bir kez listeyi ceker ve ortak kayda yazar; bot sadece bu coinlerle islem yapar. */
 async function v53BinanceTr(){ try{ const t = +(localStorage.getItem("v53Btr") || 0); if(Date.now() - t < 20*3600000) return; }catch(e){}
-  try{ const j = await (await fetch("https://www.binance.tr/open/v1/common/symbols")).json(), L = [...new Set((j?.data?.list || []).filter(x => x.spotTradingEnable !== 0).map(x => x.baseAsset).filter(Boolean))];
-    if(L.length > 30){ await pzEkle("piyasa_analiz", { sembol:"BINANCE_TR", kaynak:"binancetr", veri:{ t:Date.now(), L } }); try{ localStorage.setItem("v53Btr", String(Date.now())); }catch(e){} } }catch(e){ console.log("Binance TR listesi alinamadi", e?.message); } }
+  let L = [];
+  for(const u of ["https://api.binance.me/api/v3/exchangeInfo", "https://www.binance.tr/open/v1/common/symbols", "https://api.binance.me/api/v3/ticker/price"]){ if(L.length > 30) break;
+    try{ const j = await (await fetch(u)).json(), A = j?.symbols || j?.data?.list || (Array.isArray(j) ? j.map(x => ({ symbol:x.symbol })) : []);
+      L = [...new Set(A.filter(x => x.status == null || x.status === "TRADING" || x.status === 1).filter(x => x.spotTradingEnable !== 0).map(x => x.baseAsset || (String(x.symbol).match(/^(.+?)(USDT|TRY)$/) || [])[1]).filter(Boolean))]; }catch(e){ console.log("Binance TR listesi", u, e?.message); } }
+  try{ if(L.length > 30){ await pzEkle("piyasa_analiz", { sembol:"BINANCE_TR", kaynak:"binancetr", veri:{ t:Date.now(), L } }); try{ localStorage.setItem("v53Btr", String(Date.now())); }catch(e){} } }catch(e){ console.log("Binance TR listesi alinamadi", e?.message); } }
 setTimeout(() => { try{ if(typeof pzEkle === "function") v53BinanceTr(); }catch(e){} }, 15000);
 { const st = document.createElement("style"); st.textContent = `.v53Yer{font-size:10.5px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.06);color:#B9B7BE}.v53Yer.oto{background:rgba(240,185,11,.14);color:#F0B90B}`; document.head.appendChild(st); }
 
