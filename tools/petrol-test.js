@@ -19,7 +19,7 @@ const KUR = {
   "20 gun kirilimi": [o => o.c[o.i] > Math.max(...o.c.slice(o.i - 20, o.i)) && o.c[o.i] > o.e50[o.i], { h:3, s:1.5, gun:7 }],
   "asiri satim donus (rsi14<30 + yesil mum)": [o => o.r14[o.i - 1] < 30 && o.c[o.i] > o.K[o.i].o && o.c[o.i] > o.c[o.i - 1], { h:2, s:1.5, gun:7 }],
 };
-(async () => { for(const s of ["USO", "BNO"]){ const K = await yh(s); console.log(`\n== ${s}: ${K.length} gun (${new Date(K[0].t).toISOString().slice(0, 10)} - ${new Date(K[K.length - 1].t).toISOString().slice(0, 10)}) · al-tut ${(((K[K.length - 1].c/K[0].c) - 1)*100).toFixed(0)}%`);
-    for(const [ad, [g, P]] of Object.entries(KUR)){ for(const v of [P, { ...P, h:P.h*1.5 }, { ...P, s:P.s*1.5 }]){ const T = test(K, g, v); console.log(`${ad} ${JSON.stringify(v)}: ${ozet(T)}`); } }
-    const T = test(K, KUR["rsi2 geri cekilme (trend sartsiz)"][0], KUR["rsi2 geri cekilme (trend sartsiz)"][1]).slice(-4); T.forEach(x => console.log(`  son islem ${new Date(x.t).toISOString().slice(0, 10)} giris ${x.g.toFixed(2)} hedef ${x.hed.toFixed(2)} stop ${x.st.toFixed(2)} cikis ${x.cik.toFixed(2)} %${x.net.toFixed(1)} ${x.gun} gun`));
-    const L = K.slice(-8).map(k => new Date(k.t).toISOString().slice(5, 10) + " " + k.c.toFixed(2)); console.log("  son gunler:", L.join(" | ")); } })();
+(async () => { const SEC = { USO:[["ema20 geri cekilme (yukselen trend)", { h:2.5, s:2.25, gun:7 }], ["rsi2 geri cekilme (trend ustu)", { h:2, s:2, gun:7, r2c:70 }]], BNO:[["20 gun kirilimi", { h:4.5, s:1.5, gun:7 }], ["rsi2 geri cekilme (trend ustu)", { h:2, s:3, gun:7, r2c:70 }]] };
+  for(const s of ["USO", "BNO"]){ const K = await yh(s); for(const [ad, P] of SEC[s]){ const T = test(K, KUR[ad][0], P); console.log(`${s} · ${ad}: ${ozet(T)}`); T.filter(x => x.t > Date.now() - 75*86400000).forEach(x => console.log(`   ${new Date(x.t).toISOString().slice(0, 10)} sinyal -> ertesi gun ${x.g.toFixed(2)} al, hedef ${x.hed.toFixed(2)}, stop ${x.st.toFixed(2)} => ${x.cik.toFixed(2)} (%${x.net.toFixed(1)}, ${x.gun} gun)`)); }
+    const c = K.map(k => k.c), e20 = ema(c, 20), e50 = ema(c, 50), A = atr(K, 14), r2 = rsi(c, 2), n = c.length - 1, hi20 = Math.max(...c.slice(n - 20, n));
+    console.log(`   SIMDI ${s}: ${c[n].toFixed(2)} · EMA20 ${e20[n].toFixed(2)} · EMA50 ${e50[n].toFixed(2)} · 20g tepe ${hi20.toFixed(2)} · ATR ${A[n].toFixed(2)} · RSI2 ${r2[n].toFixed(0)}`); } })();
