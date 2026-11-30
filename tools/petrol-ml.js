@@ -8,7 +8,7 @@ async function yh(s){ const u = `https://query1.finance.yahoo.com/v8/finance/cha
     return L; }catch(e){ await new Promise(r => setTimeout(r, 1500)); } } throw new Error("yahoo " + s); }
 async function gdelt(mode){ try{ const q = encodeURIComponent('("crude oil" OR opec OR "oil prices")'), now = new Date(), e = now.toISOString().replace(/[-:T]/g, "").slice(0, 14);
     const u = `https://api.gdeltproject.org/api/v2/doc/doc?query=${q}&mode=${mode}&startdatetime=20170101000000&enddatetime=${e}&format=json&timelinesmooth=0`;
-    const r = await fetch(u, UA); const txt = await r.text(); const j = JSON.parse(txt), s = j.timeline?.[0]?.data || []; const M = {};
+    await new Promise(r => setTimeout(r, 7000)); const r = await fetch(u, UA); const txt = await r.text(); const j = JSON.parse(txt), s = j.timeline?.[0]?.data || []; const M = {};
     s.forEach(p => { const d = String(p.date).replace(/^(\d{4})(\d{2})(\d{2}).*/, "$1-$2-$3"); M[d] = (M[d] || 0) + p.value; });
     console.log(`GDELT ${mode}: ${s.length} nokta, ilk ${s[0]?.date} son ${s.at(-1)?.date}`); return M; }catch(e){ console.log(`GDELT ${mode} HATA: ${e.message}`); return null; } }
 const ema = (a, n) => { const k = 2/(n + 1); let e = a[0]; return a.map(v => e = v*k + e*(1 - k)); };
@@ -50,7 +50,8 @@ const auc = (p, y) => { const z = p.map((v, i) => [v, y[i]]).sort((a, b) => a[0]
 const HZ = [1, 5, 21, 63], HAD = { 1:"1 gün", 5:"1 hafta", 21:"1 ay", 63:"3 ay" };
 const yuz = v => (v >= 0 ? "+" : "") + (v*100).toFixed(1) + "%";
 
-async function calis(sem, X, haberli){ const K = X.K, Z = ozellik(K, X), n = K.length; let kolon = Z.ad.map((_, j) => j); if(!haberli) kolon = kolon.filter(j => !HAB.includes(Z.ad[j]));
+const SADE = ["r21", "r63", "d50", "d200", "e2050", "ovx", "ovxZ", "roll21", "dx21", "spy21", ...HAB];
+async function calis(sem, X, haberli, sade){ const K = X.K, Z = ozellik(K, X), n = K.length; let kolon = Z.ad.map((_, j) => j); if(sade) kolon = kolon.filter(j => SADE.includes(Z.ad[j])); if(!haberli) kolon = kolon.filter(j => !HAB.includes(Z.ad[j]));
   const Fx = Z.F.map(r => kolon.map(j => r[j])), yil0 = sem === "USO" ? 2014 : 2016, sonY = new Date(K.at(-1).t).getUTCFullYear();
   const P = HZ.map(() => new Float64Array(n).fill(NaN)), baz = {}, hedefQ = {};
   for(let Y = yil0; Y <= sonY + 1; Y++){ const bas = K.findIndex(k => new Date(k.t).getUTCFullYear() >= Y); const son = Y > sonY ? n : K.findIndex(k => new Date(k.t).getUTCFullYear() > Y); const bitis = son < 0 ? n : son;
@@ -83,17 +84,23 @@ function ozet(T, K, bas){ const n = T.length, top = T.reduce((a, x) => a*(1 + x.
     const X = { K, ovx:al(OVX), dx:al(DX), spy:al(SPY), cl:al(CL), bz:al(BZ), xle:al(XLE), vadeli:al(sem === "USO" ? CL : BZ), ton:tonA, hac:hacA };
     console.log(`\n================ ${sem} · ${K.length} gün (${K[0].d} → ${K.at(-1).d}) · kapanış ${K.at(-1).c.toFixed(2)}`);
     const sonuc = {};
-    for(const haberli of ton ? [false, true] : [false]){ const { Z, P, baz, yil0 } = await calis(sem, X, haberli), bas = K.findIndex(k => new Date(k.t).getUTCFullYear() >= yil0); sonuc[haberli] = { Z, P, baz };
-      console.log(`\n--- Model ${haberli ? "HABERLİ (GDELT ton+hacim)" : "haberSİZ"} · test ${yil0}→bugün (her yıl sadece geçmişle eğitildi)`);
+    for(const [haberli, sade] of [[false, false], [false, true], ...(ton ? [[true, true], [true, false]] : [])]){ const { Z, P, baz, yil0 } = await calis(sem, X, haberli, sade), bas = K.findIndex(k => new Date(k.t).getUTCFullYear() >= yil0); if(!sade || !sonuc[haberli]) sonuc[haberli] = { Z, P, baz };
+      console.log(`\n--- Model ${sade ? "SADE (10 özellik)" : "TAM"} ${haberli ? "HABERLİ (GDELT ton+hacim)" : "haberSİZ"} · test ${yil0}→bugün (her yıl sadece geçmişle eğitildi)`);
       for(const [hi, H] of HZ.entries()){ const pp = [], yy = [], pp19 = [], yy19 = []; for(let i = bas; i < K.length - H; i++){ if(!Number.isFinite(P[hi][i])) continue; const y = Z.c[i + H] > Z.c[i]*1.002 ? 1 : 0; pp.push(P[hi][i]); yy.push(y); if(new Date(K[i].t).getUTCFullYear() >= 2019){ pp19.push(P[hi][i]); yy19.push(y); } }
         const kov = [[0, .4], [.4, .5], [.5, .6], [.6, .7], [.7, 1]].map(([a, b]) => { const s = pp.map((v, i) => v >= a && v < b ? i : -1).filter(i => i >= 0); return s.length ? `${Math.round(a*100)}-${Math.round(b*100)}%: ${s.length} gün → gerçek %${Math.round(s.reduce((t, i) => t + yy[i], 0)/s.length*100)}` : null; }).filter(Boolean).join(" | ");
         console.log(`  ${HAD[H]} yukarı: AUC ${auc(pp, yy).toFixed(3)} (2019+: ${auc(pp19, yy19).toFixed(3)}) · taban %${Math.round(yy.reduce((s, v) => s + v, 0)/yy.length*100)} · kalibrasyon ${kov}`); }
       for(const ayar of [{ gir:.05, cik:0, iz:0 }, { gir:.08, cik:0, iz:0 }, { gir:.08, cik:-.03, iz:0 }, { gir:.08, cik:0, iz:3 }, { gir:.12, cik:0, iz:3 }, { gir:.12, cik:.02, iz:0 }]){
         const T = strateji(K, Z, P, baz, ayar), O = ozet(T, K, bas);
         console.log(`  STRATEJİ gir≥${ayar.gir} çık<${ayar.cik}${ayar.iz ? " iz" + ayar.iz + "ATR" : ""}: ${O.n} işlem · ort ${yuz(O.ort)} · isabet %${Math.round(O.isabet*100)} · ort ${O.ortGun.toFixed(0)} gün · piyasada %${Math.round(O.piyasada*100)} · TOPLAM ${yuz(O.top)} vs AL-TUT ${yuz(O.bh)} · en derin düşüş ${yuz(O.dd)}`);
-        if(ayar.gir === .08 && ayar.cik === 0 && !ayar.iz){ console.log(`     yıllar: ${O.yillar}`); sonuc[haberli].T = T; } } }
+        if(ayar.gir === .08 && ayar.cik === 0 && !ayar.iz){ console.log(`     yıllar: ${O.yillar}`); if(!sade) sonuc[haberli].T = T; } } }
+    // zaman serisi momentum (emtiada bilinen basit trend takibi) ayni test donemi
+    { const yil0 = sem === "USO" ? 2014 : 2016, bas = K.findIndex(k => new Date(k.t).getUTCFullYear() >= yil0), c = K.map(k => k.c), e200 = ema(c, 200), e50 = ema(c, 50);
+      const V = { "3 ay getiri>0":i => c[i] > c[i - 63], "6 ay getiri>0":i => c[i] > c[i - 126], "12 ay getiri>0":i => c[i] > c[i - 252], "3/6/12 ayın 2'si >0":i => (c[i] > c[i - 63]) + (c[i] > c[i - 126]) + (c[i] > c[i - 252]) >= 2, "fiyat>EMA200 ve EMA50>EMA200":i => c[i] > e200[i] && e50[i] > e200[i] };
+      for(const [ad, kos] of Object.entries(V)){ const T = []; let poz = null; for(let i = bas; i < K.length - 1; i++){ const v = kos(i); if(!poz && v) poz = { i, g:K[i + 1].o }; else if(poz && !v){ T.push({ t:K[poz.i].t, g:poz.g, cik:K[i + 1].o, net:K[i + 1].o/poz.g - 1 - .002, gun:i - poz.i }); poz = null; } }
+        if(poz) T.push({ t:K[poz.i].t, g:poz.g, cik:K.at(-1).c, net:K.at(-1).c/poz.g - 1 - .002, gun:K.length - 1 - poz.i, acik:true }); const O = ozet(T, K, bas);
+        console.log(`  TREND ${ad}: ${O.n} işlem · ort ${yuz(O.ort)} · isabet %${Math.round(O.isabet*100)} · ort ${O.ortGun.toFixed(0)} gün · piyasada %${Math.round(O.piyasada*100)} · TOPLAM ${yuz(O.top)} vs AL-TUT ${yuz(O.bh)} · en derin düşüş ${yuz(O.dd)} · şu an ${kos(K.length - 1) ? "İÇERİDE" : "dışarıda"}`); } }
     // hedef tablosu: model "AL" dediginde (edge>=.08) giris sonrasi her ufukta en yuksek/kapanis dagilimi; esik egitim yillarindan, isabet test yillarindan
-    const hb = sonuc[!!ton] || sonuc[false], { Z, P, baz } = hb, giris = [];
+    const hb = sonuc[false], { Z, P, baz } = hb, giris = [];
     for(let i = 0; i < K.length - 1; i++){ if(!Number.isFinite(P[2][i])) continue; const y = new Date(K[i].t).getUTCFullYear(), e = HZ.slice(1).reduce((s, H, hi) => s + (P[hi + 1][i] - baz[`${y}|${H}`]), 0)/3; if(e >= .08) giris.push(i); }
     console.log(`\n--- HEDEF TABLOSU (model AL dediği ${giris.length} gün, ertesi gün açılıştan giriş). Hedef = o ufukta en yüksek fiyatın ulaştığı seviye; ilk yarıdan seçildi, ikinci yarıda ölçüldü`);
     const yari = Math.floor(giris.length/2), q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p*s.length))]; };
