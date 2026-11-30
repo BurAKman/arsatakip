@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 5.1.0";
+const SURUM_MORDOR = "v 5.2.0";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -25758,11 +25758,11 @@ const BM_KASA = {
     kural:["Aynı anda en fazla 5 işlem", "Her işlemde kasanın en fazla %2,5'i riske girer, en fazla %25'i bağlanır", "Sadece kanıtlı sinyaller: deneme modu işlemleri buraya girmez", "Kripto + BIST + NASDAQ"] } };
 const BM_FREN = ["Üst üste 3 kayıp → 24 saat mola", "Kasa zirvesinden %15 düşerse → yarım pozisyon", "Zarar kesen coine → 24 saat tekrar girilmez"];
 function bmKasa(tip, K){ if(!K) return ""; const T = BM_KASA[tip];
-  const kz = K.bakiye - K.bas, kzY = (K.bakiye/K.bas - 1)*100, turlar = K.turlar || [], acikPara = (K.acik || []).reduce((t, p) => t + (+p.para || 0), 0);
+  const deger = K.anlik ?? K.bakiye, kz = deger - K.bas, kzY = (deger/K.bas - 1)*100, acikKz = K.anlik != null ? K.anlik - K.bakiye : null, turlar = K.turlar || [], acikPara = (K.acik || []).reduce((t, p) => t + (+p.para || 0), 0);
   const fren = /^fren/.test(K.durum || ""), yarim = /yarım/.test(K.durum || ""), dRenk = fren ? "kir" : yarim ? "sar" : "yes";
-  const dYazi = fren ? "⏸ Molada · " + esc(String(K.durum).replace(/^fren:\s*/, "")) : !K.durum || K.durum === "normal" ? (K.acik?.length ? "▶ Çalışıyor · işlem açık" : "▶ Çalışıyor · fırsat bekliyor") : "⚠ Temkinli · " + esc(K.durum);
+  const dYazi = fren ? "⏸ Molada · " + esc(String(K.durum).replace(/^fren:\s*/, "")) : !K.durum || K.durum === "normal" ? (K.bekle ? "⏳ " + esc(K.bekle) : K.acik?.length ? "▶ Çalışıyor · işlem açık" : "▶ Çalışıyor · fırsat bekliyor") : "⚠ Temkinli · " + esc(K.durum);
   return `<div class="bmKasa"><div class="bmKUst"><small>${T.ad}${K.tur > 1 ? ` · ${K.tur}. tur` : ""}</small><span class="bmRozet ${dRenk}">${dYazi}</span></div>
-    <div class="bmB"><b class="${kz >= 0 ? "art" : "az"}">${bmTl(K.bakiye)}</b><em class="${kz >= 0 ? "art" : "az"}">${kz >= 0 ? "+" : "−"}${bmTl(Math.abs(kz))} · ${pzYuzde(kzY, 1)}</em></div>
+    <div class="bmB"><b class="${kz >= 0 ? "art" : "az"}">${bmTl(deger)}</b><em class="${kz >= 0 ? "art" : "az"}">${kz >= 0 ? "+" : "−"}${bmTl(Math.abs(kz))} · ${pzYuzde(kzY, 1)}</em></div>${acikKz != null && (K.acik || []).length ? `<div class="bmAlt">anlık değer · kapanmış işlemlerle ${bmTl(K.bakiye)}, açık işlemler şu an <b class="${acikKz >= 0 ? "art" : "az"}">${acikKz >= 0 ? "+" : "−"}${bmTl(Math.abs(acikKz))}</b>${K.anlikT ? ` · ${new Date(K.anlikT).toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit" })}` : ""}</div>` : ""}
     <div class="bmAlt">${T.ozet}</div>
     <div class="bmIki"><div><b>${K.islem || 0}</b><span>biten işlem</span></div><div><b>${K.islem ? "%" + Math.round(K.kazan/K.islem*100) : "—"}</b><span>kazanan</span></div><div><b>${(K.acik || []).length}</b><span>açık${acikPara ? " · " + bmTl(acikPara) : ""}</span></div></div>
     ${bmEgri((K.egri || []).slice(-600))}
@@ -25774,7 +25774,7 @@ const bmPara = (k, v) => pzPara(v, /^BIST:/.test(k || "") ? "TRY" : "USD");
 const bmKalan = t => { const m = Math.round((t - Date.now())/60000); if(m <= 0) return "süre doldu, kapanıyor"; const g = Math.floor(m/1440), sa = Math.floor(m%1440/60), dk = m%60; return (g ? `${g} gün ${sa} sa` : sa ? `${sa} sa ${dk} dk` : `${dk} dk`) + " kaldı"; };
 function bmPoz(K, ad){ const B = PZ.bot, L = (K?.acik || []).map(p => ({ p, s:B.acik.find(x => x.id === p.id) || {} }));
   if(!L.length) return ""; const y = (a, b) => a && b ? pzYuzde((a/b - 1)*100, 1) : "—";
-  return L.map(({ p, s }) => `<div class="bmI" data-t="${new Date(p.t || s.t || 0).getTime() || 0}"><span class="bmKod">${esc(bmKod(p.k))}</span><span class="bmOrta"><b class="bmEt">${ad}</b> · ${bmOnce(p.t || s.t)} girdi${p.not ? ` · ${esc(p.not)}` : ""}<br>giriş ${s.giris ? bmPara(p.k, s.giris) : "—"} · <span class="art">hedef ${s.hedef ? bmPara(p.k, s.hedef) : "—"} (${y(s.hedef, s.giris)})</span> · <span class="az">stop ${s.stop ? bmPara(p.k, s.stop) : "—"} (${y(s.stop, s.giris)})</span>${s.son ? `<br><span class="bmBitis">⏳ en geç ${bmSaat(s.son)} · ${bmKalan(s.son)}</span>` : ""}</span><span class="bmSag">${bmTl(p.para)}<small>yatırılan</small></span></div>`).join(""); }
+  return L.map(({ p, s }) => `<div class="bmI" data-t="${new Date(p.t || s.t || 0).getTime() || 0}"><span class="bmKod">${esc(bmKod(p.k))}</span><span class="bmOrta"><b class="bmEt">${ad}</b> · ${bmOnce(p.t || s.t)} girdi${p.not ? ` · ${esc(p.not)}` : ""}<br>giriş ${s.giris ? bmPara(p.k, s.giris) : "—"} · <span class="art">hedef ${s.hedef ? bmPara(p.k, s.hedef) : "—"} (${y(s.hedef, s.giris)})</span> · <span class="az">stop ${s.stop ? bmPara(p.k, s.stop) : "—"} (${y(s.stop, s.giris)})</span>${s.son ? `<br><span class="bmBitis">⏳ en geç ${bmSaat(s.son)} · ${bmKalan(s.son)}</span>` : ""}</span><span class="bmSag">${bmTl(p.para)}<small>yatırılan</small>${p.pnl != null ? `<small class="${p.pnl >= 0 ? "art" : "az"}">şu an ${p.pnl >= 0 ? "+" : ""}${String(p.pnl).replace(".", ",")}% · ${p.pnl >= 0 ? "+" : "−"}${bmTl(Math.abs(p.para*p.pnl/100))}</small>` : ""}</span></div>`).join(""); }
 function bmGecmis(K, ad){ const G = (K?.gecmis || []).slice(-15).reverse(); if(!G.length) return "";
   return G.map(x => `<div class="bmI"><span class="bmKod">${esc(bmKod(x.k))}</span><span class="bmOrta">${ad ? ad + " · " : ""}${bmSureAd(x.alt)} · ${esc(x.neden || "")} · ${bmSaat(x.ct)}${x.not ? ` · ${esc(x.not)}` : ""}<br>${bmTl(x.para)} yatırıldı</span><span class="bmSag ${x.kz >= 0 ? "art" : "az"}">${x.kz >= 0 ? "+" : ""}${bmTl(x.kz)}<small>${pzYuzde(x.net, 2)}</small></span></div>`).join(""); }
 
@@ -27287,7 +27287,7 @@ function kzSekmeKur(k){ const iz = app.querySelector(".pzdIzgara"); if(!iz || do
 function pzAnaOzetHtml(r){ const d = r?.durum || {}, K = r?.kasa || {}, O = d.oneri;
   const sin = ["bist", "kripto", "nasdaq"].map(t => { const S = d[PZ_SIN[t].alan]; if(!S?.karar) return ""; const sn = S.karar === "GİR" ? "gir" : S.karar === "HAZIRLAN" ? "haz" : "bekle";
     return `<button class="pzAoK ${sn}" onclick="go('piyasa')"><small>${PZ_SIN[t].ad}</small><b>${S.karar}</b></button>`; }).join("");
-  const KL = [["karma", "🏦 Ana"], ["disiplin", "🧭 Disiplinli"], ["her", "🎰 Piyango"], ["kumar", "🎲 Kumar"], ["trader", "⚡ Trader"]].filter(([k]) => K[k]).map(([k, a]) => { const x = K[k], y = (x.bakiye/x.bas - 1)*100;
+  const KL = [["karma", "🏦 Ana"], ["disiplin", "🧭 Disiplinli"], ["her", "🎰 Piyango"], ["kumar", "🎲 Kumar"], ["trader", "⚡ Trader"]].filter(([k]) => K[k]).map(([k, a]) => { const x = K[k], y = ((x.anlik ?? x.bakiye)/x.bas - 1)*100;
     return `<span class="pzAoKs"><small>${a}</small><b class="${y >= 0 ? "art" : "az"}">${y >= 0 ? "+" : ""}${y.toFixed(1).replace(".", ",")}%</b></span>`; }).join("");
   const on = O?.pazar ? ["bist", "nasdaq", "kripto"].flatMap(p => (O.pazar[p] || []).slice(0, 3)).sort((a, b) => b.p - a.p).slice(0, 6).map(x => `<button class="pzAoCip" onclick="go('piyasaDetay','${esc(x.k)}')"><b>${esc(x.kod)}</b> <em>%${Math.round(x.p*100)}</em></button>`).join("") : "";
   const I = d.ihale; let ih = ""; if(I?.liste){ const tm = t => { const m = String(t || "").match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? new Date(+m[3], +m[2] - 1, +m[1]).getTime() : NaN; }, key = x => x.no || `${x.il}|${x.ilce}|${x.mah}|${x.fiyat}`;
