@@ -208,7 +208,7 @@ function pyOzellik(I, R, i, BM, rj){ if(i < 480) return null; const c = R.c[i], 
   const dd7 = c/h7 - 1, ust20 = Math.log(c/l20), rejim = Math.log((v24 || 1)/((v480/20) || 1)), patla = Math.log(((R.v[i] + R.v[i - 1]) || 1)/((vS*2) || 1)), r4 = c/R.c[i - 4] - 1, r24 = c/R.c[i - 24] - 1;
   const sik = ((h3 - l3)/c)/(((h20 - l20)/c) || 1e-9), boy = Math.log10((qv/480) || 1), btc = BM ? BM(R.t[i], R.t[i - 24]) : 0, kg = (c - R.l[i])/((R.h[i] - R.l[i]) || 1e-12), dip24 = c/l24 - 1;
   return [ok(dd7*5), ok(ust20*2), ok(rejim), ok(patla), ok(r4/ap/2), ok(r24*5), ok((sik - .4)*4), ok(boy - 5), ok(btc*20), ok((I.rs[i] - 50)/20), ok((kg - .5)*2), (yes - 3)/3, ok(dip24*5),
-    rj === 1 ? 1 : rj === 2 ? -1 : 0, ok(Math.max(0, patla)*r4/ap), ok(Math.max(0, -dd7)*Math.max(0, rejim)*5), I.obv[i] > I.obvE[i] ? 1 : -1, ok((c/I.e200[i] - 1)*5)].concat(akisOzellik(R, i, ap)); }
+    rj === 1 ? 1 : rj === 2 ? -1 : 0, ok(Math.max(0, patla)*r4/ap), ok(Math.max(0, -dd7)*Math.max(0, rejim)*5), I.obv[i] > I.obvE[i] ? 1 : -1, ok((c/I.e200[i] - 1)*5)].concat(akisOzellik(R, i, ap).map((v, k) => k >= 11 ? 0 : v)); }   // saatlik modelde ~40 gunluk veri var: takvim ve endeks gibi zamana bagli ozellikler ezberletir, kapali
 // v5.9 profesyonel katman: emir akisi (agresif alici payi, CVD ve fiyat uyumsuzlugu), VWAP / anchored VWAP / hacim profili (POC),
 // coklu zaman dilimi uyumu, Korku-Acgozluluk endeksi, gun/saat mevsimselligi. Hepsi gecmise donuk test edilebilir, ucretsiz.
 let FG = null;   // gun -> Korku-Acgozluluk (0-100)
@@ -412,7 +412,7 @@ function metaTF(V, P, T, masraf, tBol, tf){ const E = []; sim(V, P, T, masraf, t
   return { aktif, w:Mo.w.map(v => +v.toFixed(5)), b:+Mo.b.toFixed(5), mu:mu.map(v => +v.toFixed(5)), sd:sd.map(v => +v.toFixed(5)), esik:+en.esik.toFixed(4), te:{ hepsi:+hepsi.toFixed(3), secili:+secili.toFixed(3), n:Sel.length, toplam:TE.length } }; }
 /* ---------- egitim ---------- */
 async function egit(eski, masraf, RJ, RJB, RJN){
-  const C = await coinler(EGITIM_COIN), CK = (await coinler(TARAMA_COIN)).slice(40), B = RJB ? await bistListe() : [], N = RJN ? await nasdaqListe() : [], yeni = { surum:(eski?.surum || 0) + 1, ozSurum:59, t:Date.now(), kaynak:"bot", gecmis:eski?.gecmis || [], masraf, rejim:RJ.simdi }, onb = {};
+  const C = await coinler(EGITIM_COIN), CK = (await coinler(TARAMA_COIN)).slice(40), B = RJB ? await bistListe() : [], N = RJN ? await nasdaqListe() : [], yeni = { surum:(eski?.surum || 0) + 1, ozSurum:60, t:Date.now(), kaynak:"bot", gecmis:eski?.gecmis || [], masraf, rejim:RJ.simdi }, onb = {};
   for(const tf of Object.keys(TF)){ const T = TF[tf];
     const pz = pazarOf(T), LP = pz === "bist" ? B : pz === "nasdaq" ? N : null;
     if(LP && !LP.length){ yeni[tf] = { tip:T.tip, ad:T.ad, P:null, ilk5:[], aktif:false, coin:0, hata:pz.toUpperCase() + " verisi alinamadi" }; console.log(`egitim ${tf}: ${pz.toUpperCase()} verisi yok, atlandi`); continue; }
@@ -1335,7 +1335,7 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   const RJ = await rejimKur().catch(() => ({ at:() => 0, simdi:0, fark:0 }));
   const RJB = await rejimBist().catch(e => { console.log("BIST verisi alinamadi (Yahoo):", e.message); return null; }), RJN = await rejimNasdaq().catch(e => { console.log("NASDAQ verisi alinamadi (Yahoo):", e.message); return null; }), ctx = { onb:{}, RJ, RJB, RJN, masraf };
   await Promise.all([fngYukle(), trendYukle()]);
-  if(!A?.surum || !A.t || !A.d1 || !A.p4 || !A.pd || !A.bd || !A.t1 || !A.tb || !A.tn || !A.tc || !A.k4 || !A.nk || !A.np || !A.kn || !A.ck || !A.cp || !A.kg || !A.pp || !A.kp || (A.ozSurum || 0) < 59 || Object.keys(KUMAR).some(mk => A[mk]?.w && A[mk].w.length !== kumarAdlari(KUMAR[mk]).length) || Date.now() - A.t > EGITIM_SAAT*3600000 || process.env.ZORLA_EGIT === "1"){ A = await egit(A, masraf, RJ, RJB, RJN); egitildi = true; }
+  if(!A?.surum || !A.t || !A.d1 || !A.p4 || !A.pd || !A.bd || !A.t1 || !A.tb || !A.tn || !A.tc || !A.k4 || !A.nk || !A.np || !A.kn || !A.ck || !A.cp || !A.kg || !A.pp || !A.kp || (A.ozSurum || 0) < 60 || Object.keys(KUMAR).some(mk => A[mk]?.w && A[mk].w.length !== kumarAdlari(KUMAR[mk]).length) || Date.now() - A.t > EGITIM_SAAT*3600000 || process.env.ZORLA_EGIT === "1"){ A = await egit(A, masraf, RJ, RJB, RJN); egitildi = true; }
   ctx.C = await coinler(80); ctx.CK = [];
   const T1 = await tara(A, masraf, RJ, RJB, ctx), S1 = await sonuclandir(masraf);
   // sanal kasalar
