@@ -539,28 +539,51 @@ const ivmeErken = (x, bonus) => x.iv15 >= 6 && x.ic15 >= 3 && (bonus || x.m15 >=
 async function trArsiv(eski){ const gun = new Date(Date.now() + 3*3600000).toISOString().slice(0, 10); if(eski?.gun === gun) return eski; const BT = await binanceTrSet().catch(() => null); if(!BT?.size) return eski || null;
   try{ const var0 = await sb(`piyasa_analiz?kaynak=eq.trEvren&sembol=eq.TR_EVREN:${gun}&select=id`); if(!(Array.isArray(var0) && var0.length)) await sb("piyasa_analiz", "POST", [{ user_id:UID, sembol:"TR_EVREN:" + gun, kaynak:"trEvren", veri:{ gun, t:Date.now(), kaynak:BTR_KAYNAK, kaynakT:BTR_T, vekil:BTR_KAYNAK === "try-vekil", n:BT.size, L:[...BT].sort() } }]);
     console.log(`TR evren arsivi: ${gun} · ${BT.size} coin (${BTR_KAYNAK})`); return { gun, n:BT.size, kaynak:BTR_KAYNAK }; }catch(e){ console.log("TR evren arsivi:", e.message); return eski || null; } }
-/* v6.15 BIST AKSAM LISTESI (deneme + karne). 3 yillik testte en sade ve en tutarli kural: son ~20 islem gununde XU100'den en guclu 3 likit hisse (fiyat <= 250 TL, gunluk islem >= 20 milyon TL, bugun tavan kapatmamis),
-   ertesi sabah acilista al, 5. islem gunu kapanisinda sat. Test: islem basi +%1,5 (20g guc) ama yillara gore dalgali (2024 -%1,2 · 2025 +%4,7 · 2026 +%0,3). Puanli karma liste testte kaybettirdi.
-   Liste 18:25 sonrasi bir kez kilitlenir; 6 islem gunu sonra Yahoo gunluk veriyle otomatik puanlanir (karne). */
-async function bistAksam(eski){ const A = { gecmis:[], ...(eski || {}) }, simdi = Date.now(), tr = new Date(simdi + 3*3600000), gun = tr.toISOString().slice(0, 10), dk = tr.getUTCHours()*60 + tr.getUTCMinutes(), hg = tr.getUTCDay();
-  // 1) liste (hafta ici 18:25-23:59, gunde bir)
+/* v6.16 BIST AKSAM LISTESI: 1 YILLIK ZIRVE KIRILIMI (uzman yontemleri testi, 583 hisse x 5 yil, egitim/sinav ayrimi).
+   Secim: bugunku kapanis > onceki 250 islem gununun en yuksek kapanisi VE bugunku TL islem > 20 gunluk ortalamanin 1,5 kati; 20g ort. islem >= 20 milyon TL; fiyat <= 350 TL.
+   Test: siralama olcutlerinin hicbiri (goreli guc, sikisma, hacim, uzama) gunun tum adaylarindan iyi cikmadi -> o gunun hepsi gosterilir.
+   Her hisse icin iki plan ayri karnelenir (giris: ertesi acilis; acilis onceki kapanisin %9,5 ustundeyse "dolmadi"; maliyet %0,3):
+   A "5'te 3": hedef +%8, 20 seans, stopsuz. Sinav: isabet %65, ort. +%0,6, en kotu %5 -%38.
+   B "vurgun": ilk 3 seansta kapanis kirilim seviyesinin altina inerse; sonra kapanis onceki 10 seansin en dusugunun altina inerse ERTESI ACILISTA sat; en fazla 120 seans.
+      Sinav: ort. +%7,2 (gun blogu %95 araligi +2,5 / +11,2), medyan -%4,4, 3 aylik donemlerin %78'inde en az bir +%100 kapanmis islem. */
+async function bistAksam(eski){ const A = { gecmis:[], ...(eski || {}) }, simdi = Date.now(), tr = new Date(simdi + 3*3600000), gun = tr.toISOString().slice(0, 10), dk = tr.getUTCHours()*60 + tr.getUTCMinutes(), hg = tr.getUTCDay(), M = .003;
+  if(A.v !== 2){ A.eskiGecmis = A.gecmis; A.gecmis = []; A.son = null; A.karne = null; A.v = 2; }   // v6.15 "endeksten guclu 3" listeleri ayri saklanir
+  const tg = t => new Date(t*1000 + 3*3600000).toISOString().slice(0, 10);
+  // 1) liste
   if(hg >= 1 && hg <= 5 && dk >= 1105 && A.son?.gun !== gun){ try{
-      const r = await fetch(`${TVB}/turkey/scan`, { method:"POST", headers:{ "Content-Type":"application/json", ...UA.headers }, body:JSON.stringify({ filter:[{ left:"type", operation:"equal", right:"stock" }, { left:"close", operation:"less", right:250 }], markets:["turkey"], columns:["name", "description", "close", "change", "Perf.1M", "average_volume_30d_calc", "Value.Traded", "high"], sort:{ sortBy:"Value.Traded", sortOrder:"desc" }, range:[0, 600] }) });
-      const j = await r.json(), X = await fetch(`${TVB}/turkey/scan`, { method:"POST", headers:{ "Content-Type":"application/json", ...UA.headers }, body:JSON.stringify({ symbols:{ tickers:["BIST:XU100"] }, columns:["close", "change", "Perf.1M"] }) }).then(r => r.json()), xu = X?.data?.[0]?.d;
-      const L = (j?.data || []).map(x => ({ kod:x.d[0], ad:x.d[1], f:+x.d[2], deg:+x.d[3], p1m:+x.d[4], tl:(+x.d[5] || 0)*(+x.d[2] || 0), bugunTl:+x.d[6] || 0 })).filter(x => /^[A-Z0-9]{3,6}$/.test(x.kod) && x.f > 0 && x.f <= 250 && x.tl >= 2e7 && x.deg < 9.5 && Number.isFinite(x.p1m));
-      const toplamTl = L.reduce((t, x) => t + x.bugunTl, 0); if(L.length > 50 && toplamTl > 1e9 && xu){ const x1m = +xu[2];
-        const sec = L.map(x => ({ ...x, rs:x.p1m - x1m })).sort((a, b) => b.rs - a.rs).slice(0, 3);
-        const satGun = (() => { let d = new Date(gun + "T12:00:00Z"), n = 0; while(n < 5){ d = new Date(d.getTime() + 86400000); if(d.getUTCDay() % 6) n++; } return d.toISOString().slice(0, 10); })();
-        A.son = { gun, t:simdi, xu100:{ f:+xu[0], deg:+xu[1], p1m:x1m }, kartlar:sec.map(x => ({ kod:x.kod, ad:x.ad, f:x.f, deg:x.deg, p1m:+x.p1m.toFixed(1), rs:+x.rs.toFixed(1), lot:Math.floor(250/x.f), satGun })) };
-        A.gecmis = [{ ...A.son, sonuc:null }, ...A.gecmis].slice(0, 120); console.log(`BIST aksam listesi ${gun}: ${sec.map(x => `${x.kod} (1 ayda +%${x.p1m.toFixed(0)}, endeks ${x1m.toFixed(1)}%)`).join(", ")}`); }
-      else console.log(`BIST aksam listesi: veri yetersiz ya da seans yok (${L.length} hisse, islem ${Math.round(toplamTl/1e9)} milyar TL)`); }catch(e){ console.log("BIST aksam listesi:", e.message); } }
-  // 2) karne: 6+ gunluk listeleri Yahoo gunluk veriyle puanla (ertesi acilis -> 5. islem gunu kapanis, %0,3 maliyet, XU100 ile)
-  for(const L of A.gecmis){ if(L.sonuc || simdi - L.t < 6*86400000 || simdi - (L.denemeT || 0) < 3*3600000) continue; L.denemeT = simdi; try{ const R = []; const xY = await yahoo("XU100.IS", "1d", "3mo"), xg = xY.t.map(t => new Date(t*1000 + 3*3600000).toISOString().slice(0, 10)), xi = xg.findIndex(g => g > L.gun);
-      if(xi < 0 || xi + 4 >= xg.length) continue; const xr = xY.c[xi + 4]/xY.o[xi] - 1;
-      for(const k of L.kartlar){ const Y = await yahoo(k.kod + ".IS", "1d", "3mo"), g = Y.t.map(t => new Date(t*1000 + 3*3600000).toISOString().slice(0, 10)), i = g.findIndex(d => d > L.gun); if(i < 0 || i + 4 >= g.length) continue;
-        const al = Y.o[i], sat = Y.c[i + 4]; R.push({ kod:k.kod, al:+al.toFixed(2), sat:+sat.toFixed(2), r:+((sat/al - 1 - .003)*100).toFixed(2), tl250:+(Math.floor(250/al)*(sat - al) - 250*.003).toFixed(2) }); }
-      if(R.length) L.sonuc = { t:simdi, R, ort:+(R.reduce((t, x) => t + x.r, 0)/R.length).toFixed(2), xu100:+((xr - .003)*100).toFixed(2) }; }catch(e){ console.log("BIST karne:", e.message); } }
-  const P = A.gecmis.filter(l => l.sonuc); A.karne = P.length ? { liste:P.length, islem:P.reduce((t, l) => t + l.sonuc.R.length, 0), ort:+(P.flatMap(l => l.sonuc.R.map(x => x.r)).reduce((t, v, _, a) => t + v/a.length, 0)).toFixed(2), artida:Math.round(P.flatMap(l => l.sonuc.R).filter(x => x.r > 0).length/P.flatMap(l => l.sonuc.R).length*100), xu100:+(P.reduce((t, l) => t + l.sonuc.xu100, 0)/P.length).toFixed(2), tl:+P.flatMap(l => l.sonuc.R.map(x => x.tl250)).reduce((t, v) => t + v, 0).toFixed(0) } : null;
+      const r = await fetch(`${TVB}/turkey/scan`, { method:"POST", headers:{ "Content-Type":"application/json", ...UA.headers }, body:JSON.stringify({ filter:[{ left:"type", operation:"equal", right:"stock" }, { left:"close", operation:"less", right:350 }], markets:["turkey"], columns:["name", "description", "close", "change", "Value.Traded", "price_52_week_high"], sort:{ sortBy:"Value.Traded", sortOrder:"desc" }, range:[0, 700] }) });
+      const j = await r.json(), H = (j?.data || []).map(x => ({ kod:x.d[0], ad:x.d[1], f:+x.d[2], deg:+x.d[3], bugunTl:+x.d[4] || 0, y52:+x.d[5] || 0 })).filter(x => /^[A-Z0-9]{3,6}$/.test(x.kod) && x.f > 0), toplamTl = H.reduce((t, x) => t + x.bugunTl, 0);
+      if(H.length > 200 && toplamTl > 1e9){ const on = H.filter(x => x.f <= 350 && x.bugunTl >= 3e7 && (!x.y52 || x.f >= x.y52*.85)), K = [], q = [...on];   // on eleme: 52 haftalik zirveye %15 yakin + bugun en az 30 milyon TL
+        await Promise.all(Array.from({ length:4 }, async () => { while(q.length){ const x = q.shift(); try{ const Y = await yahoo(x.kod + ".IS", "1d", "2y"); let n = Y.t.length; if(n && tg(Y.t[n - 1]) >= gun) n--; if(n < 260) continue;   // bugunku (eksik) mum atilir; bugun TradingView'den
+              let hh = 0; for(let i = n - 250; i < n; i++) hh = Math.max(hh, Y.c[i]); let va = 0; for(let i = n - 20; i < n; i++) va += Y.v[i]/20;
+              let dip10 = Infinity; for(let i = n - 9; i < n; i++) dip10 = Math.min(dip10, Y.l[i]);
+              if(x.f > hh && va >= 2e7 && x.bugunTl > 1.5*va) K.push({ kod:x.kod, ad:x.ad, f:x.f, deg:+x.deg.toFixed(2), seviye:+hh.toFixed(2), hk:+(x.bugunTl/va).toFixed(1), zirveUstu:+((x.f/hh - 1)*100).toFixed(1) }); }catch(e){} await bekle(120); } }));
+        K.sort((a, b) => b.hk - a.hk); const isg = (g, n) => { let d = new Date(g + "T12:00:00Z"), k = 0; while(k < n){ d = new Date(d.getTime() + 86400000); if(d.getUTCDay() % 6) k++; } return d.toISOString().slice(0, 10); };
+        A.son = { gun, t:simdi, on:on.length, kartlar:K.slice(0, 12).map(x => ({ ...x, lot175:Math.floor(175/x.f), lot350:Math.floor(350/x.f), hedefA:+(x.f*1.08).toFixed(2), satGunA:isg(gun, 20), alGun:isg(gun, 1) })), fazla:Math.max(0, K.length - 12) };
+        A.gecmis = [{ ...A.son, poz:{} }, ...A.gecmis].slice(0, 160); console.log(`BIST aksam listesi ${gun}: ${on.length} on aday, ${K.length} kirilim: ${K.map(x => `${x.kod} (hacim ${x.hk}x)`).join(", ") || "yok"}`); }
+      else console.log(`BIST aksam listesi: veri yetersiz ya da seans yok (${H.length} hisse)`); }catch(e){ console.log("BIST aksam listesi:", e.message); } }
+  // 2) takip + karne: her listenin her hissesi icin plan A ve B, 3 saatte bir, kapanana kadar
+  for(const L of A.gecmis){ if(L.bitti || simdi - (L.denemeT || 0) < 3*3600000 || simdi - L.t < 12*3600000) continue; L.denemeT = simdi; let acik = 0;
+    for(const k of L.kartlar){ const P = L.poz[k.kod] || (L.poz[k.kod] = {}); if(P.bitti) continue; try{
+        const Y = await yahoo(k.kod + ".IS", "1d", null, Date.parse(L.gun) - 40*86400000), g = Y.t.map(tg), i0 = g.findIndex(d => d > L.gun); if(i0 < 11){ acik++; continue; }
+        const n = Y.t.length, al = Y.o[i0]; P.al = +al.toFixed(2); P.alG = g[i0];
+        if(al >= k.f*1.095){ P.dolmadi = true; P.bitti = true; continue; }
+        if(!P.A || P.A.durum === "acik"){ const T = al*1.08; let s = { durum:"acik" }; for(let j = i0; j < n && j <= i0 + 19; j++){ if(j > i0 && Y.o[j] >= T){ s = { durum:"hedef", r:Y.o[j]/al - 1 - M, g:g[j] }; break; } if(Y.h[j] >= T){ s = { durum:"hedef", r:.08 - M, g:g[j] }; break; } if(j === i0 + 19) s = { durum:"sure", r:Y.c[j]/al - 1 - M, g:g[j] }; }
+          if(s.durum === "acik") s.r = Y.c[n - 1]/al - 1 - M; s.r = +(s.r*100).toFixed(2); P.A = s; }
+        if(!P.B || P.B.durum !== "kapandi"){ let s = { durum:"acik" }, tepe = 0;
+          for(let j = i0; j < n; j++){ tepe = Math.max(tepe, Y.h[j]/al - 1); let dip = Infinity; for(let q = j - 10; q < j; q++) dip = Math.min(dip, Y.l[q]); const kir = j <= i0 + 2 ? Y.c[j] < k.seviye : Y.c[j] < dip;
+            if(kir || j >= i0 + 119){ const neden = kir ? (j <= i0 + 2 ? "kirilim seviyesinin altinda kapandi" : "10 gunluk dibin altinda kapandi") : "120 seans doldu";
+              s = !kir ? { durum:"kapandi", r:Y.c[j]/al - 1 - M, g:g[j], neden } : j + 1 < n ? { durum:"kapandi", r:Y.o[j + 1]/al - 1 - M, g:g[j + 1], neden } : { durum:"satSinyal", r:Y.c[j]/al - 1 - M, g:g[j], neden }; break; } }
+          if(s.durum === "acik"){ s.r = Y.c[n - 1]/al - 1 - M; let dip = Infinity; for(let q = n - 10; q < n; q++) dip = Math.min(dip, Y.l[q]); s.stop = +(n - 1 < i0 + 2 ? k.seviye : dip).toFixed(2); s.son = +Y.c[n - 1].toFixed(2); s.sonG = g[n - 1]; }
+          s.r = +(s.r*100).toFixed(2); s.tepe = +(tepe*100).toFixed(1); P.B = s; }
+        P.bitti = P.A.durum !== "acik" && P.B.durum === "kapandi"; if(!P.bitti) acik++; }catch(e){ acik++; console.log("BIST takip:", k.kod, e.message); } await bekle(120); }
+    if(!acik && L.kartlar.length) L.bitti = true; }
+  // 3) karne
+  const T = A.gecmis.flatMap(L => L.kartlar.map(k => ({ gun:L.gun, kod:k.kod, ...(L.poz?.[k.kod] || {}) }))).filter(x => x.al && !x.dolmadi), ort = a => a.length ? +(a.reduce((t, v) => t + v, 0)/a.length).toFixed(2) : null;
+  const kA = T.filter(x => x.A && x.A.durum !== "acik"), kB = T.filter(x => x.B?.durum === "kapandi"), aks = A.gecmis.filter(L => L.kartlar.length && L.kartlar.every(k => { const p = L.poz?.[k.kod]; return p?.dolmadi || (p?.A && p.A.durum !== "acik"); }));
+  A.karne = { A:{ n:kA.length, isabet:kA.length ? Math.round(kA.filter(x => x.A.durum === "hedef").length/kA.length*100) : null, ort:ort(kA.map(x => x.A.r)), aksam:aks.length, aksamTuttu:aks.filter(L => { const p = L.kartlar.map(k => L.poz[k.kod]).filter(p => p && !p.dolmadi); return p.length && p.filter(p => p.A.durum === "hedef").length/p.length >= .6; }).length, acik:T.filter(x => x.A?.durum === "acik").length },
+    B:{ n:kB.length, ort:ort(kB.map(x => x.B.r)), artida:kB.length ? Math.round(kB.filter(x => x.B.r > 0).length/kB.length*100) : null, enIyi:kB.length ? Math.max(...kB.map(x => x.B.r)) : null, y50:kB.filter(x => x.B.r >= 50).length, y100:kB.filter(x => x.B.r >= 100).length, acik:T.filter(x => x.B && x.B.durum !== "kapandi").length },
+    dolmadi:A.gecmis.flatMap(L => Object.values(L.poz || {})).filter(p => p.dolmadi).length };
   A.t = simdi; return A; }
 let BULUT = null;
 // v6.8 ikinci aday listesi (PC'deki rdIvme ile ayni): 15 dk hacim ve islem sayisi, kendi 24 saatlik normaline gore
