@@ -11,7 +11,7 @@ const bekle = ms => new Promise(r => setTimeout(r, ms)), ort = A => A.length ? A
 const gunTR = t => new Date(t + 3*3600e3).toISOString().slice(0, 10), ayTR = t => gunTR(t).slice(0, 7);
 let tohum = 12345; const rnd = () => (tohum = (tohum*1103515245 + 12345) % 2147483648)/2147483648;
 async function j(u, o = {}, d = 4){ for(let i = 0; i < d; i++){ try{ const r = await fetch(u, { ...o, headers:{ "User-Agent":"Mozilla/5.0", "Content-Type":"application/json", ...(o.headers || {}) } }); if(r.status === 429 || r.status === 418){ await bekle(5000); continue; } if(!r.ok) throw new Error(r.status); return await r.json(); }catch(e){ if(i === d - 1) throw e; await bekle(1500); } } }
-const MAL = KR ? .0075 : .003, HEDEF = .03, SURE = KR ? 24 : 5, GUN = KR ? 90 : 0;
+const MAL = KR ? .0075 : .003; let HEDEF = .03; const SURE = KR ? 24 : 5, GUN = KR ? 90 : 0;
 
 async function evren(){
   if(!KR){ const r = await j("https://scanner.tradingview.com/turkey/scan", { method:"POST", body:JSON.stringify({ markets:["turkey"], filter:[{ left:"type", operation:"equal", right:"stock" }, { left:"Value.Traded", operation:"greater", right:2e7 }], columns:["name"], sort:{ sortBy:"Value.Traded", sortOrder:"desc" }, range:[0, 150] }) }); return r.data.map(x => x.d[0]).filter(s => /^[A-Z0-9]{3,6}$/.test(s)); }
@@ -26,10 +26,10 @@ async function mumlar(s){
   return x.timestamp.map((t, i) => ({ t:t*1000, o:q.open[i], h:q.high[i], l:q.low[i], c:q.close[i], v:q.volume[i]*q.close[i] })).filter(b => [b.o, b.h, b.l, b.c, b.v].every(Number.isFinite) && b.l > 0); }
 
 // cikis: E giris fiyati, ib giris mumu indeksi, destek: kapanis bunun altina inerse sonraki acilis
-function kisa(a, ib, E, destek){ const T = E*(1 + HEDEF); for(let j = ib; j < Math.min(a.length, ib + SURE); j++){ const b = a[j];
+function kisa(a, ib, E, destek, H = HEDEF, SR = SURE){ const T = E*(1 + H); for(let j = ib; j < Math.min(a.length, ib + SR); j++){ const b = a[j];
     if(b.h >= T) return { r:(j === ib ? Math.max(T, 0) : (b.o >= T ? b.o : T))/E - 1, n:"hedef", j };
     if(b.c < destek && j + 1 < a.length) return { r:a[j + 1].o/E - 1, n:"destek", j:j + 1 }; }
-  const jj = Math.min(a.length - 1, ib + SURE - 1); return { r:a[jj].c/E - 1, n:"sure", j:jj }; }
+  const jj = Math.min(a.length - 1, ib + SR - 1); return { r:a[jj].c/E - 1, n:"sure", j:jj }; }
 function uzun(a, ib, E, seviye){ const CAP = KR ? 672 : 120, ilk = 3; for(let j = ib; j < Math.min(a.length, ib + CAP); j++){ const b = a[j];
     if(j - ib < ilk){ if(b.c < seviye && j + 1 < a.length) return { r:a[j + 1].o/E - 1, j:j + 1 }; continue; }
     const dip = Math.min(...a.slice(Math.max(0, j - 10), j).map(x => x.l)); if(b.c < dip && j + 1 < a.length) return { r:a[j + 1].o/E - 1, j:j + 1 }; }
@@ -96,4 +96,15 @@ function uzun(a, ib, E, seviye){ const CAP = KR ? 672 : 120, ilk = 3; for(let j 
   kasa("ucu birlikte (kisa)", R.filter(x => x.tur !== "SIKISMA-IZLE"), "net");
   // kontrolun kasasi (ayni zamanlama)
   kasa("KONTROL (tepki zamanlari)", R.filter(x => x.tur === "TEPKI" && x.kon != null).map(x => ({ ...x, net:x.kon })), "net");
+
+  if(!KR){ console.log("\n== BIST SERT DUSUS TEPKISI: saglamlik ızgarasi (esik x hedef x sure) ==");
+    const T = R.filter(x => x.tur === "TEPKI");
+    for(const es of [-.10, -.12, -.15, -.18, -.20]) for(const [H, SR] of [[.03, 5], [.05, 5], [.05, 10], [.08, 10]]){ const X = T.filter(x => x.x.priorMovePct/100 <= es); if(X.length < 15){ console.log(`  esik ${es*100}% hedef ${H*100}% ${SR}s n${X.length} az`); continue; }
+      const v = X.map(x => { const a = D[x.s], ib = x.i + 1, E = a[ib].o, r = kisa(a, ib, E, x.x.invalidBelow, H, SR).r - MAL; let k = null; return { gun:x.gun, r }; });
+      const G = {}; v.forEach(z => (G[z.gun] = G[z.gun] || []).push(z.r)); const g = Object.keys(G).sort(), m = g.map(k => ort(G[k])), h = Math.floor(m.length/2);
+      const yil = {}; v.forEach(z => (yil[z.gun.slice(0, 4)] = yil[z.gun.slice(0, 4)] || []).push(z.r));
+      console.log(`  esik ${String(es*100).padStart(4)}% hedef +${H*100}% ${String(SR).padStart(2)}s · n${String(X.length).padEnd(4)} net(gun) ${f2(ort(m)).padStart(7)} · yarilar ${f2(ort(m.slice(0, h)))} / ${f2(ort(m.slice(h)))} · yillar ${Object.keys(yil).sort().map(y => y + " " + f2(ort(yil[y])) + " n" + yil[y].length).join(", ")}`); }
+    console.log("  kontrol olarak: ayni gun TUM evrende 5 seansta <= -%15 dusmus AMA tepki mumu (kapanis > onceki yuksek) OLMAYAN hisseler, ertesi acilis giris, ayni cikis:");
+    const K = []; for(const s of S){ const a = D[s]; for(let i = 61; i < a.length - 2; i++){ const an = a[i - 6].c, pm = a[i - 1].c/an - 1; if(pm > -.15 || a[i].c > a[i - 1].h) continue; K.push({ gun:gunTR(a[i].t), r:kisa(a, i + 1, a[i + 1].o, Math.min(a[i - 3].l, a[i - 2].l, a[i - 1].l)).r - MAL }); } }
+    const GK = {}; K.forEach(z => (GK[z.gun] = GK[z.gun] || []).push(z.r)); console.log(`  tepkisiz dusenler n${K.length} net(gun) ${f2(ort(Object.values(GK).map(ort)))}`); }
   console.log(`\nsure ${((Date.now() - t0)/1000).toFixed(0)} sn`); })();
