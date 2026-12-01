@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.27";
+const SURUM_MORDOR = "v 6.28";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -24567,6 +24567,16 @@ setTimeout(() => { try{ __pzUlG.observe(document.body, { childList:true, subtree
     (etf || ic.lastElementChild)?.insertAdjacentHTML("afterend", `<div class="pzGg ${kap ? "kapali" : ""}" data-g="dunya"><button class="pzGgB" onclick="PZ_GEZ_KAPALI.dunya=!(PZ_GEZ_KAPALI.dunya ?? true);try{localStorage.setItem('pzGez',JSON.stringify(PZ_GEZ_KAPALI))}catch(e){};pzGezginCiz()"><i>▾</i>🌍 Dünya devleri<em>${L.length}</em></button>
       <div class="pzGgL"><div class="pzGgA">Avrupa, Asya, Latin Amerika şirketleri · ABD borsasında, Midas'ta alınabilir</div>${L.map(s => `<button class="pzGs" onclick="go('piyasaDetay','${s.k}')" title="${esc(s.ad)}"><span>${esc(s.kod)}</span><b class="mono">${pzPara(s.f, "")}</b><em class="mono ${pzYon(s.deg)}">${pzYuzde(s.deg, 1)}</em></button>`).join("")}<button class="pzGsTum" onclick="PZ.sekme='nasdaq';PZ.nasAlt='dunya';pcGit('piyasa')">tümünü tabloda gör →</button></div></div>`); }; }
 
+/* v6.28 sol gezgin: Binance TR'deki TUM coinler (Midas'takilerle ayni evren). Tiklayinca grafik/detay. Kaynak radarin taramasi (RD.tum, TL fiyat). */
+let RD_GEZ_YUK = 0;
+{ const eski = pzGezginCiz;
+  pzGezginCiz = function(){ eski.apply(this, arguments); const ic = document.querySelector("#pzGez .pzGezIc"); if(!ic || ic.querySelector('[data-g="ktum"]')) return;
+    let T = (typeof RD !== "undefined" && RD.tum) || []; if(!T.length && Date.now() - RD_GEZ_YUK > 5*60000 && typeof rdTara === "function"){ RD_GEZ_YUK = Date.now(); Promise.resolve(rdTara()).then(() => { const k = document.querySelector('#pzGez [data-g="ktum"]'); if(k) k.remove(); pzGezginCiz(); }).catch(() => {}); }
+    const q = PZ_GEZ_ARA.toLocaleLowerCase("tr").trim(), L = T.filter(x => x.b && !/^(USDT|USDC|FDUSD|TUSD|DAI|BUSD|EUR|TRY)$/.test(x.b) && (!q || x.b.toLocaleLowerCase("tr").includes(q))).slice().sort((a, b) => (+b.qv || +b.q || 0) - (+a.qv || +a.q || 0)), kap = (PZ_GEZ_KAPALI.ktum ?? true) && !q;
+    const kr = [...ic.querySelectorAll(".pzGg")].find(g => /Kripto/.test(g.querySelector(".pzGgB")?.textContent || ""));
+    const aktif = app.dataset.ekran === "piyasaDetay" ? app.dataset.pid : "";
+    (kr || ic.lastElementChild)?.insertAdjacentHTML("afterend", `<div class="pzGg ${kap ? "kapali" : ""}" data-g="ktum"><button class="pzGgB" onclick="PZ_GEZ_KAPALI.ktum=!(PZ_GEZ_KAPALI.ktum ?? true);try{localStorage.setItem('pzGez',JSON.stringify(PZ_GEZ_KAPALI))}catch(e){};pzGezginCiz()"><i>▾</i>🪙 Kripto · Binance TR tümü<em>${L.length}</em></button>
+      <div class="pzGgL"><div class="pzGgA">Binance TR'deki bütün coinler (Midas'takilerle hemen hemen aynı), 24 saatlik işlem hacmine göre. Fiyat TL. Tıkla: grafik ve detay.</div>${L.length ? L.map(x => `<button class="pzGs ${"KRIPTO:" + x.b === aktif ? "on" : ""}" onclick="go('piyasaDetay','KRIPTO:${esc(x.b)}')" title="${esc(x.b)}"><span>${esc(x.b)}</span><b class="mono">${x.ftl ? (+x.ftl).toLocaleString("tr-TR", { maximumFractionDigits:x.ftl < 1 ? 5 : 2 }) : "–"}</b><em class="mono ${pzYon(x.ch)}">${x.ch != null ? pzYuzde(+x.ch, 1) : ""}</em></button>`).join("") : `<div class="pzNot">Coin listesi yükleniyor…</div>`}</div></div>`); }; }
 /* ================= 🚀 Risk & kazanç: yuksek risk, yuksek getiri potansiyeli (kripto orta-kucuk coinler + BIST kucuk/orta hisseler) ================= */
 PZ_SEKMELER.splice(3, 0, ["risk", "🚀 Risk & kazanç"]);
 { const eski = pzTablo; pzTablo = function(){ const k = document.getElementById("pzTablo"); if(k && PZ.sekme === "risk") return pzRiskCiz(k); return eski.apply(this, arguments); }; }
