@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.19";
+const SURUM_MORDOR = "v 6.19b";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30054,10 +30054,11 @@ async function rdVadeliGecmis(){ if(!ME?.id || rdOku("rdVGT2", 0) > Date.now() -
 setTimeout(() => { try{ rdVadeliGecmis(); }catch(e){} }, 60000);
 
 /* v6.19 UPBIT GECMISI (tek seferlik): "Upbit listeleme duyurusu -> Binance fiyati" testi icin islem duyurularinin gecmisi (Upbit API'si ABD'den kapali, Turkiye'den acik) */
-async function rdUpbitGecmis(){ if(!ME?.id || rdOku("rdUGT", 0) > Date.now() - 20*864e5) return; rdYaz("rdUGT", Date.now()); const L = [];
-  for(let p = 1; p <= 60; p++){ let j = null; for(let d = 0; d < 3 && !j; d++){ try{ const r = await fetch(`https://api-manager.upbit.com/api/v1/announcements?os=web&page=${p}&per_page=20&category=trade`); if(r.ok) j = await r.json(); else await new Promise(z => setTimeout(z, 3000)); }catch(e){ await new Promise(z => setTimeout(z, 2000)); } }
-    const N = j?.data?.notices || j?.data?.list || []; if(!N.length) break; N.forEach(a => L.push({ id:a.id, b:a.title, t:a.listed_at || a.first_listed_at || a.created_at, t0:a.first_listed_at || null })); await new Promise(z => setTimeout(z, 500)); }
-  if(L.length) try{ await pzEkle("piyasa_analiz", { sembol:"UPBIT_GECMIS", kaynak:"upbitGecmis", veri:{ t:Date.now(), L } }); console.log(`upbit gecmis: ${L.length} duyuru`); toast(`📥 Upbit duyuru geçmişi indirildi (${L.length})`); }catch(e){} }
+async function rdUpbitGecmis(){ if(!ME?.id || rdOku("rdUGT3", 0) > Date.now() - 20*864e5) return; const L = []; let hata = "";   // v6.19b: bayrak sadece basarida; hata buluta yazilir (tani)
+  for(let p = 1; p <= 60; p++){ let j = null; for(let d = 0; d < 3 && !j; d++){ try{ const r = await fetch(`https://api-manager.upbit.com/api/v1/announcements?os=web&page=${p}&per_page=20&category=trade`); if(r.ok) j = await r.json(); else { hata = "HTTP " + r.status; await new Promise(z => setTimeout(z, 3000)); } }catch(e){ hata = String(e?.message || e); await new Promise(z => setTimeout(z, 2000)); } }
+    const N = j?.data?.notices || j?.data?.list || []; if(!N.length){ if(p === 1 && j) hata = "bos cevap: " + JSON.stringify(j).slice(0, 150); break; } N.forEach(a => L.push({ id:a.id, b:a.title, t:a.listed_at || a.first_listed_at || a.created_at, t0:a.first_listed_at || null })); await new Promise(z => setTimeout(z, 500)); }
+  if(L.length){ try{ await pzEkle("piyasa_analiz", { sembol:"UPBIT_GECMIS", kaynak:"upbitGecmis", veri:{ t:Date.now(), L } }); rdYaz("rdUGT3", Date.now()); console.log(`upbit gecmis: ${L.length} duyuru`); toast(`📥 Upbit duyuru geçmişi indirildi (${L.length})`); }catch(e){ hata = "yazma: " + (e?.message || e); } }
+  if(!L.length || hata) try{ await pzEkle("piyasa_analiz", { sembol:"UPBIT_GECMIS_HATA", kaynak:"upbitGecmisHata", veri:{ t:Date.now(), hata, n:L.length, pc:!!window.arsaPC, ua:navigator.userAgent.slice(0, 120) } }); }catch(e){} }
 setTimeout(() => { try{ rdUpbitGecmis(); }catch(e){} }, 45000);
 
 // v3.0 hiz: uygulama acildiktan sonra bos anda grafik kutuphanesi + bot verisi + piyasa listeleri isitilir; Piyasalar ve detay aninda acilir
