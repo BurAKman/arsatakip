@@ -3,7 +3,7 @@
 // Strateji: HTML her zaman once agdan (guncelleme aninda gelsin),
 // gorseller ve kutuphaneler once onbellekten (hizli acilsin).
 
-const SURUM = "cc-v333";
+const SURUM = "cc-v334";
 const TEMEL = [
   "./",
   "./index.html",
