@@ -613,6 +613,7 @@ async function bistAksam(eski){ const A = { gecmis:[], ...(eski || {}) }, simdi 
   try{ await bistDerin(A, { simdi, gun, dk, hg, tg }); }catch(e){ console.log("BIST botu (derin tepki):", e.message); }
   try{ await bistFK(A, { simdi, gun, dk, hg, tg }); }catch(e){ console.log("BIST F/K sepeti:", e.message); }
   try{ await ozelHisse(A, { simdi, gun, dk, hg, tg }); }catch(e){ console.log("ozel hisse:", e.message); }
+  try{ await btcKural(A); }catch(e){}
   A.t = simdi; return A; }
 // v6.26 BIST BOTU · DERIN TEPKI v1. Parametreler 1 Ara 2026'da donduruldu (duzeltilmis test: 134 sinyal/81 gun, acilistan al +%5 hedef:
 // islem basi +%1,46 net, esli kontrole fark +%1,98 [+0,09, +4,08], 50.000 -> 75.339 TL / 31 ay, ayni donem XU100 +%9,4). Ayri 50.000 TL sanal kasa.
@@ -724,6 +725,11 @@ async function ozelHisse(A, c){ const { simdi, gun, dk, hg, tg } = c; if(A.ozel?
       O.L.push({ kod, f, deg:T0.deg ?? null, fk:fkS ?? null, pddd:T0.pddd ?? null, tem:T0.tem ?? null, pd:T0.pd || null, y52h:+y52h.toFixed(2), y52l:+y52l.toFixed(2), ma50:+ma(50).toFixed(2), ma200:+ma(200).toFixed(2), beta:vx > 0 ? +(cv/vx).toFixed(2) : null,
         gor1a:gor(21), gor3a:gor(63), gor1y:gor(250), K:K.slice(-8), FKG, fkYuzdelik:yuzdelik, DV:DV.slice(-12), dvOrt:(() => { const Z = DV.filter(d => d.onX != null); return Z.length ? { n:Z.length, onX:+(Z.reduce((t, d) => t + d.onX, 0)/Z.length).toFixed(1), snX:+(Z.reduce((t, d) => t + d.snX, 0)/Z.length).toFixed(1), onArti:Z.filter(d => d.onX > 0).length } : null; })() }); }catch(e){ console.log("ozel hisse", kod, e.message); } await bekle(300); }
   if(O.L.length){ A.ozel = O; console.log(`ozel takip: ${O.L.map(x => `${x.kod} F/K ${x.fk?.toFixed?.(1) ?? "-"} (kendi gecmisinde %${x.fkYuzdelik ?? "-"}) temettu %${x.tem?.toFixed?.(1) ?? "-"}`).join(" · ")}`); } }
+
+// v6.40 BTC BIRIKTIRME KURALI: gunluk kapanis 100 gunluk ortalamanin ustundeyse biriktir/tut, altindaysa bekle (1 Ara 2026 testi: 2018'den beri al-tut yillik +%18 / en derin -%81, bu kural yillik +%37 / -%40; son 4 yilda getiri ayni, dusus yarisi)
+async function btcKural(A){ if(A.btc && Date.now() - A.btc.t < 3*3600000) return; try{ const K = await jget(`${BN}/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=130`), c = K.slice(0, -1).map(k => +k[4]), n = c.length, ma = q => c.slice(n - q).reduce((t, v) => t + v, 0)/q;
+    const ma100 = ma(100), ust = c[n - 1] > ma100; let gun = 0; for(let i = n - 1; i >= 100; i--){ const m = c.slice(i - 99, i + 1).reduce((t, v) => t + v, 0)/100; if((c[i] > m) === ust) gun++; else break; }
+    A.btc = { t:Date.now(), f:c[n - 1], ma100:+ma100.toFixed(0), ma50:+ma(50).toFixed(0), ust, gun, fark:+((c[n - 1]/ma100 - 1)*100).toFixed(1) }; }catch(e){ console.log("btc kurali:", e.message); } }
 let BULUT = null;
 // v6.8 ikinci aday listesi (PC'deki rdIvme ile ayni): 15 dk hacim ve islem sayisi, kendi 24 saatlik normaline gore
 async function ivmeHarita(semboller){ const P = {}, M = {}; for(const w of ["15m", "1d"]) for(let i = 0; i < semboller.length; i += 100){ try{ const j = await jget(`${BN}/api/v3/ticker?windowSize=${w}&type=MINI&symbols=${encodeURIComponent(JSON.stringify(semboller.slice(i, i + 100)))}`); (Array.isArray(j) ? j : []).forEach(t => { const b = t.symbol.slice(0, -4); (P[b] = P[b] || {})[w] = t; }); }catch(e){} }
