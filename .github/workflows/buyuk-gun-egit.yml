@@ -1,8 +1,7 @@
 # Buyuk gun alarmi modelini haftada bir yeniden egitir (son 150 gun, Binance TR coinleri, 1 saatlik mum). Sadece herkese acik piyasa verisi okur.
 name: buyuk-gun-egit
+# 2 Ara 2026: 15 gunluk ileri test boyunca model SABIT (GPT: hangi modeli olctugumuz belli olsun). Haftalik egitim kapali; 17 Ara sonrasi geri acilacak.
 on:
-  schedule:
-    - cron: "17 2 * * 1"
   workflow_dispatch: {}
 jobs:
   egit:

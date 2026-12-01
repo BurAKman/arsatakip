@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.44";
+const SURUM_MORDOR = "v 6.45";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29922,13 +29922,24 @@ function v642SicramaHtml(){ const S = v3Dur()?.bulut?.buyuk?.sicrama; if(!S?.L?.
 let RD_SL_B = null; { const eski = rdAldim; rdAldim = async function(b, s){ const r = await eski.apply(this, arguments); try{ if(RD_SL_B === b){ const L = rdTakip(), o = L.filter(x => x.b === b).sort((a, c) => c.t - a.t)[0]; if(o && !o.sl){ o.sl = .15; o.kaynak = "sicrama"; rdYaz("rdTakip", L); } } }catch(e){} RD_SL_B = null; return r; }; }
 // v6.43 Midas asgari tutar uyarisi: stop seviyesinde pozisyon ~250 TL'nin altina inerse Midas satisa izin vermeyebilir (WLFI'de yasandi)
 function rdMinUyari(b){ try{ const o = rdTakip().filter(x => x.b === b).sort((a, c) => c.t - a.t)[0] || rdEmir().filter(x => x.b === b).slice(-1)[0]; if(!o) return; const tl = +o.tl || 0, sl = o.sl || .07, stopta = tl*(1 - sl);
-    if(stopta < RD_MIDAS_MIN) toast(`⚠️ ${b}: ${Math.round(tl)} TL'lik pozisyon −%${Math.round(sl*100)} stopta ${Math.round(stopta)} TL'ye iner; Midas asgarisi (~250 TL) yüzünden satamayabilirsin. Tek seferde satılabilir kalması için en az ${Math.ceil(RD_MIDAS_MIN/(1 - sl)/10)*10} TL al.`);
-    else if(!rdBMod(o)) toast(`ℹ️ ${b}: ${Math.round(tl)} TL'de yarısını ayrı satmak Midas asgarisine takılır; tamamı +%7'de satılacak. Yarısını koşturmak için en az ${Math.ceil(2*RD_MIDAS_MIN/(1 - sl)/10)*10} TL gerekir.`); }catch(e){} }
+    if(stopta < RD_MIDAS_MIN) toast(`⚠️ ${b}: ${Math.round(tl)} TL'lik pozisyon −%${Math.round(sl*100)} stopta ~${Math.round(stopta)} TL eder. Midas'ta asgari tutar coine göre değişiyor (WLFI'de 250 TL'ydi); bu coinin asgarisi bunun üstündeyse stopta satamayabilirsin. Midas'ın satış ekranındaki asgariye bir bak.`);
+    else if(!rdBMod(o)) toast(`ℹ️ ${b}: ${Math.round(tl)} TL'de kalan yarı stopta ~${Math.round(tl/2*(1 - sl))} TL eder (250 TL asgari varsayımının altında); tamamı +%7'de satılacak.`); }catch(e){} }
 { const e1 = rdAldim; rdAldim = async function(b){ const r = await e1.apply(this, arguments); rdMinUyari(b); return r; }; }
 { const e2 = rdEmirVer; rdEmirVer = async function(b){ const r = await e2.apply(this, arguments); rdMinUyari(b); return r; }; }
 { const eskiA = v641AltinHtml; v641AltinHtml = function(){ return v642SicramaHtml() + eskiA(); }; }
 { const st = document.createElement("style"); st.textContent = `.v642R{font-size:12.5px;padding:6px 10px;border-radius:10px;background:rgba(255,154,90,.06);border:1px solid rgba(255,154,90,.22);margin:6px 0;color:#E9D7CB}.v642R.orta{border-color:rgba(255,154,90,.5);background:rgba(255,154,90,.1)}.v642R.ust{border-color:#FF9A5A;background:rgba(255,154,90,.18)}.v642R b{color:#FFB487}
 .v642K{border-color:#FF9A5A!important;background:linear-gradient(135deg,rgba(255,154,90,.16),rgba(255,154,90,.04))!important;box-shadow:0 0 22px rgba(255,154,90,.18)!important}.v642T{background:#FF9A5A!important}`; document.head.appendChild(st); }
+/* v6.45 SANAL KARNE: bot her radar / sicrama / buyuk gun sinyalini ve ayni anda secilen kontrol coinini (hacim + 24 sa oynaklik eslesmeli) ayni kurallarla izler:
+   Y = tamami +%7 / -stop / 96 sa · D = yarisi +%7, kalan 4 sa iz stop, 10 gun · stop: sicrama -%15, digerleri -%7 · maliyet %0,75. Model surumu 15 gun sabit. */
+function v645KarneHtml(){ try{ const O = v3Dur().oto; if(!O) return ""; const K = (O.kapali || []).filter(x => x.netD != null), A = (O.acik || []).filter(x => x.YD);
+    const grup = (tur) => { const S = K.filter(x => x.tur === tur), C = K.filter(x => x.tur === "kontrol" && x.esTur === tur), ac = A.filter(x => x.tur === tur).length, acK = A.filter(x => x.tur === "kontrol" && x.esTur === tur).length;
+      const sat = (ad, X, n0) => { if(!X.length) return `<tr><td>${ad}</td><td colspan="6" class="soluk">henüz kapanan yok${n0 ? ` · ${n0} açık` : ""}</td></tr>`; const o = k => X.reduce((t, x) => t + (+x[k] || 0), 0)/X.length, y = v => `<b class="${v >= 0 ? "art" : "az"}">${v >= 0 ? "+" : ""}${v.toFixed(2).replace(".", ",")}%</b>`;
+        return `<tr><td>${ad}</td><td class="sag">${X.length}${n0 ? ` <small class="soluk">+${n0} açık</small>` : ""}</td><td class="sag">${new Set(X.map(x => x.b)).size}</td><td class="sag">${X.filter(x => x.j20).length} <small class="soluk">(${X.filter(x => x.j20Once).length} stoptan önce)</small></td><td class="sag">${y(o("netY"))}</td><td class="sag">${y(o("netD"))}</td><td class="sag">${y(X.reduce((t, x) => t + x.netD, 0))}</td></tr>`; };
+      return sat({ erken:"🚀 Radar erken", ilk:"🟡 Çok erken", gec:"🔥 Uçmuş", buyuk:"🏆 Büyük gün", sicrama:"🚀 Sıçrama" }[tur] || tur, S, ac) + sat(`<small class="soluk">↳ eşleşmiş kontrol</small>`, C, acK); };
+    const turler = ["sicrama", "buyuk", "erken"].filter(t => K.some(x => x.tur === t) || A.some(x => x.tur === t));
+    return `<div class="v640K"><b style="font-size:15px">🧪 Sanal karne · yeni kurallar (2 Ara 2026'dan itibaren)</b><small class="soluk">Her sinyal ve aynı anda seçilen kontrol coini aynı kuralla izlenir. Y = tamamı +%7 · D = yarısı +%7, kalan yarı iz süren stop, 10 gün · stop: sıçrama −%15, diğerleri −%7 · maliyet %0,75 · model sürümü 15 gün sabit. Alım robotuna geçiş şartı: aynı kuralla hem nakitten hem kontrolden iyi net.</small>
+      ${turler.length ? `<table class="v640T"><thead><tr><th>Tür</th><th class="sag">Kapanan</th><th class="sag">Coin</th><th class="sag">+%20 gördü</th><th class="sag">Net Y</th><th class="sag">Net D</th><th class="sag">Toplam D</th></tr></thead><tbody>${turler.map(grup).join("")}</tbody></table>` : `<small class="soluk">Kayıtlar birikmeye başlayınca burada görünecek (ilk kapanışlar ~4 gün sonra; 10 günlük işlemler açık gösterilir).</small>`}</div>`; }catch(e){ return ""; } }
+{ const e = bdKartHtml; bdKartHtml = () => v645KarneHtml() + e(); }
 /* v6.27 BEKLEYEN EMIRLER: Midas'ta limit emir verilen coin radardan dusse de kaybolmaz. Kart bilgisi (hedefler) emir aninda saklanir; "✅ Doldu" ile takibe gecer. */
 const rdEmir = () => rdOku("rdEmir", []);
 async function rdEmirVer(b, s, elle){ let x = RD.tum.find(o => o.b === b) || RD.L.find(o => o.b === b) || null;
