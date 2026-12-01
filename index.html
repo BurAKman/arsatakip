@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.9";
+const SURUM_MORDOR = "v 6.10";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29506,7 +29506,7 @@ async function rdIvme(L){ const M = {}, S = [...new Set(L.map(x => x.b + "USDT")
   for(const w of ["15m", "1d"]) for(let i = 0; i < S.length; i += 100){ try{ const u = `https://data-api.binance.vision/api/v3/ticker?windowSize=${w}&type=MINI&symbols=${encodeURIComponent(JSON.stringify(S.slice(i, i + 100)))}`; const j = await (await fetch(u)).json();
       (Array.isArray(j) ? j : []).forEach(t => { const b = t.symbol.slice(0, -4); (P[b] = P[b] || {})[w] = t; }); }catch(e){} }
   for(const [b, o] of Object.entries(P)){ const k = o["15m"], g = o["1d"]; if(!k || !g) continue; const qN = (+g.quoteVolume || 0)/96, cN = (+g.count || 0)/96;
-    M[b] = { iv:qN > 0 ? +((+k.quoteVolume || 0)/qN).toFixed(1) : 0, ic:cN > 0 ? +((+k.count || 0)/cN).toFixed(1) : 0, m15:+k.openPrice > 0 ? +((+k.lastPrice/+k.openPrice - 1)*100).toFixed(1) : 0 }; }
+    M[b] = { iv:qN > 0 ? (+k.quoteVolume || 0)/qN : 0, ic:cN > 0 ? (+k.count || 0)/cN : 0, m15:+k.openPrice > 0 ? (+k.lastPrice/+k.openPrice - 1)*100 : 0, q15:+k.quoteVolume || 0, n15:+k.count || 0 }; }   // v6.9 ham deger: karar yuvarlanmamis sayiyla, ekranda yuvarlanir
   return M; }
 async function rdTara(elle){
   if(RD.is || !ME?.id) return; if(!elle && Date.now() - RD.t < 3.5*60000) return; RD.is = true;
@@ -29523,8 +29523,8 @@ async function rdTara(elle){
     RD.tum = L; RD.kur = kur;
     // aday: 24 saatte kipirdayanlar + hacmi en hizli artanlar (once cok yukselenler)
     const aday = L.filter(x => x.ch > 1).sort((a, b) => b.ch - a.ch).slice(0, 60); aday.forEach(x => x.aday = "24s");
-    const IV = await rdIvme(L); L.forEach(x => { if(IV[x.b]){ x.iv15 = IV[x.b].iv; x.ic15 = IV[x.b].ic; x.m15 = IV[x.b].m15; } });
-    L.filter(x => !aday.includes(x) && x.iv15 >= 3 && x.ic15 >= 2 && x.m15 > .5).sort((a, b) => b.iv15 - a.iv15).slice(0, 30).forEach(x => { x.aday = "ivme"; aday.push(x); });
+    const IV = await rdIvme(L); L.forEach(x => { if(IV[x.b]){ x.iv15 = IV[x.b].iv; x.ic15 = IV[x.b].ic; x.m15 = IV[x.b].m15; x.q15 = IV[x.b].q15; x.n15 = IV[x.b].n15; } x.top60 = aday.includes(x); x.ivmeGecti = x.iv15 >= 3 && x.ic15 >= 2 && x.m15 > .5 && x.q15 >= 20000 && x.n15 >= 40; });
+    L.filter(x => !aday.includes(x) && x.ivmeGecti).sort((a, b) => b.iv15 - a.iv15).slice(0, 30).forEach(x => { x.aday = "ivme"; aday.push(x); });
     const S = [], FN = await rdFonlama(), TR = await rdTrend();
     await Promise.all(aday.map(async x => { try{ const K = await rdJ(`/api/v3/klines?symbol=${x.s}&interval=1h&limit=170`); if(!Array.isArray(K) || K.length < 30) return;
       const c = K.map(k => +k[4]), v = K.map(k => +k[7] || +k[5]*+k[4]), n = K.length, tamam = (Date.now() - +K[n - 1][0])/3600000;
@@ -29545,7 +29545,7 @@ async function rdTara(elle){
       // emir akisi: son 6 saatte agresif alicinin payi (Binance kline: 10. alan = taker alis tutari) — v6.8: skordan ONCE hesaplanir (+6 bonus PC'de hic verilmiyordu)
       { let a = 0, t = 0; for(let j = n - 6; j < n; j++){ a += +K[j][10] || 0; t += +K[j][7] || 0; } x.alici = t > 0 ? +(a/t*100).toFixed(0) : null; }
       rdSkor(x); if(x.alici != null && x.alici >= 58){ x.skor = Math.min(100, x.skor + 6); x.neden.unshift(`işlemlerin %${x.alici}'i agresif alıcı`); }
-      if(x.iv15 >= 6 && x.ic15 >= 3){ x.neden.unshift(`son 15 dk'da hacim normalin ${x.iv15} katı${x.m15 ? ` (fiyat ${x.m15 > 0 ? "+" : ""}${x.m15}%)` : ""}`); x.skor = Math.min(100, x.skor + 5); }
+      if(x.iv15 >= 6 && x.ic15 >= 3){ x.neden.unshift(`son 15 dk'da hacim normalin ${x.iv15.toFixed(1)} katı${x.m15 ? ` (fiyat ${x.m15 > 0 ? "+" : ""}${x.m15.toFixed(1)}%)` : ""}`); x.skor = Math.min(100, x.skor + 5); }
       if((hk >= 4 && m4 >= .06 || x.iv15 >= 6 && x.ic15 >= 3 && x.m15 >= 3) && m4 <= .4 && dipten <= .6) S.push({ ...x, tur:"erken" });   // v6.8: 15 dk patlamasi da erken sayilir
       // v6.0.8 COK ERKEN: hacim isiniyor (2,5x+), fiyat henuz %2-6, alici baskin (%55+), kaldiracli kalabalik yok (fonlama sismemis) -> trene kalabaliktan once
       else if(hk >= 2.5 && m4 >= .02 && m4 < .06 && (x.alici == null || x.alici >= 55) && !(FN[x.b] > .05) && dipten <= .3) S.push({ ...x, tur:"ilk" });
@@ -29553,7 +29553,7 @@ async function rdTara(elle){
     S.forEach(x => { if(x.tur === "erken" || x.tur === "ilk") return; }); RD.t = Date.now(); RD.durum = ""; try{ rdYaz("rdSon", { t:RD.t, L:S.map(x => ({ ...x })), tum:L.map(x => ({ b:x.b, s:x.s, q:x.q, f:x.f, ftl:x.ftl, ch:x.ch, qv:x.qv, hk:x.hk, m4:x.m4, m1:x.m1 })), kur }); }catch(e){} const sr = t => ({ ilk:0, erken:1, gec:2 })[t] ?? 3; RD.L = S.sort((a, b) => sr(a.tur) - sr(b.tur) || (b.skor || 0) - (a.skor || 0));
     // v6.7 ham sinyal kaydi: her tur (erken / cok erken / ucmus) bulutta otomatik sanal takibe girer (ayni coin+tur 12 saatte bir)
     try{ const hg = rdOku("rdHamGor", {}), hn = S.filter(x => Date.now() - (hg[x.b + "|" + x.tur] || 0) > 12*3600000); for(const k of Object.keys(hg)) if(Date.now() - hg[k] > 2*86400000) delete hg[k];
-      if(hn.length){ hn.forEach(x => hg[x.b + "|" + x.tur] = Date.now()); rdYaz("rdHamGor", hg); await pzEkle("piyasa_analiz", { sembol:"RADAR_HAM", kaynak:"rdHam", veri:{ t:Date.now(), L:hn.map(x => ({ b:x.b, s:x.s, f:x.f, hk:x.hk, m4:x.m4, tur:x.tur, skor:x.skor, fon:x.fon, oi:x.oi, dd7:x.dd7, alici:x.alici, iv15:x.iv15 ?? null, ic15:x.ic15 ?? null, m15:x.m15 ?? null, aday:x.aday || null, t:Date.now() })) } }); } }catch(e){}
+      if(hn.length){ hn.forEach(x => hg[x.b + "|" + x.tur] = Date.now()); rdYaz("rdHamGor", hg); await pzEkle("piyasa_analiz", { sembol:"RADAR_HAM", kaynak:"rdHam", veri:{ t:Date.now(), L:hn.map(x => ({ b:x.b, s:x.s, f:x.f, hk:x.hk, m4:x.m4, tur:x.tur, skor:x.skor, fon:x.fon, oi:x.oi, dd7:x.dd7, alici:x.alici, iv15:x.iv15 ?? null, ic15:x.ic15 ?? null, m15:x.m15 ?? null, q15:x.q15 ?? null, n15:x.n15 ?? null, top60:!!x.top60, ivmeGecti:!!x.ivmeGecti, aday:x.aday || null, t:Date.now() })) } }); } }catch(e){}
     // gecmis + bildirim (ayni coin 12 saatte bir)
     const esik = +rdOku("rdEsik", 0) || 0, gor = rdOku("rdGor", {}), G = rdOku("rdGecmis", []), yeni = S.filter(x => x.tur === "erken" && (x.skor || 0) >= esik && !(Date.now() - (gor[x.b] || 0) < 12*3600000)), MDS = rdMidas(), bildir = yeni.filter(x => MDS[x.b] !== "yok");
     if(yeni.length){ yeni.forEach(x => { gor[x.b] = Date.now(); G.unshift({ b:x.b, s:x.s, q:x.q, f:x.f, t:Date.now(), hk:x.hk, m4:x.m4, tur:x.tur, skor:x.skor }); }); rdYaz("rdGor", gor); rdYaz("rdGecmis", G.slice(0, 40));
@@ -29622,6 +29622,7 @@ function bmKart(tip, ad, ozet, K){ if(!K) return ""; const S = bmIst(K), fren = 
       <div><small>Biten işlem</small><b>${S.n}</b></div><div><small>Başarı oranı</small><b>${S.isb == null ? "—" : "%" + Math.round(S.isb)}</b><i>${S.kazanan} kazanç · ${S.kaybeden} kayıp</i></div>
       <div><small>Ort. kazanç / kayıp</small><b><span class="art">${S.ortKaz == null ? "—" : bmTlI(S.ortKaz)}</span> / <span class="az">${S.ortKay == null ? "—" : bmTlI(S.ortKay)}</span></b></div><div><small>Kâr faktörü</small><b>${S.pf == null ? "—" : S.pf.toFixed(2).replace(".", ",")}</b><i>1 üstü = kazanç kayıptan büyük</i></div>
       <div><small>En iyi / en kötü</small><b><span class="art">${S.enIyi == null ? "—" : bmTlI(S.enIyi)}</span> / <span class="az">${S.enKotu == null ? "—" : bmTlI(S.enKotu)}</span></b></div><div><small>Açık işlem</small><b>${S.acik}</b><i>${S.bagli ? bmTl(S.bagli) + " bağlı" : "nakitte"}</i></div></div>
+    ${K.v69 ? (() => { const fark = S.deger - K.v69.bakiye, E = K.huni?.ele || {}, ne = Object.entries(E).sort((a, b) => b[1] - a[1]).slice(0, 3); return `<div class="b59V69"><span>🧭 Yeni kurallardan (v6.9, ${new Date(K.v69.t).toLocaleDateString("tr-TR", { day:"numeric", month:"short" })}) beri: <b class="${fark >= 0 ? "art" : "az"}">${bmTlI(fark)}</b></span>${K.huni ? `<span class="soluk">Son tur: ${K.huni.aday} aday${ne.length ? " · elenme: " + ne.map(([k, v]) => `${esc(k)} ${v}`).join(", ") : ""}${K.huni.kabul ? ` · ${K.huni.kabul} kabul` : ""}</span>` : ""}</div>`; })() : ""}
     ${bmEgri((K.egri || []).slice(-600))}<p class="b59Ozet">${ozet} Başlangıç ${bmTl(K.bas)} · zirveden en derin düşüş %${Math.round((K.maxDus || 0)*100)}.</p></section>`; }
 function b59Ciz(){
   const k = document.getElementById("bmS"); if(!k) return; const B = PZ.bot || {}, r = B.row, K = r?.kasa, d = r?.durum || {}, akt = pzBotAktif();
@@ -29897,9 +29898,9 @@ V3_PANEL.petrol = function(k){ const Z = v3Dur().petrol, L = Z?.L || {}, f = v =
 /* ---------- v6.6 BULUT TAKIP SENKRONU ----------
    "Aldim" listesi degisince buluta yazilir; PC kapaliyken bot (15 dk'da bir) SAT kurallarini kontrol edip telefona bildirim atar. Radar taramasi da PC kapaliyken bulutta surer. */
 let RD_SENK = rdOku("rdSenkImza", "");
-async function rdTakipSenk(){ if(!ME?.id) return; try{ const L = rdTakip(), imza = JSON.stringify(L.map(o => [o.b, +(+o.giris).toPrecision(6), o.tl, o.t, o.durum, (o.tepe || 0) >= o.giris*1.15 ? 1 : 0]));
+async function rdTakipSenk(){ if(!ME?.id) return; try{ const L = rdTakip(), imza = JSON.stringify(L.map(o => [o.b, +(+o.giris).toPrecision(6), o.tl, o.t, o.durum, o.tepe > o.giris ? Math.floor(Math.log(o.tepe/o.giris)/Math.log(1.05)) : 0]));   // v6.9: tepe her %5 yukseldiginde de senkron
     const MY = Object.entries(rdMidas()).filter(([, v]) => v === "yok").map(([b]) => b).sort(); const imza2 = imza + "|" + MY.join(","); if(imza2 === RD_SENK) return; const kur = RD.kur || PZ.usd || 42;
-    const V = L.map(o => { const x = RD.tum.find(q => q.b === o.b), oran = x?.ftl && x?.f ? x.ftl/x.f : kur; return { b:o.b, giris:o.giris, tepe:o.tepe || o.giris, tl:o.tl, t:o.t, durum:o.durum, oran }; });
+    const V = L.map(o => { const x = RD.tum.find(q => q.b === o.b), oran = x?.q === "USDT" && x?.ftl && x?.f ? x.ftl/x.f : kur; return { b:o.b, giris:o.giris, tepe:o.tepe || o.giris, tl:o.tl, t:o.t, durum:o.durum, oran, quote:"USDT", oranT:Date.now() }; });   // v6.9: oran HER ZAMAN TL / USDT (TRY paritesinde x.f zaten TL oldugu icin eskiden ~1 gidiyordu)
     await pzEkle("piyasa_analiz", { sembol:"RADAR_TAKIP", kaynak:"rdTakipSenk", veri:{ t:Date.now(), L:V, midasYok:MY } }); RD_SENK = imza2; rdYaz("rdSenkImza", imza2); }catch(e){ console.log("takip senk", e?.message); } }
 setInterval(rdTakipSenk, 60000); setTimeout(rdTakipSenk, 20000);
 
@@ -29925,7 +29926,7 @@ function rdOtoKarne(){ const O = v3Dur().oto; if(!O) return `<div class="rdOto">
         <small>${Kc.slice(0, 10).map(k => `${esc(k.b)}${rdAd(k.b)?.ad ? ` <span class="soluk">(${esc(rdAd(k.b).ad)})</span>` : ""} +${k.y}% <span class="soluk">${k.durum}${k.gecikmeDk != null ? ` (${k.gecikmeDk} dk)` : ""} · ${new Date(k.t).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })}</span>`).join(" · ")}</small></div>`; })()}
     ${vurgun.length ? `<small><b>🎯 Vurgun yapanlar (+%35 tepe):</b> ${vurgun.map(x => `${esc(x.b)}${rdAd(x.b)?.ad ? ` <span class="soluk">(${esc(rdAd(x.b).ad)})</span>` : ""} ${pc(x.tepeY)} <span class="soluk">${dk(x.tepeDk)}'da · ${TUR[x.tur] || x.tur} · skor ${x.skor ?? "—"} · hacim ${x.hk ?? "—"}x</span>`).join(" · ")}</small>` : ""}
     ${A.length ? `<details><summary class="soluk" style="cursor:pointer;font-size:12.5px">Açık sanal takipler (${A.length})</summary><div class="pzTabloSar"><table class="pzT"><tbody>${A.slice().sort((a, b) => (b.kz ?? 0) - (a.kz ?? 0)).map(a => `<tr><td>${rdCoin(a.b)} <small class="soluk">${TUR[a.tur] || a.tur} · skor ${a.skor ?? "—"} · ${a.kaynak === "bulut" ? "☁️" : "🖥️"}</small></td><td class="sag">şimdi ${pc(a.kz)}</td><td class="sag">tepe ${pc(a.tepeY)} <small>${dk(a.tepeDk)}</small>${a.aDurum ? ` <small class="soluk">· ${a.aDurum}</small>` : ""}${a.gecis?.length ? ` <small class="soluk">· geçiş: ${a.gecis.map(g => g.tur).join("→")}</small>` : ""}</td><td class="sag soluk"><small>${new Date(a.t).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })}</small></td></tr>`).join("")}</tbody></table></div></details>` : ""}</div>`; }
-{ const st = document.createElement("style"); st.textContent = `.rdOto{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:rgba(91,157,255,.06);border:1px solid rgba(91,157,255,.25);margin:10px 0}.rdOto small{font-size:11.5px;line-height:1.45}.rdMYok{opacity:.55}
+{ const st = document.createElement("style"); st.textContent = `.rdOto{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:rgba(91,157,255,.06);border:1px solid rgba(91,157,255,.25);margin:10px 0}.rdOto small{font-size:11.5px;line-height:1.45}.rdMYok{opacity:.55}.b59V69{display:flex;flex-direction:column;gap:2px;font-size:12px;padding:8px 10px;border-radius:8px;background:rgba(91,157,255,.07);margin:6px 0}
 .rdCoin{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}.rdCoin img,.rdCoinH{width:22px;height:22px;border-radius:50%;flex:none;object-fit:cover;background:rgba(255,255,255,.06)}.rdCoin.b img,.rdCoin.b .rdCoinH{width:34px;height:34px}
 .rdCoin>span{display:flex;flex-direction:column;line-height:1.15;min-width:0}.rdCoin small{font-size:11.5px;color:#9A98A0;font-weight:500;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rdCoin.b b{font-size:20px;letter-spacing:.2px}.rdCoin.b small{font-size:12.5px}
 .rdCoinH{display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:800;color:#C9C7CE}.rdKBas{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}.rdMTag{font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;margin-left:6px}.rdMTag.yok{background:rgba(255,107,107,.15);color:#FF8A8A}.rdMTag.var{background:rgba(79,208,138,.15);color:#4FD08A}
