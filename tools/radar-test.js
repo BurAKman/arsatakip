@@ -14,13 +14,13 @@ function e60(K, i0, g){ for(let i = i0; i < Math.min(K.n, i0 + 12); i++){ const 
 (async () => { const t0 = Date.now(), L = await trListe(); console.log(`TR evreni: ${L.length} coin`);
   const bitis = Math.floor(Date.now()/M5)*M5 - M5, bas = bitis - (GUN*288 + ISINMA)*M5, D = {};
   let say = 0; const kuyruk = [...L];
-  await Promise.all(Array.from({ length:6 }, async () => { while(kuyruk.length){ const b = kuyruk.shift(); const K = { t:[], o:[], h:[], l:[], c:[], q:[], n:[], tb:[] }; let s = bas;
-      try{ while(s < bitis){ const r = await j(`${BN}/api/v3/klines?symbol=${b}USDT&interval=5m&startTime=${s}&limit=1000`); if(!Array.isArray(r) || !r.length) break; for(const m of r){ if(+m[0] > bitis) break; K.t.push(+m[0]); K.o.push(+m[1]); K.h.push(+m[2]); K.l.push(+m[3]); K.c.push(+m[4]); K.q.push(+m[7]); K.n.push(+m[8]); K.tb.push(+m[10]); } s = +r[r.length - 1][0] + M5; if(r.length < 1000) break; await bekle(60); } }catch(e){}
+  await Promise.all(Array.from({ length:6 }, async () => { while(kuyruk.length){ const b = kuyruk.shift(); const K = { t:[], o:[], h:[], l:[], c:[], q:[], cnt:[], tb:[] }; let s = bas;
+      try{ while(s < bitis){ const r = await j(`${BN}/api/v3/klines?symbol=${b}USDT&interval=5m&startTime=${s}&limit=1000`); if(!Array.isArray(r) || !r.length) break; for(const m of r){ if(+m[0] > bitis) break; K.t.push(+m[0]); K.o.push(+m[1]); K.h.push(+m[2]); K.l.push(+m[3]); K.c.push(+m[4]); K.q.push(+m[7]); K.cnt.push(+m[8]); K.tb.push(+m[10]); } s = +r[r.length - 1][0] + M5; if(r.length < 1000) break; await bekle(60); } }catch(e){}
       if(K.t.length > ISINMA + 300){ K.n0 = K.t.length; K.n = K.t.length; D[b] = K; } if(++say % 100 === 0) console.log(`veri: ${say}/${L.length}`); } }));
   const C = Object.keys(D); console.log(`5 dk verisi olan: ${C.length} coin · ${GUN} gün · ${((Date.now() - t0)/1000).toFixed(0)} sn`);
   // ortak zaman ekseni ve onek toplamlar
   const ZT = []; for(let t = bas + ISINMA*M5; t <= bitis; t += M5) ZT.push(t);
-  for(const b of C){ const K = D[b], P = [0], N = [0], T = [0]; for(let i = 0; i < K.n; i++){ P.push(P[i] + K.q[i]); N.push(N[i] + K.n[i]); T.push(T[i] + K.tb[i]); } K.P = P; K.N = N; K.T = T; K.idx = new Map(K.t.map((t, i) => [t, i])); }
+  for(const b of C){ const K = D[b], P = [0], N = [0], T = [0]; for(let i = 0; i < K.n; i++){ P.push(P[i] + K.q[i]); N.push(N[i] + K.cnt[i]); T.push(T[i] + K.tb[i]); } K.P = P; K.N = N; K.T = T; K.idx = new Map(K.t.map((t, i) => [t, i])); }
   const top = (K, a, b, A) => A[b] - A[a];   // [a, b)
   function oz(K, i){ if(i < ISINMA + 30) return null; const c = K.c[i], q24 = top(K, i - 287, i + 1, K.P), ch = c/K.c[i - 288] - 1;
     const son2 = top(K, i - 23, i + 1, K.P), tab = top(K, i - 311, i - 23, K.P)/24*2, hk = tab > 0 ? son2/tab : 0, m4 = c/K.c[i - 48] - 1;
