@@ -1,0 +1,24 @@
+const TVB="https://scanner.tradingview.com", UA={headers:{"User-Agent":"Mozilla/5.0"}};
+async function yahoo(s, iv, ar){ const r = await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${s}?interval=${iv}&range=${ar}`, UA)).json(), x = r.chart.result[0], q = x.indicators.quote[0]; return { t:x.timestamp, o:q.open, c:q.close }; }
+async function bistAksam(eski){ const A = { gecmis:[], ...(eski || {}) }, simdi = Date.now(), tr = new Date(simdi + 3*3600000), gun = tr.toISOString().slice(0, 10), dk = tr.getUTCHours()*60 + tr.getUTCMinutes(), hg = tr.getUTCDay();
+  // 1) liste (hafta ici 18:25-23:59, gunde bir)
+  if(hg >= 1 && hg <= 5 && dk >= 0 && A.son?.gun !== gun){ try{
+      const r = await fetch(`${TVB}/turkey/scan`, { method:"POST", headers:{ "Content-Type":"application/json", ...UA.headers }, body:JSON.stringify({ filter:[{ left:"type", operation:"equal", right:"stock" }, { left:"close", operation:"less", right:250 }], markets:["turkey"], columns:["name", "description", "close", "change", "Perf.1M", "average_volume_30d_calc", "Value.Traded", "high"], sort:{ sortBy:"Value.Traded", sortOrder:"desc" }, range:[0, 600] }) });
+      const j = await r.json(), X = await fetch(`${TVB}/turkey/scan`, { method:"POST", headers:{ "Content-Type":"application/json", ...UA.headers }, body:JSON.stringify({ symbols:{ tickers:["BIST:XU100"] }, columns:["close", "change", "Perf.1M"] }) }).then(r => r.json()), xu = X?.data?.[0]?.d;
+      const L = (j?.data || []).map(x => ({ kod:x.d[0], ad:x.d[1], f:+x.d[2], deg:+x.d[3], p1m:+x.d[4], tl:(+x.d[5] || 0)*(+x.d[2] || 0), bugunTl:+x.d[6] || 0 })).filter(x => /^[A-Z0-9]{3,6}$/.test(x.kod) && x.f > 0 && x.f <= 250 && x.tl >= 2e7 && x.deg < 9.5 && Number.isFinite(x.p1m));
+      const toplamTl = L.reduce((t, x) => t + x.bugunTl, 0); if(L.length > 50 && toplamTl > 1e9 && xu){ const x1m = +xu[2];
+        const sec = L.map(x => ({ ...x, rs:x.p1m - x1m })).sort((a, b) => b.rs - a.rs).slice(0, 3);
+        const satGun = (() => { let d = new Date(gun + "T12:00:00Z"), n = 0; while(n < 5){ d = new Date(d.getTime() + 86400000); if(d.getUTCDay() % 6) n++; } return d.toISOString().slice(0, 10); })();
+        A.son = { gun, t:simdi, xu100:{ f:+xu[0], deg:+xu[1], p1m:x1m }, kartlar:sec.map(x => ({ kod:x.kod, ad:x.ad, f:x.f, deg:x.deg, p1m:+x.p1m.toFixed(1), rs:+x.rs.toFixed(1), lot:Math.floor(250/x.f), satGun })) };
+        A.gecmis = [{ ...A.son, sonuc:null }, ...A.gecmis].slice(0, 120); console.log(`BIST aksam listesi ${gun}: ${sec.map(x => `${x.kod} (1 ayda +%${x.p1m.toFixed(0)}, endeks ${x1m.toFixed(1)}%)`).join(", ")}`); }
+      else console.log(`BIST aksam listesi: veri yetersiz ya da seans yok (${L.length} hisse, islem ${Math.round(toplamTl/1e9)} milyar TL)`); }catch(e){ console.log("BIST aksam listesi:", e.message); } }
+  // 2) karne: 6+ gunluk listeleri Yahoo gunluk veriyle puanla (ertesi acilis -> 5. islem gunu kapanis, %0,3 maliyet, XU100 ile)
+  for(const L of A.gecmis){ if(L.sonuc || simdi - L.t < 6*86400000 || simdi - (L.denemeT || 0) < 3*3600000) continue; L.denemeT = simdi; try{ const R = []; const xY = await yahoo("XU100.IS", "1d", "3mo"), xg = xY.t.map(t => new Date(t*1000 + 3*3600000).toISOString().slice(0, 10)), xi = xg.findIndex(g => g > L.gun);
+      if(xi < 0 || xi + 4 >= xg.length) continue; const xr = xY.c[xi + 4]/xY.o[xi] - 1;
+      for(const k of L.kartlar){ const Y = await yahoo(k.kod + ".IS", "1d", "3mo"), g = Y.t.map(t => new Date(t*1000 + 3*3600000).toISOString().slice(0, 10)), i = g.findIndex(d => d > L.gun); if(i < 0 || i + 4 >= g.length) continue;
+        const al = Y.o[i], sat = Y.c[i + 4]; R.push({ kod:k.kod, al:+al.toFixed(2), sat:+sat.toFixed(2), r:+((sat/al - 1 - .003)*100).toFixed(2), tl250:+(Math.floor(250/al)*(sat - al) - 250*.003).toFixed(2) }); }
+      if(R.length) L.sonuc = { t:simdi, R, ort:+(R.reduce((t, x) => t + x.r, 0)/R.length).toFixed(2), xu100:+((xr - .003)*100).toFixed(2) }; }catch(e){ console.log("BIST karne:", e.message); } }
+  const P = A.gecmis.filter(l => l.sonuc); A.karne = P.length ? { liste:P.length, islem:P.reduce((t, l) => t + l.sonuc.R.length, 0), ort:+(P.flatMap(l => l.sonuc.R.map(x => x.r)).reduce((t, v, _, a) => t + v/a.length, 0)).toFixed(2), artida:Math.round(P.flatMap(l => l.sonuc.R).filter(x => x.r > 0).length/P.flatMap(l => l.sonuc.R).length*100), xu100:+(P.reduce((t, l) => t + l.sonuc.xu100, 0)/P.length).toFixed(2), tl:+P.flatMap(l => l.sonuc.R.map(x => x.tl250)).reduce((t, v) => t + v, 0).toFixed(0) } : null;
+  A.t = simdi; return A; }
+
+(async()=>{ const A = await bistAksam(null); console.log(JSON.stringify(A.son, null, 1)); const B = await bistAksam({ gecmis:[{ gun:"2026-11-20", t:Date.now()-9*86400000, kartlar:A.son.kartlar }] }); console.log(JSON.stringify(B.gecmis.find(l=>l.gun==="2026-11-20")?.sonuc), JSON.stringify(B.karne)); })();
