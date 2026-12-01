@@ -67,6 +67,19 @@ function dayBoot(R, B = 1500){ const G = {}; for(const x of R){ (G[x.g] ||= []).
       S.push({ b, t, g:new Date(t + 3*H1).toISOString().slice(0, 10), x, y, n:net, nb:NB }); gecmis.push([bitis, y]); } }
   S.sort((a, b) => a.t - b.t); const T0 = S[0].t, T1 = S[S.length - 1].t, kes = T0 + (T1 - T0)*.6, TR = S.filter(s => s.t < kes - 4*864e5), TE = S.filter(s => s.t >= kes);
   console.log(`ornek ${S.length} · egitim ${TR.length} (${TR[0].g}→${TR[TR.length - 1].g}) · test ${TE.length} (${TE[0].g}→${TE[TE.length - 1].g}) · ${((Date.now() - t0)/1000).toFixed(0)} sn`);
+  if(process.env.REJIM){ // PIYASA HAVASI: gunluk taban (tum coinler) ve radar-erken alt kumesi; o gun bilinen gecmis hava ile kosullu
+    const G = {}; for(const s of S){ (G[s.g] ||= { a:[], r:[], y:[] }); G[s.g].a.push(s.n); G[s.g].y.push(s.y); if(s.x[21]) G[s.g].r.push(s.n); }
+    const gunler = Object.keys(G).sort(), gi = new Map(gunler.map((g, i) => [g, i])), gn = gunler.map(g => ort(G[g].a));
+    console.log("gunluk taban net (ilk 10 / son 10): " + gn.slice(0, 10).map(v => v.toFixed(1)).join(" ") + " ... " + gn.slice(-10).map(v => v.toFixed(1)).join(" "));
+    for(const [ad, a, b] of [["5-11 gun once (bilinen)", 5, 11], ["5-7 gun once", 5, 7], ["5-18 gun once", 5, 18]]){ const R = { ar:[], ek:[], arR:[], ekR:[] };
+      for(let i = b; i < gunler.length; i++){ const h = ort(gn.slice(i - b, i - a + 1)), g = G[gunler[i]]; (h > 0 ? R.ar : R.ek).push(gn[i]); if(g.r.length) (h > 0 ? R.arR : R.ekR).push(ort(g.r)); }
+      console.log(`HAVA ${ad}: gecmis hava ARTI iken ertesi gun taban ${f2(ort(R.ar))} (${R.ar.length} gun), radar-erken ${f2(ort(R.arR))} (${R.arR.length}) | EKSI iken taban ${f2(ort(R.ek))} (${R.ek.length} gun), radar-erken ${f2(ort(R.ekR))} (${R.ekR.length})`); }
+    // gunluk getirilerin oto korelasyonu (5 gun arayla)
+    { const X = gn.slice(0, -5), Y = gn.slice(5), mx = ort(X), my = ort(Y); let cv = 0, vx = 0, vy = 0; X.forEach((x, k) => { cv += (x - mx)*(Y[k] - my); vx += (x - mx)**2; vy += (Y[k] - my)**2; }); console.log(`5 gun arayla gunluk taban korelasyonu: ${(cv/Math.sqrt(vx*vy)).toFixed(2)}`); }
+    // anlik bilinen hava: son 4 gunde coinlerin ne kadari 7 gun dibinden +%15 yukarida? (diptenYuk7g) ve BTC kosullari
+    for(const [ad, f] of [["BTC 24s > +%1,3", s => s.x[15] > .013], ["BTC 50g ort. %13+ altinda", s => s.x[16] < -.13], ["BTC 50g ort. %13+ ustunde", s => s.x[16] > .13], ["BTC 50g ort. -%4 ile +%1 arasi", s => s.x[16] > -.043 && s.x[16] < .01]]){ const A = S.filter(f), B = A.filter(s => s.x[21]); const h = A.filter(s => s.t < S[Math.floor(S.length/2)].t), h2 = A.filter(s => s.t >= S[Math.floor(S.length/2)].t);
+      console.log(`  ${ad}: n${A.length} ${new Set(A.map(s => s.g)).size} gun · +%7 once %${(ort(A.map(s => s.y))*100).toFixed(1)} · net ${f2(ort(A.map(s => s.n)))} (gun ag. ${f2(dayBoot(A, 300).m)}) · yarilar ${f2(ort(h.map(s => s.n)))} / ${f2(ort(h2.map(s => s.n)))} · radar-erken ${f2(ort(B.map(s => s.n)))} n${B.length}`); }
+    return; }
   const oz = (A, ad) => { const R = dayBoot(A); return `${ad} n${A.length} · +%7 once %${(ort(A.map(s => s.y))*100).toFixed(1)} · net/islem ${f2(R.m)} [${f2(R.lo)}, ${f2(R.hi)}] · ${R.gun} gun · gunde ~${(A.length/R.gun).toFixed(1)}`; };
   console.log("TABAN  egitim: " + oz(TR, "") + "\nTABAN  test:   " + oz(TE, ""));
   const bt = A => BAD.map((ad, k) => `${ad}: ${f2(ort(A.map(s => s.nb[k])))} (kazanan %${(A.filter(s => s.nb[k] > 0).length/A.length*100).toFixed(0)})`).join(" · ");
