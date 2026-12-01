@@ -3,10 +3,6 @@ const AS_OF = Math.floor(Date.now()/M5)*M5 - M5, SIG_END = Math.floor((AS_OF - 4
 const bekle = ms => new Promise(r => setTimeout(r, ms)), iso = t => new Date(t).toISOString().slice(0, 16);
 async function j(u, d = 3){ for(let i = 0; i < d; i++){ try{ const r = await fetch(u); if(r.status === 429 || r.status === 418){ await bekle(5000); continue; } if(!r.ok) throw new Error(r.status); return await r.json(); }catch(e){ if(i === d - 1) throw e; await bekle(1000); } } }
 async function trListe(){ const r = await (await fetch(`${SB}/rest/v1/piyasa_analiz?kaynak=eq.trEvren&order=created_at.desc&limit=1&select=veri`, { headers:{ apikey:KEY, Authorization:`Bearer ${KEY}` } })).json(); if(!r?.[0]?.veri?.L?.length) throw new Error("TR evreni okunamadi"); return { L:r[0].veri.L, gun:r[0].veri.gun }; }
-(async () => { const t0 = Date.now(), TR = await trListe();
-  console.log(`AS_OF ${iso(AS_OF)} · sinyal donemi ${iso(SIG_START)} -> ${iso(SIG_END)} (14 gun) · sonuc verisi ${iso(SIG_END)} -> ${iso(AS_OF)} · TR evreni ${TR.L.length} (${TR.gun}, bugunku evren: tarihsel tekrar)`);
-  const D = {}; let hata = 0; const kuyruk = [...TR.L];
-  await Promise.all(Array.from({ length:6 }, async () => { while(kuyruk.length){ const b = kuyruk.shift(), K = { t:[], o:[], h:[], l:[], c:[], q:[], cnt:[] }; let s = VERI_BAS;
 // ======== ERKEN YAKALAMA ARASTIRMASI ========
 // An: coin son 1 saatte +%1..+%6 (henuz erken) VE son 15 dk hacmi kendi 24 saatlik ortalamasinin >= 3 kati (ilk kipirti). Coin basina 6 saatte bir.
 // Etiket: giris (sonraki 5 dk acilis) sonrasi 2 saatte +%15'e degdi mi ("kacti") · 6 saatte +%10/-%8 net (%0,75 maliyet).
