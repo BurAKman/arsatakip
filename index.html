@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.40";
+const SURUM_MORDOR = "v 6.41";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29883,6 +29883,27 @@ try{ bdKartHtml = () => btcKartHtml() + fkKartHtml() + ozelKartHtml(); }catch(e)
 { const st = document.createElement("style"); st.textContent = `.v640K{padding:12px 14px;border-radius:14px;background:#0F1319;border:1px solid rgba(255,255,255,.09);display:flex;flex-direction:column;gap:8px;margin:10px 0}.v640U{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.v640D{text-align:right;display:flex;flex-direction:column}.v640D b{font-size:20px}
 .v640T{width:100%;border-collapse:collapse;font-size:12.5px}.v640T th{font-size:11px;color:#8E8C93;text-align:left;padding:4px 6px;font-weight:600}.v640T td{padding:5px 6px;border-top:1px solid rgba(255,255,255,.06)}.v640T .sag{text-align:right}.v640T tbody tr{cursor:pointer}.v640T tbody tr:hover{background:rgba(255,255,255,.03)}
 .v640O{border-top:1px solid rgba(255,255,255,.07);padding-top:8px}.v640O summary{cursor:pointer;font-size:13.5px;line-height:1.6}.v640L{margin:8px 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.5;color:#C9C7CE}`; document.head.appendChild(st); }
+/* v6.41 BUYUK GUN ALARMI (altin kart): bot her 15 dk Binance TR'deki tum likit coinleri modelle puanlar (bulut.buyuk). Mevcut radar kartlari aynen kalir.
+   Ayrica normal kartlardaki grafik-direnci "1./2. hedef, vurgun, -%20 stop" kutusu gizlenir (test edilmis bir avantaji yok); plan +%7 / -%7. */
+function v641AltinHtml(){ const G = v3Dur()?.bulut?.buyuk; if(!G?.t) return ""; const yas = (Date.now() - G.t)/60000, kur = RD.kur || PZ.usd || 0;
+  const tl = (b, f) => { const x = (RD.tum || []).find(o => o.b === b), t = x?.ftl && x?.f ? f*x.ftl/x.f : f*kur; return t ? t.toLocaleString("tr-TR", { maximumFractionDigits:t < 1 ? 6 : t < 100 ? 4 : 2 }) + " ₺" : "—"; };
+  const D = G.model?.dogrulama, kanit = D?.ust1?.n ? `Son 30 günün testinde (model görmeden) eşik üstü ${D.ust1.n} sinyal, ${D.ust1.gun} gün, isabet %${D.ust1.isabet}, işlem başı ${D.ust1.net >= 0 ? "+" : ""}${String(D.ust1.net).replace(".", ",")}% (normal coin %${D.taban}).` : "Büyük testte en üst %1: %71 isabet, işlem başı +%3,6, ama 3 ayda sadece 7 gün.";
+  const L = (G.L || []).filter(x => Date.now() - x.t < 6*3600000).sort((a, b) => b.p - a.p);
+  if(!L.length) return `<div class="v641Yok">🏆 <b>Büyük gün alarmı:</b> şu an yok · ${G.taranan || 0} coin puanlandı (${Math.round(yas)} dk önce) · en yüksek: ${(G.enIyi || []).slice(0, 4).map(x => `${esc(x.b)} %${Math.round(x.p*100)}`).join(", ")} · eşik %${Math.round(G.esik*100)}</div>`;
+  return L.map(x => { const r = (RD.tum || []).find(o => o.b === x.b), s = r?.s || x.s, takipte = rdTakip().some(o => o.b === x.b), f0 = (r?.ftl && r?.f ? x.f*r.ftl/r.f : x.f*kur);
+    return `<div class="v641K"><div class="v641U"><span class="v641T">🏆 BÜYÜK GÜN ALARMI</span>${rdCoin(x.b, true)}<small class="soluk">${Math.round((Date.now() - x.t)/60000)} dk önce yandı</small></div>
+      <div class="v641O"><b>%${Math.round(x.p*100)}</b><span>ihtimalle +%7, −%7'den önce gelir (model) · normal bir coinde bu oran ~%35 · alarm eşiği %${Math.round(G.esik*100)}</span></div>
+      <div class="v641P"><div><small>🛒 AL</small><b>~${tl(x.b, x.f)}</b><em>sinyal anı fiyatı</em></div><div><small>💰 +%7 KÂR AL</small><b class="art">${f0 ? (f0*1.07).toLocaleString("tr-TR", { maximumFractionDigits:f0 < 1 ? 6 : 4 }) + " ₺" : "—"}</b><em>alınca hemen limit satış koy</em></div><div><small>🛑 −%7 ZARAR KES</small><b class="az">${f0 ? (f0*.93).toLocaleString("tr-TR", { maximumFractionDigits:f0 < 1 ? 6 : 4 }) + " ₺" : "—"}</b><em>en geç 96 saat</em></div></div>
+      <div class="rdMBtn">${takipte ? `<span class="soluk" style="font-size:12px">✔ takipte</span>` : `<button class="pill sade" onclick="rdAldim('${esc(x.b)}','${esc(s)}')">🟢 Aldım</button><button class="pill sade" onclick="rdEmirVer('${esc(x.b)}','${esc(s)}')">⏳ Emir verdim</button>`}</div>
+      <small class="soluk">Coinin son 4 saati ${x.m4 >= 0 ? "+" : ""}${String(x.m4).replace(".", ",")}%, 24 saati ${x.m24 >= 0 ? "+" : ""}${String(x.m24).replace(".", ",")}% · BTC 24 saat ${x.btc24 >= 0 ? "+" : ""}${String(x.btc24).replace(".", ",")}%. ${kanit} Sanal ileri testte; karnesi Bot sayfasında "buyuk" türüyle birikir.</small></div>`; }).join(""); }
+setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ const r = eski.apply(this, arguments); try{ if(rdOku("rdPiyasa", "kripto") === "bist") return r; const kutu = k.querySelector("#rdKutu") || document.getElementById("rdKutu"); if(!kutu) return r; kutu.querySelector(".v641Kutu")?.remove();
+      const h = v641AltinHtml(); if(!h) return r; const d = document.createElement("div"); d.className = "v641Kutu"; d.innerHTML = h; const ref = kutu.querySelector(".rdKore") || kutu.querySelector(".rdSekmeler"); if(ref) ref.after(d); else kutu.prepend(d); }catch(e){ console.log("v6.41 altin", e); } return r; }; }, 40);
+{ const st = document.createElement("style"); st.textContent = `.rdK .rdKH,.rdHd{display:none!important}
+.v641Kutu{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}.v641Yok{font-size:12.5px;color:#C9C7CE;padding:9px 12px;border-radius:12px;border:1px dashed rgba(232,182,97,.35);background:rgba(232,182,97,.04)}
+.v641K{padding:14px;border-radius:16px;border:2px solid #E8B661;background:linear-gradient(135deg,rgba(232,182,97,.16),rgba(232,182,97,.04));box-shadow:0 0 24px rgba(232,182,97,.18);display:flex;flex-direction:column;gap:10px}
+.v641U{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.v641T{font-weight:900;letter-spacing:.06em;font-size:12px;color:#1a1408;background:#E8B661;padding:3px 9px;border-radius:999px}
+.v641O{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.v641O b{font-size:30px;color:#F3CF86}.v641O span{font-size:12.5px;color:#C9C7CE}
+.v641P{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.v641P>div{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22)}.v641P small{font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#E8B661}.v641P b{font-size:15px}.v641P em{font-size:11px;color:#8E8C93;font-style:normal}`; document.head.appendChild(st); }
 /* v6.27 BEKLEYEN EMIRLER: Midas'ta limit emir verilen coin radardan dusse de kaybolmaz. Kart bilgisi (hedefler) emir aninda saklanir; "✅ Doldu" ile takibe gecer. */
 const rdEmir = () => rdOku("rdEmir", []);
 async function rdEmirVer(b, s, elle){ let x = RD.tum.find(o => o.b === b) || RD.L.find(o => o.b === b) || null;
