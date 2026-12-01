@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.20";
+const SURUM_MORDOR = "v 6.21";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29996,7 +29996,9 @@ function rdKoreHtml(){ const H = v3Dur()?.haber, L = (H?.listing || []).filter(o
   const sat = o => { const c = o.coin[0], x = (RD.tum || []).find(q => q.b === c), md = rdMidasD(c).d; return `<span class="rdKoreS"><b>${esc(c)}</b> ${esc(o.borsa)} · ${new Date(o.t).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })}${x ? ` · şimdi 24sa ${pc(x.ch)}` : ""} · ${md === "yok" ? "🚫 Midas'ta yok" : "🟢 Midas'ta var"}</span>`; };
   return `<div class="rdKore"><div><b>🇰🇷 Kore listeleme izi</b> <small class="soluk">Upbit ${H?.kaynak?.upbitPazar ?? "—"} · Bithumb ${H?.kaynak?.bithumbPazar ?? "—"} KRW pazarı izleniyor · yeni pazar açılınca telefona bildirim gelir</small></div>
     ${L.length ? `<div class="rdKoreL">${L.map(sat).join("")}</div>` : `<small class="soluk">Son 7 günde yeni KRW pazarı yok.</small>`}
+    <small class="soluk rdKorePc">${window.arsaPC?.koreDurum ? "PC Upbit duyuru izleyicisi: kontrol ediliyor…" : window.arsaPC ? "⚠️ Upbit duyurularını dakikasında yakalamak için masaüstü programının 1.0.4 sürümünü kur." : "Upbit duyurularını dakikasında masaüstü programı (1.0.4+) okur; telefonda bot 15 dk'da bir pazar listesine bakar."}</small>
     <small class="soluk">Neden önemli: son 2 yılın 82 Upbit listelemesinde coin Binance'te Kore açılışından önceki 3 saatte ort. <b>+%32</b> uçtu (açılıştan 60 dk önce giren 1 saatte ort. +%13). Açılışta/sonra giren 12 saatte ort. <b>−%8</b>. Yani geç kalınca girme. Botun yeni pazarı duyuruda mı açılışta mı gördüğü ilk örnekte ölçülecek.</small></div>`; }
+setInterval(async () => { const e = document.querySelector(".rdKorePc"); if(!e || !window.arsaPC?.koreDurum) return; try{ const d = await window.arsaPC.koreDurum(); e.innerHTML = d.son ? `🟢 PC Upbit duyuru izleyicisi çalışıyor · son okuma ${new Date(d.son).toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit" })}${d.hata ? ` · <b class="az">hata: ${esc(d.hata)}</b>` : ""}` : (d.hata ? `🔴 Upbit okunamadı: ${esc(d.hata)}` : "PC Upbit izleyicisi başlıyor…"); }catch(x){} }, 5000);
 function rdSekme(v){ rdYaz("rdPiyasa", v); const k = document.getElementById("rdKutu")?.parentElement; if(k) V3_PANEL.radar(k); }
 function rdSekmeHtml(a){ return `<div class="rdSekmeler"><button class="${a === "kripto" ? "on" : ""}" onclick="rdSekme('kripto')">🪙 Kripto radarı <small>Binance TR · 7/24</small></button><button class="${a === "bist" ? "on" : ""}" onclick="rdSekme('bist')">🏛️ BIST <small>zirve kırılımı · 2 plan · KAP</small></button></div>`; }
 /* v6.17 BIST: benim Midas pozisyonlarim (yerel) -> satinca Midas defterine piyasa:"bist" */
@@ -30065,7 +30067,10 @@ async function rdUpbitGecmis(){ if(!ME?.id || rdOku("rdUGT3", 0) > Date.now() - 
     const N = j?.data?.notices || j?.data?.list || []; if(!N.length){ if(p === 1 && j) hata = "bos cevap: " + JSON.stringify(j).slice(0, 150); break; } N.forEach(a => L.push({ id:a.id, b:a.title, t:a.listed_at || a.first_listed_at || a.created_at, t0:a.first_listed_at || null })); await new Promise(z => setTimeout(z, 500)); }
   if(L.length){ try{ await pzEkle("piyasa_analiz", { sembol:"UPBIT_GECMIS", kaynak:"upbitGecmis", veri:{ t:Date.now(), L } }); rdYaz("rdUGT3", Date.now()); console.log(`upbit gecmis: ${L.length} duyuru`); toast(`📥 Upbit duyuru geçmişi indirildi (${L.length})`); }catch(e){ hata = "yazma: " + (e?.message || e); } }
   if(!L.length || hata) try{ await pzEkle("piyasa_analiz", { sembol:"UPBIT_GECMIS_HATA", kaynak:"upbitGecmisHata", veri:{ t:Date.now(), hata, n:L.length, pc:!!window.arsaPC, ua:navigator.userAgent.slice(0, 120) } }); }catch(e){} }
-setTimeout(() => { try{ rdUpbitGecmis(); }catch(e){} }, 45000);
+// v6.21: Upbit duyurulari artik masaustu programinin ana surecinden (1.0.4+) geliyor; tarayicidan okuma CORS'a takiliyordu
+if(window.arsaPC?.koreDuyuru){ const KQ = []; const yazD = async () => { if(!ME?.id || !KQ.length) return; const L = KQ.splice(0); try{ await pzEkle("piyasa_analiz", { sembol:"UPBIT", kaynak:"upbitDuyuru", veri:{ t:Date.now(), L, pc:1 } }); toast("🇰🇷 Upbit listeleme: " + L.map(o => o.coin.join(", ")).join(" · ")); }catch(e){ KQ.unshift(...L); } };
+  window.arsaPC.koreDuyuru(L => { KQ.push(...L); yazD(); }); setInterval(yazD, 30000);
+  window.arsaPC.koreGecmis(async G => { if(!ME?.id || rdOku("rdKGyaz", 0) > Date.now() - 600000) return; rdYaz("rdKGyaz", Date.now()); try{ await pzEkle("piyasa_analiz", { sembol:"UPBIT_GECMIS", kaynak:"upbitGecmis", veri:{ t:Date.now(), L:G } }); await window.arsaPC.koreGecmisTamam(); toast(`📥 Upbit duyuru geçmişi alındı (${G.length})`); }catch(e){} }); }
 
 // v3.0 hiz: uygulama acildiktan sonra bos anda grafik kutuphanesi + bot verisi + piyasa listeleri isitilir; Piyasalar ve detay aninda acilir
 setTimeout(() => { const isit = () => { try{ if(!ME?.id || !navigator.onLine) return; pzLib().catch(() => {}); pzBotYukle().catch(() => {});
