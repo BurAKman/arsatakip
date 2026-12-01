@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.26";
+const SURUM_MORDOR = "v 6.27";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29595,7 +29595,7 @@ function rdKart(x){ const mD = rdMidasD(x.b), md = mD.d; const tl = v => (+v).to
   const H = (x.hedef || []).map(h => ({ ...h, sure:rdSure(x, h) }));
   return `<div class="rdK ${tur[2]}${md === "yok" ? " rdMYok" : ""}"><div class="rdKU"><div class="rdKBas">${rdCoin(x.b, true)}<button class="pill sade mini" title="Adı kopyala, Midas'ta yapıştırıp ara" onclick="rdKopyala('${esc(rdAd(x.b)?.ad || x.b)}')">📋</button><span class="rdKT ${tur[2]}">${tur[0]}</span>${md === "yok" ? `<span class="rdMTag yok">${mD.elle ? "🚫 Midas'ta yok" : "❔ Midas listesinde yok"}</span>` : `<span class="rdMTag var">🟢 Midas'ta var</span>`}${x.dipten > 12 ? `<span class="rdMTag yok" title="Son 24 saatin dibinden zaten %${Math.round(x.dipten)} yukarıda. 14 günlük testte bu grubun ortalaması daha kötüydü (ama büyük pompaların çoğu da buradan çıktı).">🏃 dipten +%${Math.round(x.dipten)}</span>` : ""}<span class="rdKS ${sk >= 60 ? "art" : sk >= 40 ? "" : "az"}" title="0-100: aynı anda kaç patlama işareti var">Skor ${sk} · ${skAd}</span></div>
       <div class="rdKF"><b>${tl(x.ftl || x.f*oran)}</b><small>şu anki fiyat (Binance TR)</small>${x.tur === "erken" ? `<small class="rdSabir" title="14 günlük testte: hemen almak yerine birkaç % aşağıya limit emir koymak zararı azalttı (ama büyük pompaların çoğunu da kaçırdı). Teyit bekleyip yukarıdan almak en kötüsüydü.">🧘 sabırlı giriş: ${tl((x.ftl || x.f*oran)*.97)} (−%3, 2 sa) · ${tl((x.ftl || x.f*oran)*.95)} (−%5, 4 sa)</small>` : ""}</div>
-      <div class="rdMBtn">${takipte ? `<span class="soluk" style="font-size:12px">✔ takipte</span>` : `<button class="pill sade" onclick="rdAldim('${esc(x.b)}','${esc(x.s)}')">🟢 Aldım</button>`}<span class="soluk" style="font-size:11px">Midas'ta:</span><button class="pill sade mini${mD.elle && md === "var" ? " sec" : ""}" title="Midas'ta bu coin var" onclick="rdMidasIsaret('${esc(x.b)}','var')">var</button><button class="pill sade mini${mD.elle && md === "yok" ? " sec" : ""}" title="Midas'ta bu coin yok: sona dizilir, bildirim gelmez" onclick="rdMidasIsaret('${esc(x.b)}','yok')">yok</button></div></div>
+      <div class="rdMBtn">${takipte ? `<span class="soluk" style="font-size:12px">✔ takipte</span>` : `<button class="pill sade" onclick="rdAldim('${esc(x.b)}','${esc(x.s)}')">🟢 Aldım</button><button class="pill sade" onclick="rdEmirVer('${esc(x.b)}','${esc(x.s)}')" title="Midas'ta limit emir verdiysen: kart kaybolsa da emir Takibimdekiler'de bekler, dolunca tek tıkla takibe geçer">⏳ Emir verdim</button>`}<span class="soluk" style="font-size:11px">Midas'ta:</span><button class="pill sade mini${mD.elle && md === "var" ? " sec" : ""}" title="Midas'ta bu coin var" onclick="rdMidasIsaret('${esc(x.b)}','var')">var</button><button class="pill sade mini${mD.elle && md === "yok" ? " sec" : ""}" title="Midas'ta bu coin yok: sona dizilir, bildirim gelmez" onclick="rdMidasIsaret('${esc(x.b)}','yok')">yok</button></div></div>
     ${rdPlan(x, md, tl, oran)}
     <p class="rdKN">${tur[1]}</p><p class="rdKN">${ne}</p>
     ${H.length ? `<div class="rdKH">${H.map(h => `<div><small>🎯 ${esc(h.ad)}</small><b class="art">${tl(h.f*oran)}</b><em>+%${String(h.y).replace(".", ",")}${h.sure ? ` · tahmini ${h.sure}` : ""}</em><i>${esc(h.not || "")}</i></div>`).join("")}<div><small>🛑 Zarar kes</small><b class="az">${tl((x.stopF || x.f*.8)*oran)}</b><em>−%20</em><i>buranın altında çık</i></div></div>` : ""}
@@ -29718,6 +29718,35 @@ async function rdElleEkle(){ const b = String(prompt("Hangi coin? (ör. BEAMX)",
    İptal = deftere yazmadan listeden kaldır (sanal tıklamalar için). */
 const rdDefter = () => rdOku("rdDefter", []);
 // v6.12 isik v2 stop seviyesi (bot isikAdim ile ayni)
+/* v6.27 BEKLEYEN EMIRLER: Midas'ta limit emir verilen coin radardan dusse de kaybolmaz. Kart bilgisi (hedefler) emir aninda saklanir; "✅ Doldu" ile takibe gecer. */
+const rdEmir = () => rdOku("rdEmir", []);
+async function rdEmirVer(b, s, elle){ let x = RD.tum.find(o => o.b === b) || RD.L.find(o => o.b === b) || null;
+  if(!x){ for(const q of ["USDT", "TRY"]){ try{ const j = await rdJ(`/api/v3/ticker/price?symbol=${b}${q}`); if(+j?.price > 0){ x = { b, s:b + q, f:+j.price }; break; } }catch(e){} } }
+  if(!x?.f) return toast(`${b} fiyatı alınamadı`); const fT = x.ftl || await rdTL(b) || x.f;
+  const lim = sayiCoz(prompt(`${b}: Midas'taki LİMİT fiyatın (TL)? Şu an ~${String(+(+fT).toPrecision(6)).replace(".", ",")} ₺`, String(+(+fT).toPrecision(6)).replace(".", ",")) || ""); if(!(lim > 0)) return;
+  const tl = sayiCoz(prompt(`${b} için kaç TL'lik emir?`, "100") || "") || 100, oran = lim/x.f;
+  const L = rdEmir().filter(o => o.b !== b); L.unshift({ b, s:s || x.s, lim, tl, t:Date.now(), f:fT, hedef:(x.hedef || []).map(h => ({ ad:h.ad, f:h.f*oran, y:h.y, not:h.not })), tur:x.tur || null }); rdYaz("rdEmir", L);
+  toast(`⏳ ${b} emri kaydedildi: limit ${String(lim).replace(".", ",")} ₺. Dolunca Takibimdekiler'de “✅ Doldu”ya bas`); rdEmirYenile(true); }
+async function rdEmirEkle(){ const b = String(prompt("Hangi coine emir verdin? (ör. TRUMP)", "") || "").trim().toUpperCase().replace(/(USDT|TRY)$/, ""); if(b) rdEmirVer(b, null, true); }
+function rdEmirIptal(b){ rdYaz("rdEmir", rdEmir().filter(o => o.b !== b)); toast(`${b} emri listeden silindi`); rdEmirYenile(true); }
+async function rdEmirDoldu(b){ const E = rdEmir().find(o => o.b === b); if(!E) return; const g = sayiCoz(prompt(`${b}: Midas'ta hangi fiyattan doldu (TL)?`, String(E.lim).replace(".", ",")) || "") || E.lim, tl = sayiCoz(prompt(`${b}: kaç TL'lik doldu?`, String(E.tl)) || "") || E.tl, o2 = g/E.lim;
+  const T = rdTakip().filter(o => o.b !== b); T.unshift({ b, s:E.s, giris:g, tepe:g, tl, t:Date.now(), durum:"TUT", birim:"TL", hedef:(E.hedef || []).map(h => ({ ...h, f:h.f*o2 })), emirT:E.t }); rdYaz("rdTakip", T);
+  rdYaz("rdEmir", rdEmir().filter(o => o.b !== b)); toast(`🟢 ${b} takipte (${String(g).replace(".", ",")} ₺): SAT ışığı yanınca bildirim gelecek`); try{ await rdTakipKontrol(true); }catch(e){} rdEmirYenile(true); }
+async function rdEmirYenile(ciz){ const L = rdEmir(); let d = false;
+  for(const o of L){ try{ const f = await rdTL(o.b); if(!(f > 0)) continue; o.son = f; o.sonT = Date.now(); o.dip = Math.min(o.dip ?? f, f);
+      if(!o.dokundu && f <= o.lim){ o.dokundu = Date.now(); d = true; const m = `${o.b} limitine değdi (${String(+(+f).toPrecision(6)).replace(".", ",")} ₺). Midas'ta dolduysa “✅ Doldu”ya bas`; try{ toast("⏳ " + m); }catch(e){} try{ if(window.Notification && Notification.permission === "granted") new Notification("⏳ " + o.b + " limit emri dolmuş olabilir", { body:m }); }catch(e){} } }catch(e){} }
+  rdYaz("rdEmir", L); if((ciz || d) && PZ.sekme === "radar" && document.getElementById("rdKutu")) V3_PANEL.radar(document.getElementById("rdKutu").parentElement); }
+{ const eski = rdTakipKontrol; rdTakipKontrol = async function(ciz){ try{ if(rdEmir().length) await rdEmirYenile(false); }catch(e){} return eski.apply(this, arguments); }; }
+setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ eski(k); const kutu = document.getElementById("rdKutu"); if(!kutu) return; const L = rdEmir(), tk = kutu.querySelector(".rdTk"); if(!tk) return;
+    const tl = v => (+v).toLocaleString("tr-TR", { maximumFractionDigits:6 }) + " ₺", sa = t => new Date(t).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" });
+    const e = document.createElement("div"); e.className = "rdEm";
+    e.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span><b style="font-size:14px">⏳ Bekleyen emirlerim</b> <small class="soluk">Midas'ta limit emir verdin ama henüz dolmadı. Kart radardan düşse de burada bekler.</small></span><button class="pill sade" onclick="rdEmirEkle()">➕ Emir ekle</button></div>`
+      + (L.length ? `<div class="pzTabloSar"><table class="pzT"><thead><tr><th>Coin</th><th class="sag">Limit</th><th class="sag">Şimdi</th><th class="sag">Tutar</th><th>Durum</th><th></th></tr></thead><tbody>${L.map(o => { const y = o.son ? o.son/o.lim - 1 : null, eski = Date.now() - o.t > 48*3600e3;
+          return `<tr><td>${rdCoin(o.b)}<br><small class="soluk">${sa(o.t)}</small></td><td class="sag mono">${tl(o.lim)}</td><td class="sag mono">${o.son ? tl(o.son) : "–"}${y != null ? `<br><small class="${y <= 0 ? "art" : "soluk"}">${y <= 0 ? "limitte/altında" : `limite %${(y*100).toFixed(1).replace(".", ",")} uzak`}</small>` : ""}</td><td class="sag">${bmTl(o.tl)}</td>
+            <td>${o.dokundu ? `<span class="rdIsik tut">✅ Fiyat limite değdi</span><br><small>${sa(o.dokundu)} · Midas'ta dolduysa “Doldu”ya bas</small>` : `<span class="rdIsik" style="background:rgba(240,198,75,.14);color:#F0C64B">⏳ Bekliyor</span>`}${eski ? `<br><small class="az">2 günü geçti: hâlâ dolmadıysa iptal etmeyi düşün, sinyal bayatladı</small>` : ""}</td>
+            <td style="white-space:nowrap"><button class="pill sade" onclick="rdEmirDoldu('${esc(o.b)}')">✅ Doldu</button> <button class="pill sade" onclick="rdEmirIptal('${esc(o.b)}')">✖ İptal</button></td></tr>`; }).join("")}</tbody></table></div>` : `<small class="soluk">Bekleyen emir yok. Radardaki kartta “⏳ Emir verdim”e bas ya da buradan “➕ Emir ekle”.</small>`);
+    tk.parentElement.insertBefore(e, tk); }; }, 0);
+{ const st = document.createElement("style"); st.textContent = `.rdEm{padding:12px;border-radius:12px;background:rgba(240,198,75,.04);border:1px solid rgba(240,198,75,.25);display:flex;flex-direction:column;gap:8px}`; document.head.appendChild(st); }
 /* v6.25 KARAR DEFTERI: takipteki coinde "once ne dedim -> simdi ne diyorum". Karar = isik v2 asamasi (testli kural); sinyal durumu ve son 1 saat sadece bilgi. */
 function rdAsama(o){ if(o.durum === "SAT") return { k:"SAT", m:"🔴 SAT · " + (o.neden || "") }; const tk = (o.tepe || o.giris)/o.giris - 1, y = v => String(Math.round(v*100));
   if(tk < .15) return { k:"A0", m:"🟢 TUT · stop −%20 (pompa silkelemesine yer bırakıyor)" };
