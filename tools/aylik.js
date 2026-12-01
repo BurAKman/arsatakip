@@ -1,7 +1,0 @@
-const SB = (process.env.SB_URL || "").replace(/\/+$/, ""), KEY = process.env.SB_SERVICE_KEY, sbH = { apikey:KEY, Authorization:"Bearer " + KEY };
-(async () => { const r = await (await fetch(`${SB}/rest/v1/piyasa_bot?select=durum`, { headers:sbH })).json(); for(const x of r){ const O = x.durum?.oto; if(!O) continue;
-  const A = O.acik || []; console.log(`acik ${A.length}`); const f = v => (v > 0 ? "+" : "") + v.toFixed(1) + "%";
-  const S = A.map(a => ({ b:a.b, tur:a.tur, saat:((Date.now() - a.t)/36e5).toFixed(0), su:(a.f/a.g - 1)*100, tepe:(a.tepe/a.g - 1)*100, dip:(a.dip/a.g - 1)*100, A:a.A?.bitti ? a.A.net : null })).sort((a, b) => a.tur.localeCompare(b.tur) || b.su - a.su);
-  for(const s of S) console.log(`${s.tur.padEnd(6)} ${s.b.padEnd(10)} ${s.saat.padStart(3)} sa · simdi ${f(s.su).padStart(7)} · tepe ${f(s.tepe).padStart(7)} · dip ${f(s.dip).padStart(7)}${s.A != null ? " · isik kapandi " + f(s.A) : ""}`);
-  for(const tur of ["ilk", "erken", "gec"]){ const X = S.filter(s => s.tur === tur); if(!X.length) continue; const o = k => X.reduce((t, s) => t + s[k], 0)/X.length;
-    console.log(`OZET ${tur}: n${X.length} · simdi ort ${f(o("su"))} · tepe ort ${f(o("tepe"))} · tepe>=3 %${Math.round(X.filter(s => s.tepe >= 3).length/X.length*100)} · tepe>=5 %${Math.round(X.filter(s => s.tepe >= 5).length/X.length*100)} · dip<=-5 %${Math.round(X.filter(s => s.dip <= -5).length/X.length*100)}`); } } })();
