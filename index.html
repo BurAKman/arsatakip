@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.29";
+const SURUM_MORDOR = "v 6.30";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -28246,6 +28246,25 @@ const v3CizKay = k => (PZ.ayar?.cizim || {})[k] || [];
         ana.subscribeCrosshairMove(p => { if(!p?.point){ if(son) yaz(son); return; } const f = yard.coordinateToPrice(p.point.y); if(f != null) yaz(f); }); } }
     catch(e){ console.log("v6.29 cizim", e); } return r; }; }
 { const st = document.createElement("style"); st.textContent = `.pzdTlIm{position:absolute;left:8px;top:6px;z-index:5;font-size:12px;padding:3px 8px;border-radius:7px;background:rgba(15,19,25,.85);border:1px solid rgba(255,255,255,.12);color:#C9C7CE;pointer-events:none}.pzdTlIm b{color:#fff}`; document.head.appendChild(st); }
+/* v6.30 vade hedefleri: kisa (1A grafigi), orta (6A), uzun (2Y). Hedef = ustteki ilk cok temasli direnc bolgesi; yoksa Fibonacci uzantisi / zirve. Gecersizlik = ayni grafikteki en yakin destek altı. */
+const PZD_HDF = {};
+async function pzdVadeHedef(s){ const k = s.k + "|" + Math.floor(Date.now()/600000); if(PZD_HDF[k]) return PZD_HDF[k];
+  const al = async a => { try{ const R = await pzGecmis(s, a); return R?.c?.length > 40 ? R : null; }catch(e){ return null; } };
+  const [Rk, Ro, Ru] = await Promise.all([al("1A"), al("6A"), al("2Y")]); const f = (Rk || Ro || Ru)?.c?.slice(-1)[0]; if(!f) return null;
+  const aday = R => { if(!R) return { L:[], dst:null }; const X = v3Cizim(R); if(!X) return { L:[], dst:null }; const L = [...X.Z.res.map(z => ({ f:z.m, ne:`${z.temas} temaslı direnç bölgesi` })), ...X.FIB.filter(o => o.o > 1).map(o => ({ f:o.f, ne:o.ad }))];
+    const ust = Math.max(...R.h); if(ust > f*1.01) L.push({ f:ust, ne:"dönemin zirvesi" }); return { L:L.filter(x => x.f > f*1.01).sort((a, b) => a.f - b.f), dst:X.Z.sup[0]?.lo ?? null }; };
+  const K = aday(Rk), O = aday(Ro), U = aday(Ru), sec = (A, min) => A.L.find(x => x.f >= min) || null;
+  let kisa = sec(K, f*1.01) || sec(O, f*1.01), orta = sec(O, (kisa?.f || f)*1.03) || sec(U, (kisa?.f || f)*1.03), uzun = sec(U, (orta?.f || kisa?.f || f)*1.05);
+  if(!uzun && Ru){ const X = v3Cizim(Ru); if(X){ const alt = Math.min(...Ru.l), tepe = Math.max(...Ru.h); const e = alt + (tepe - alt)*1.618; if(e > (orta?.f || f)*1.05) uzun = { f:e, ne:"2 yıllık salınımın 1,618 uzantısı" }; } }
+  return PZD_HDF[k] = { f, H:[["Kısa vade", "1–2 hafta", kisa, K.dst, "#FFD54F"], ["Orta vade", "1–3 ay", orta, O.dst, "#FFB300"], ["Uzun vade", "6–12 ay", uzun, U.dst, "#FF8F00"]] }; }
+{ const eski = pzdGrafikCiz; pzdGrafikCiz = async function(){ const r = await eski.apply(this, arguments);
+    try{ if(PZD.sekme !== "bizim" || !PZD.katman.oto) return r; const s = PZD.s, yard = PZD.cizYard, ana = PZD.grafikler?.[0]; if(!s || !yard) return r;
+      const V = await pzdVadeHedef(s); if(!V || PZD.cizYard !== yard || PZD.grafikler?.[0] !== ana) return r; const P = v => pzPara(v) + pzdTlE(v), yz = v => (v >= 0 ? "+" : "−") + "%" + Math.abs(v*100).toFixed(1).replace(".", ",");
+      const T = PZD.cizT; if(T?.length){ const gz = ana.addLineSeries({ color:"rgba(0,0,0,0)", lineWidth:1, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false }); const P2 = V.H.filter(x => x[2]).map(x => x[2].f); if(P2.length) gz.setData([{ time:T[T.length - 1], value:Math.max(...P2)*1.01 }]); }   // hedefler grafikte gorunsun (otomatik olcek)
+      V.H.forEach(([ad, , h, , renk]) => { if(h) yard.createPriceLine({ price:h.f, color:renk, lineWidth:2, lineStyle:1, axisLabelVisible:true, title:`🎯 ${ad} hedef${pzdTlE(h.f)}` }); });
+      document.getElementById("v3HdfK")?.remove(); const lej = document.getElementById("pzdLejant"); if(lej) lej.insertAdjacentHTML("afterend", `<div class="v3HdfK" id="v3HdfK"><b>🎯 Vade hedefleri</b> <small class="soluk">Bay Pipo · analist usulü</small><table class="v3Hdf"><thead><tr><th>Vade</th><th>Hedef</th><th>Uzaklık</th><th>Neye göre</th><th>Geçersizlik (altında kapanış)</th></tr></thead><tbody>${V.H.map(([ad, sure, h, dst]) => `<tr><td><b>${ad}</b><br><small class="soluk">${sure}</small></td><td class="mono">${h ? P(h.f) : "–"}</td><td>${h ? `<b class="art">${yz(h.f/V.f - 1)}</b>` : ""}</td><td><small>${h ? esc(h.ne) : "üstte belirgin seviye yok"}</small></td><td class="mono"><small>${dst ? `${P(dst)} (${yz(dst/V.f - 1)})` : "–"}</small></td></tr>`).join("")}</tbody></table><p class="v3HdfN">Hedef = o vadenin grafiğinde fiyatın yukarıda ilk takılacağı yer (analist usulü). Varılacağı garanti değil; geçersizlik seviyesinin altında kapanış olursa o vadenin senaryosu bozulur. Takipteki coinde al/sat kararı yine ışıktan.</p></div>`); }
+    catch(e){ console.log("v6.30 hedef", e); } return r; }; }
+{ const st = document.createElement("style"); st.textContent = `.v3Hdf{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}.v3Hdf th{text-align:left;font-size:11px;color:#8E8C93;font-weight:700;padding:4px 6px}.v3Hdf td{padding:6px;border-top:1px solid rgba(255,255,255,.06);vertical-align:top}.v3HdfN{margin:2px 0 0;font-size:11.5px;color:#8E8C93}.v3HdfK{margin:10px 0;padding:12px 14px;border-radius:12px;background:#0F1319;border:1px solid rgba(255,179,0,.3)}`; document.head.appendChild(st); }
 async function v3CizEkle(k, c){ const C = { ...(PZ.ayar?.cizim || {}) }; C[k] = (C[k] || []).concat([c]).slice(-20); await pzAyarYaz({ cizim:C }).catch(() => {}); toast("✏️ Çizildi"); pzdGrafikCiz(); }
 async function v3CizSil(k){ const C = { ...(PZ.ayar?.cizim || {}) }; delete C[k]; await pzAyarYaz({ cizim:C }).catch(() => {}); pzdGrafikCiz(); }
 async function v3CizYz(btn){ const X = PZD.cizim, s = PZD.s, y = document.getElementById("v3CizYz"); if(!X || !s || !y) return; if(typeof pzYzSor !== "function") return toast("Yapay zekâ bağlantısı yok");
