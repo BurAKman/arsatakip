@@ -75,4 +75,10 @@ function e60(K, i0, g){ for(let i = i0; i < Math.min(K.n, i0 + 12); i++){ const 
       const dil = A => [A.filter(x => x.ozl[k] != null && x.ozl[k] < q1), A.filter(x => x.ozl[k] >= q1 && x.ozl[k] < q2), A.filter(x => x.ozl[k] >= q2)];
       const yaz = (A, c) => A.length ? `${ortA(A.map(x => x.ck[c])).toFixed(1)}(${A.length})` : "-";
       const d1 = dil(I1), d2 = dil(I2); console.log(`  ${k.padEnd(6)} esik ${q1.toFixed(2)} / ${q2.toFixed(2)} · A: dusuk ${yaz(d1[0], "A isik (-%20, +%15 sonra tepe x0,7)")}|${yaz(d2[0], "A isik (-%20, +%15 sonra tepe x0,7)")} orta ${yaz(d1[1], "A isik (-%20, +%15 sonra tepe x0,7)")}|${yaz(d2[1], "A isik (-%20, +%15 sonra tepe x0,7)")} yuksek ${yaz(d1[2], "A isik (-%20, +%15 sonra tepe x0,7)")}|${yaz(d2[2], "A isik (-%20, +%15 sonra tepe x0,7)")}`); } }
+  // ---- BIRLESIK FILTRE: "henuz kosmamis" (dipten <= %12, 24s <= %9, 4s <= %7) — esikler ilk yari ucte birliklerinden
+  for(const ad of ["YENI 15dk tarama (+ivme 6x/3x/+%3)", "YENI 5dk tarama (PC acikken ~4 dk)"]){ const S = TUM[ad], y = Math.floor(S.length/2);
+    const F = { "hepsi":x => true, "dipten<=12":x => x.ozl.dipten <= 12, "dipten<=12 & 24s<=9":x => x.ozl.dipten <= 12 && x.ozl.ch <= 9, "dipten<=12 & 24s<=9 & 4s<=7":x => x.ozl.dipten <= 12 && x.ozl.ch <= 9 && x.ozl.m4 <= 7 };
+    console.log(`\n#### Birlesik filtre · ${ad}`); for(const [fa, f] of Object.entries(F)){ const S1 = S.slice(0, y).filter(f), S2 = S.slice(y).filter(f), A = "A isik (-%20, +%15 sonra tepe x0,7)", B = "B kismi (1/3 +%15, +%25 basa bas, +%35 iz %12)";
+      const m = (X, c) => X.length ? (X.reduce((t, x) => t + x.ck[c], 0)/X.length).toFixed(2) : "-"; const pom = POMPA.filter(p => S.filter(f).some(x => x.b === p.b && x.t >= p.bas - 2*3600000 && x.t + M5 <= p.tHit - 5*60000)).length;
+      console.log(`  ${fa.padEnd(30)} sinyal ${S1.length + S2.length} (günde ${((S1.length + S2.length)/GUN).toFixed(1)}) · A ${m(S1, A)} | ${m(S2, A)} · B ${m(S1, B)} | ${m(S2, B)} · zamanında pompa ${pom}`); } }
   console.log(`\nsüre ${((Date.now() - t0)/1000).toFixed(0)} sn`); })();
