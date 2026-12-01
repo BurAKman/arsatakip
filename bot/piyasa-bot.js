@@ -620,7 +620,8 @@ async function bistAksam(eski){ const A = { gecmis:[], ...(eski || {}) }, simdi 
 // Kasa: en fazla 3 hisse, pozisyon = dunku ozsermaye/3, tam lot, %0,15 + %0,15 masraf, satistan gelen para ancak ertesi gun kullanilir. Ay sonu = nakit + acik lot x kapanis.
 async function bistDerin(A, c){ const { simdi, gun, dk, hg, tg } = c, MAS = .0015, D = A.dt || (A.dt = { v:1, bas:50000, basT:simdi, sinyaller:[], islemler:{}, sonS:{} });
   // 1) sinyal taramasi: gunde bir, seans kapandiktan sonra
-  if(hg >= 1 && hg <= 5 && dk >= 1105 && D.sonGun !== gun){ try{
+  D.durdu = D.durdu || "1 Ara 2026: genis evren (o gunku likidite) testinde islem basi -%0,57 cikti; ilk testteki arti hayatta kalan yanliligiydi. Yeni sinyal uretilmiyor, acik islemler kendi kuraliyla kapaniyor.";
+  if(!D.durdu && hg >= 1 && hg <= 5 && dk >= 1105 && D.sonGun !== gun){ try{
       const XY = await yahoo("XU100.IS", "1d", "1mo"), nx = XY.t.length; if(!nx || tg(XY.t[nx - 1]) !== gun){ D.sonGun = gun; console.log(`BIST botu: ${gun} seans yok, tarama atlandi`); }
       else { const r = await fetch(`${TVB}/turkey/scan`, { method:"POST", headers:{ "Content-Type":"application/json", ...UA.headers }, body:JSON.stringify({ markets:["turkey"], filter:[{ left:"type", operation:"equal", right:"stock" }, { left:"Value.Traded", operation:"greater", right:2e7 }], columns:["name", "description"], sort:{ sortBy:"Value.Traded", sortOrder:"desc" }, range:[0, 150] }) });
         const U = ((await r.json())?.data || []).map(x => ({ kod:x.d[0], ad:x.d[1] })).filter(x => /^[A-Z0-9]{3,6}$/.test(x.kod)); if(U.length < 100) throw new Error("evren eksik " + U.length);
