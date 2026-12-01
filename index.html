@@ -29833,10 +29833,28 @@ function v639Masa(){ const k = document.getElementById("pzdMasa"); if(!k) return
   const ts = k.querySelector(".pzdTs"); if(ts && !ts.dataset.v639){ ts.dataset.v639 = 1; ts.innerHTML = `🧹 <b>Bay Pipo'nun AL/SAT kararı, al-sat bölgeleri ve hedefleri kaldırıldı</b>: 1 Ara 2026 testlerinde rastgeleden iyi çıkmadı. Aşağıda kalanlar sadece bilgi (ortalamalar, hacim, oynaklık); karar ${k.querySelector(".pzdIs:not(.bek)") ? "yukarıdaki +%7 / −%7 kuralında" : "Fırsat radarı + +%7 / −%7 kuralında"}.`; }
   k.querySelectorAll(".pzdIs small.soluk").forEach(x => { x.textContent = x.textContent.replace(" Aşağıdaki Bay Pipo hedefleri bu kararı değiştirmez.", ""); });
   const lej = document.getElementById("pzdLejant"); if(lej && !lej.dataset.v639){ lej.dataset.v639 = 1; lej.innerHTML = `<span class="soluk">Grafik: fiyat mumları, hareketli ortalamalar ve hacim. Hedef, senaryo ve destek/direnç çizimleri kaldırıldı (test edilmiş bir avantajı yok).</span>`; } }
-{ const eski = pzdGrafikCiz; pzdGrafikCiz = async function(){ try{ Object.assign(PZD.katman, V639_KATMAN); PZD.senaryo = null; }catch(e){} const r = await eski.apply(this, arguments); try{ document.getElementById("pzdLejant")?.removeAttribute("data-v639"); v639Masa(); }catch(e){} return r; }; }
-{ const eski = pzdMasaCiz; pzdMasaCiz = function(){ const r = eski.apply(this, arguments); try{ v639Masa(); }catch(e){} return r; }; }
+{ const eski = pzdGrafikCiz; pzdGrafikCiz = async function(){ try{ Object.assign(PZD.katman, V639_KATMAN); PZD.senaryo = null; }catch(e){} const r = await eski.apply(this, arguments); try{ document.getElementById("pzdLejant")?.removeAttribute("data-v639"); v639Masa(); v639Bant(); }catch(e){} return r; }; }
+{ const eski = pzdMasaCiz; pzdMasaCiz = function(){ const r = eski.apply(this, arguments); try{ v639Masa(); v639Bant(); }catch(e){} return r; }; }
 { const st = document.createElement("style"); st.textContent = `#pzdMasa .pzNe,#pzdMasa .pzOy,#pzdMasa [class^="pzCetvel"],#pzdMasa .pzSev2,#pzdMasa .pzKararBuyuk,#pzdMasa .pzGauge,#pzdMasa .pzRejim,#pzdMasa .pzNeden,#pzdMasa .pzSev,#pzdMasa .pzSevL,
 #v48,section.pzdTahmin,#pzdTahmin,#kzP,.v3Monte,#v3HdfK,.v3HdfK#v3HdfK,.v43Sc,#v3Ciz,.bdK,#pzDoktor,#pzdKatman,.scK{display:none!important}`; document.head.appendChild(st); }
+/* v6.39 OLASILIK BANDI (testli): son 180 gunun 7 gunluk getiri dagilimi. 1 Ara 2026 testi (59 coin, 7.714 tahmin): %80 bandi gercekte %79,5 tuttu;
+   "+%7'ye deger mi" olasiligi %0-50 araliginda iyi ayarli, %65 ustunde gercek ~%58 (abartiyor, ekranda %60 ile sinirlanir). Yon tahmini degil, oynaklik olcusu. */
+const V639_BANT = {};
+function v639BantHesap(R){ const c = R?.c, h = R?.h, l = R?.l; if(!c || c.length < 190) return null; const n = c.length, Q = [], U = [], D = [], O = [];
+  for(let k = n - 188; k < n - 7; k++){ Q.push(c[k + 7]/c[k] - 1); let up = -1, dn = -1; for(let j = 1; j <= 7; j++){ if(dn < 0 && l[k + j] <= c[k]*.93) dn = j; if(up < 0 && h[k + j] >= c[k]*1.07) up = j; } U.push(up > 0); D.push(dn > 0); O.push(up > 0 && (dn < 0 || up < dn)); }
+  Q.sort((a, b) => a - b); const q = p => Q[Math.floor(Q.length*p)], o = A => A.filter(Boolean).length/A.length; return { f:c[n - 1], q10:q(.1), q50:q(.5), q90:q(.9), up:o(U), dn:o(D), once:o(O), n:Q.length }; }
+async function v639Bant(){ const k = document.getElementById("pzdMasa"), s = PZD.s; if(!k || !s || k.querySelector(".v639B")) return; let B = V639_BANT[s.k];
+  if(!B || Date.now() - B.t > 30*60000){ try{ const R = await pzGecmis(s, "1Y"); B = V639_BANT[s.k] = { t:Date.now(), v:v639BantHesap(R) }; }catch(e){ return; } }
+  const X = B.v; if(!X || PZD.s !== s || k.querySelector(".v639B")) return; const p = s.para || "USD", P = v => pzPara(v, p) + (p === "USD" ? pzdTlE(v) : ""), y = v => (v >= 0 ? "+" : "−") + "%" + Math.abs(v*100).toFixed(1).replace(".", ","), yz = v => "%" + Math.round(Math.min(v, .6)*100) + (v > .6 ? "+" : "");
+  const h = `<div class="v639B"><small>📊 7 GÜN İÇİNDE NEREYE GİDEBİLİR · geçmiş 180 günün dağılımı</small>
+    <div class="v639Bs"><span>%80 ihtimalle arası</span><b class="mono">${P(X.f*(1 + X.q10))} – ${P(X.f*(1 + X.q90))}</b><em>${y(X.q10)} / ${y(X.q90)}</em>
+    <span>Ortası</span><b class="mono">${P(X.f*(1 + X.q50))}</b><em>${y(X.q50)}</em>
+    <span>+%7'ye değme</span><b class="mono art">${yz(X.up)}</b><em>7 gün içinde</em>
+    <span>−%7'ye değme</span><b class="mono az">${yz(X.dn)}</b><em>7 gün içinde</em>
+    <span>Önce +%7 gelir</span><b class="mono">${yz(X.once)}</b><em>−%7'den önce</em></div>
+    <small class="soluk">Yön tahmini ya da hedef değil: fiyatın ne kadar oynayabileceğinin ölçüsü. 1 Ara 2026 testinde (59 coin, 7.714 tahmin) %80'lik bant gerçekte %79,5 tuttu.${pzTur(s.k) !== "KRIPTO" ? " Test kriptoda yapıldı; hisselerde de aynı mantık." : ""}</small></div>`;
+  const is = k.querySelector(".pzdIs"); if(is) is.insertAdjacentHTML("afterend", h); else k.insertAdjacentHTML("afterbegin", h); }
+{ const st = document.createElement("style"); st.textContent = `.v639B{padding:12px;border-radius:12px;background:rgba(120,160,255,.06);border:1px solid rgba(120,160,255,.3);display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.v639B>small:first-child{font-size:11px;font-weight:800;letter-spacing:.04em;color:#AFC4FF}.v639Bs{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:baseline;font-size:12.5px}.v639Bs span{color:#C9C7CE}.v639Bs b{text-align:right}.v639Bs em{color:#8E8C93;font-style:normal;font-size:11.5px}.v639B .soluk{font-size:11px;line-height:1.45}`; document.head.appendChild(st); }
 /* v6.27 BEKLEYEN EMIRLER: Midas'ta limit emir verilen coin radardan dusse de kaybolmaz. Kart bilgisi (hedefler) emir aninda saklanir; "✅ Doldu" ile takibe gecer. */
 const rdEmir = () => rdOku("rdEmir", []);
 async function rdEmirVer(b, s, elle){ let x = RD.tum.find(o => o.b === b) || RD.L.find(o => o.b === b) || null;
