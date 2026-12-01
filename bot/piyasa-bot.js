@@ -610,7 +610,55 @@ async function bistAksam(eski){ const A = { gecmis:[], ...(eski || {}) }, simdi 
     B:{ n:kB.length, ort:ort(kB.map(x => x.B.r)), gun:gunOrt(kB, x => x.B.r), kon:gunOrt(kap(Ko, "B"), x => x.B.r), konN:kap(Ko, "B").length, artida:kB.length ? Math.round(kB.filter(x => x.B.r > 0).length/kB.length*100) : null, enIyi:kB.length ? Math.max(...kB.map(x => x.B.r)) : null, y50:kB.filter(x => x.B.r >= 50).length, y100:kB.filter(x => x.B.r >= 100).length, acik:Kr.filter(x => x.B && x.B.durum !== "kapandi").length },
     ay:aylar.map(m => { const a = Kr.filter(x => x.ay === m), b = Ko.filter(x => x.ay === m); return { ay:m, nA:kap(a, "A").length, A:gunOrt(kap(a, "A"), x => x.A.r), kA:gunOrt(kap(b, "A"), x => x.A.r), nB:kap(a, "B").length, B:gunOrt(kap(a, "B"), x => x.B.r), kB:gunOrt(kap(b, "B"), x => x.B.r), tlA:+kap(a, "A").reduce((t, x) => t + 1.75*x.A.r, 0).toFixed(0), tlB:+kap(a, "B").reduce((t, x) => t + 1.75*x.B.r, 0).toFixed(0) }; }),
     dolmadi:A.gecmis.flatMap(L => L.kartlar.map(k => L.poz?.[k.kod])).filter(p => p?.dolmadi).length };
+  try{ await bistDerin(A, { simdi, gun, dk, hg, tg }); }catch(e){ console.log("BIST botu (derin tepki):", e.message); }
   A.t = simdi; return A; }
+// v6.26 BIST BOTU · DERIN TEPKI v1. Parametreler 1 Ara 2026'da donduruldu (duzeltilmis test: 134 sinyal/81 gun, acilistan al +%5 hedef:
+// islem basi +%1,46 net, esli kontrole fark +%1,98 [+0,09, +4,08], 50.000 -> 75.339 TL / 31 ay, ayni donem XU100 +%9,4). Ayri 50.000 TL sanal kasa.
+// Sinyal (is gunu 18:25 sonrasi, gunluk mum): C[i-1]/C[i-5]-1 <= -%15 · bugunku kapanis > dunku yuksek · bugunku TL hacim >= son 20 gun medyaninin 1,25 kati.
+// Evren: TradingView likidite ilk 150 (gunluk islem > 20 mn TL). Ayni hisse 5 seans icinde tekrar sinyal sayilmaz.
+// Islem: ertesi seans ACILISTAN al (limit yok: testte limit bekleyen kol kaybettirdi) · +%5 hedef (dokununca) · son 3 gunun dibinin altinda kapanis -> ertesi acilis · en fazla 5 seans.
+// Kasa: en fazla 3 hisse, pozisyon = dunku ozsermaye/3, tam lot, %0,15 + %0,15 masraf, satistan gelen para ancak ertesi gun kullanilir. Ay sonu = nakit + acik lot x kapanis.
+async function bistDerin(A, c){ const { simdi, gun, dk, hg, tg } = c, MAS = .0015, D = A.dt || (A.dt = { v:1, bas:50000, basT:simdi, sinyaller:[], islemler:{}, sonS:{} });
+  // 1) sinyal taramasi: gunde bir, seans kapandiktan sonra
+  if(hg >= 1 && hg <= 5 && dk >= 1105 && D.sonGun !== gun){ try{
+      const XY = await yahoo("XU100.IS", "1d", "1mo"), nx = XY.t.length; if(!nx || tg(XY.t[nx - 1]) !== gun){ D.sonGun = gun; console.log(`BIST botu: ${gun} seans yok, tarama atlandi`); }
+      else { const r = await fetch(`${TVB}/turkey/scan`, { method:"POST", headers:{ "Content-Type":"application/json", ...UA.headers }, body:JSON.stringify({ markets:["turkey"], filter:[{ left:"type", operation:"equal", right:"stock" }, { left:"Value.Traded", operation:"greater", right:2e7 }], columns:["name", "description"], sort:{ sortBy:"Value.Traded", sortOrder:"desc" }, range:[0, 150] }) });
+        const U = ((await r.json())?.data || []).map(x => ({ kod:x.d[0], ad:x.d[1] })).filter(x => /^[A-Z0-9]{3,6}$/.test(x.kod)); if(U.length < 100) throw new Error("evren eksik " + U.length);
+        const S = [], q = [...U]; let tarandi = 0;
+        await Promise.all(Array.from({ length:4 }, async () => { while(q.length){ const x = q.shift(); try{ const Y = await yahoo(x.kod + ".IS", "1d", "6mo"), n = Y.t.length, i = n - 1; if(n < 62 || tg(Y.t[i]) !== gun) continue; tarandi++;
+              let bozuk = false; for(let k = i - 60; k <= i; k++) if(!(Y.l[k] > 0) || Y.h[k] < Y.c[k] || Y.l[k] > Y.c[k] || Y.v[k] < 0) bozuk = true; if(bozuk) continue;
+              const pm = Y.c[i - 1]/Y.c[i - 5] - 1; if(pm > -.15 || !(Y.c[i] > Y.h[i - 1])) continue;
+              const V = Y.v.slice(i - 20, i).sort((a, b) => a - b), med = (V[9] + V[10])/2, vm = med ? Y.v[i]/med : 0; if(vm < 1.25) continue;
+              const gd = Y.t.map(tg), son = D.sonS[x.kod], si = son ? gd.indexOf(son) : -1; if(si >= 0 && i - si < 5) continue;
+              S.push({ kod:x.kod, ad:x.ad, g:gun, f:+Y.c[i].toFixed(2), dun:+Y.h[i - 1].toFixed(2), destek:+Math.min(Y.l[i - 3], Y.l[i - 2], Y.l[i - 1]).toFixed(4), vm:+vm.toFixed(2), pm:+(pm*100).toFixed(1), deg:+((Y.c[i]/Y.c[i - 1] - 1)*100).toFixed(1) }); }catch(e){} await bekle(100); } }));
+        if(tarandi < 80) throw new Error(`yetersiz veri (${tarandi} hisse); yarin tekrar denenmez, bugun sonraki turda denenir`);
+        S.sort((a, b) => b.vm - a.vm); for(const x of S) D.sonS[x.kod] = gun; D.sinyaller = [...D.sinyaller, ...S].slice(-400); D.son = { gun, t:simdi, tarandi, L:S }; D.sonGun = gun;
+        console.log(`BIST botu ${gun}: ${tarandi} hisse tarandi, ${S.length} derin tepki: ${S.map(x => `${x.kod} (5g ${x.pm}%, hacim ${x.vm}x)`).join(", ") || "yok"}`); } }catch(e){ console.log("BIST botu tarama:", e.message); } }
+  // 2) islemler: her sinyal icin giris/cikis Yahoo gunluk mumdan (30 dk'da bir)
+  if(simdi - (D.takipT || 0) > 30*60000){ D.takipT = simdi; const kismi = hg >= 1 && hg <= 5 && dk < 1110;
+    for(const s of D.sinyaller){ const key = s.kod + "|" + s.g, I0 = D.islemler[key]; if(I0?.bitti) continue; try{
+        const Y = await yahoo(s.kod + ".IS", "1d", null, Date.parse(s.g) - 10*864e5), g = Y.t.map(tg), n = g.length, i0 = g.findIndex(d => d > s.g);
+        const I = { kod:s.kod, ad:s.ad, sg:s.g, vm:s.vm, destek:s.destek, durum:"bekliyor" }; if(i0 < 0){ D.islemler[key] = I; continue; }
+        const E = Y.o[i0], T = E*1.05; Object.assign(I, { alG:g[i0], E:+E.toFixed(4), T:+T.toFixed(4), durum:"acik", gunler:[] });
+        for(let j = i0; j < n && j <= i0 + 4; j++){ const kesin = !(kismi && g[j] === gun); I.gunler.push([g[j], +Y.c[j].toFixed(4)]);
+          if(j > i0 && Y.o[j] >= T){ Object.assign(I, { durum:"kapandi", X:Y.o[j], cG:g[j], neden:"hedef (açılış boşluğuyla)" }); break; }
+          if(Y.h[j] >= T){ Object.assign(I, { durum:"kapandi", X:T, cG:g[j], neden:"+%5 hedef geldi" }); break; }
+          if(kesin && Y.c[j] < s.destek){ if(j + 1 < n){ Object.assign(I, { durum:"kapandi", X:Y.o[j + 1], cG:g[j + 1], neden:"son 3 günün dibinin altında kapandı" }); I.gunler.push([g[j + 1], +Y.c[j + 1].toFixed(4)]); } else Object.assign(I, { durum:"satYarin", neden:"son 3 günün dibinin altında kapandı: yarın açılışta satılacak" }); break; }
+          if(kesin && j === i0 + 4){ Object.assign(I, { durum:"kapandi", X:Y.c[j], cG:g[j], neden:"5 seans doldu" }); break; } }
+        I.son = +Y.c[n - 1].toFixed(4); I.sonG = g[n - 1]; if(I.X) I.X = +I.X.toFixed(4); I.bitti = I.durum === "kapandi"; D.islemler[key] = I; }catch(e){ console.log("BIST botu takip:", s.kod, e.message); } await bekle(100); }
+    // 3) kasa: kayitlardan bastan hesap (deterministik)
+    const L = Object.values(D.islemler).filter(x => x.alG), tarihler = [...new Set(L.flatMap(x => x.gunler.map(z => z[0])))].sort();
+    let nakit = D.bas, eqDun = D.bas, tepe = D.bas, maxDus = 0; const acik = [], ay = {}, egri = [], kapanan = [];
+    const kapF = (x, g) => { let c = x.E; for(const [d, v] of x.gunler){ if(d <= g) c = v; else break; } return c; };
+    for(const g of tarihler){ for(const x of L.filter(z => z.alG === g).sort((a, b) => b.vm - a.vm)){ x.lot = 0; if(acik.length >= 3){ x.atla = "3 hisse doluydu"; continue; } const lot = Math.floor(Math.min(nakit, eqDun/3)/(x.E*(1 + MAS))); if(lot < 1){ x.atla = "nakit yetmedi"; continue; } x.atla = null; x.lot = lot; nakit -= lot*x.E*(1 + MAS); acik.push(x); }
+      for(let k = acik.length - 1; k >= 0; k--){ const x = acik[k]; if(x.durum === "kapandi" && x.cG <= g){ nakit += x.lot*x.X*(1 - MAS); x.netTL = +(x.lot*x.X*(1 - MAS) - x.lot*x.E*(1 + MAS)).toFixed(2); x.netY = +((x.X*(1 - MAS))/(x.E*(1 + MAS)) - 1).toFixed(4); kapanan.push(x); acik.splice(k, 1); } }
+      const eq = nakit + acik.reduce((t, x) => t + x.lot*kapF(x, g), 0); eqDun = eq; ay[g.slice(0, 7)] = +eq.toFixed(2); egri.push([g, +eq.toFixed(0)]); tepe = Math.max(tepe, eq); maxDus = Math.min(maxDus, eq/tepe - 1); }
+    const eqS = nakit + acik.reduce((t, x) => t + x.lot*(x.son || x.E), 0);
+    D.kasa = { nakit:+nakit.toFixed(2), deger:+eqS.toFixed(2), acik:acik.map(x => ({ kod:x.kod, ad:x.ad, lot:x.lot, E:x.E, T:x.T, destek:x.destek, alG:x.alG, son:x.son, sonG:x.sonG, durum:x.durum, neden:x.neden || null, kz:+(x.lot*(x.son*(1 - MAS) - x.E*(1 + MAS))).toFixed(2), seans:x.gunler.length })),
+      kapanan:kapanan.slice(-60).reverse().map(x => ({ kod:x.kod, ad:x.ad, lot:x.lot, E:x.E, X:x.X, alG:x.alG, cG:x.cG, neden:x.neden, netTL:x.netTL, netY:x.netY })), atlanan:L.filter(x => x.atla).slice(-20).map(x => ({ kod:x.kod, alG:x.alG, neden:x.atla })),
+      bekleyen:Object.values(D.islemler).filter(x => x.durum === "bekliyor").map(x => ({ kod:x.kod, ad:x.ad, sg:x.sg })), ay, egri:egri.slice(-300), islem:kapanan.length, kazanan:kapanan.filter(x => x.netTL > 0).length, tepe:+tepe.toFixed(0), maxDus:+(maxDus*100).toFixed(1), t:simdi };
+    for(const k of Object.keys(D.islemler)) if(D.islemler[k].bitti && Date.parse(D.islemler[k].cG) < simdi - 400*864e5) delete D.islemler[k]; }
+}
 let BULUT = null;
 // v6.8 ikinci aday listesi (PC'deki rdIvme ile ayni): 15 dk hacim ve islem sayisi, kendi 24 saatlik normaline gore
 async function ivmeHarita(semboller){ const P = {}, M = {}; for(const w of ["15m", "1d"]) for(let i = 0; i < semboller.length; i += 100){ try{ const j = await jget(`${BN}/api/v3/ticker?windowSize=${w}&type=MINI&symbols=${encodeURIComponent(JSON.stringify(semboller.slice(i, i + 100)))}`); (Array.isArray(j) ? j : []).forEach(t => { const b = t.symbol.slice(0, -4); (P[b] = P[b] || {})[w] = t; }); }catch(e){} }
