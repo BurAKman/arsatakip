@@ -8,12 +8,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: aday
-        env:
-          SB_URL: ${{ secrets.SB_URL }}
-          SB_SERVICE_KEY: ${{ secrets.SB_SERVICE_KEY }}
-          BOT_USER_ID: ${{ secrets.BOT_USER_ID }}
-        run: node tools/aday.cjs
       - name: bplan
         env:
           SB_URL: ${{ secrets.SB_URL }}
