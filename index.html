@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.10";
+const SURUM_MORDOR = "v 6.11";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29502,6 +29502,7 @@ async function rdVeriTopla(){ if(!ME?.id) return; const son = rdOku("rdVeriT", 0
     for(let i = 0; i < top.length; i += 6) await Promise.all(top.slice(i, i + 6).map(async x => { try{ const j = await (await fetch(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${x.symbol}`)).json(); const b = String(x.symbol).replace(/^1000/, "").replace(/USDT$/, ""); F[b] = [+(FN[b] ?? 0).toFixed(4), Math.round(+j.openInterest*+x.lastPrice), Math.round(+x.quoteVolume), +(+x.priceChangePercent).toFixed(1)]; }catch(e){} }));
     if(Object.keys(F).length > 30) await pzEkle("piyasa_analiz", { sembol:"PB_VERI", kaynak:"pbVeri", veri:{ t:Date.now(), F, T:TR.slice(0, 15) } }); }catch(e){ console.log("piyango veri toplama", e?.message); } }
 // v6.8 ikinci aday listesi: 24 saatlik yukselis sarti olmadan son 15 dakikada hacmi kendi normaline gore en cok hizlananlar (Binance kuresel 15 dk pencereli ticker, 100'er sembol)
+const rdIvmeErken = (x, bonus) => x.iv15 >= 6 && x.ic15 >= 3 && (bonus || x.m15 >= 3) && x.q15 >= 20000 && x.n15 >= 40;   // v6.11 bulutla ayni tek tanim
 async function rdIvme(L){ const M = {}, S = [...new Set(L.map(x => x.b + "USDT"))], P = {};
   for(const w of ["15m", "1d"]) for(let i = 0; i < S.length; i += 100){ try{ const u = `https://data-api.binance.vision/api/v3/ticker?windowSize=${w}&type=MINI&symbols=${encodeURIComponent(JSON.stringify(S.slice(i, i + 100)))}`; const j = await (await fetch(u)).json();
       (Array.isArray(j) ? j : []).forEach(t => { const b = t.symbol.slice(0, -4); (P[b] = P[b] || {})[w] = t; }); }catch(e){} }
@@ -29545,8 +29546,8 @@ async function rdTara(elle){
       // emir akisi: son 6 saatte agresif alicinin payi (Binance kline: 10. alan = taker alis tutari) — v6.8: skordan ONCE hesaplanir (+6 bonus PC'de hic verilmiyordu)
       { let a = 0, t = 0; for(let j = n - 6; j < n; j++){ a += +K[j][10] || 0; t += +K[j][7] || 0; } x.alici = t > 0 ? +(a/t*100).toFixed(0) : null; }
       rdSkor(x); if(x.alici != null && x.alici >= 58){ x.skor = Math.min(100, x.skor + 6); x.neden.unshift(`işlemlerin %${x.alici}'i agresif alıcı`); }
-      if(x.iv15 >= 6 && x.ic15 >= 3){ x.neden.unshift(`son 15 dk'da hacim normalin ${x.iv15.toFixed(1)} katı${x.m15 ? ` (fiyat ${x.m15 > 0 ? "+" : ""}${x.m15.toFixed(1)}%)` : ""}`); x.skor = Math.min(100, x.skor + 5); }
-      if((hk >= 4 && m4 >= .06 || x.iv15 >= 6 && x.ic15 >= 3 && x.m15 >= 3) && m4 <= .4 && dipten <= .6) S.push({ ...x, tur:"erken" });   // v6.8: 15 dk patlamasi da erken sayilir
+      if(rdIvmeErken(x, true)){ x.neden.unshift(`son 15 dk'da hacim normalin ${x.iv15.toFixed(1)} katı${x.m15 ? ` (fiyat ${x.m15 > 0 ? "+" : ""}${x.m15.toFixed(1)}%)` : ""}`); x.skor = Math.min(100, x.skor + 5); }
+      if((hk >= 4 && m4 >= .06 || rdIvmeErken(x)) && m4 <= .4 && dipten <= .6) S.push({ ...x, tur:"erken" });   // v6.8: 15 dk patlamasi da erken sayilir
       // v6.0.8 COK ERKEN: hacim isiniyor (2,5x+), fiyat henuz %2-6, alici baskin (%55+), kaldiracli kalabalik yok (fonlama sismemis) -> trene kalabaliktan once
       else if(hk >= 2.5 && m4 >= .02 && m4 < .06 && (x.alici == null || x.alici >= 55) && !(FN[x.b] > .05) && dipten <= .3) S.push({ ...x, tur:"ilk" });
       else if(hk >= 3 && (m4 > .4 || dipten > .6)) S.push({ ...x, tur:"gec" }); }catch(e){} }));
@@ -29898,9 +29899,9 @@ V3_PANEL.petrol = function(k){ const Z = v3Dur().petrol, L = Z?.L || {}, f = v =
 /* ---------- v6.6 BULUT TAKIP SENKRONU ----------
    "Aldim" listesi degisince buluta yazilir; PC kapaliyken bot (15 dk'da bir) SAT kurallarini kontrol edip telefona bildirim atar. Radar taramasi da PC kapaliyken bulutta surer. */
 let RD_SENK = rdOku("rdSenkImza", "");
-async function rdTakipSenk(){ if(!ME?.id) return; try{ const L = rdTakip(), imza = JSON.stringify(L.map(o => [o.b, +(+o.giris).toPrecision(6), o.tl, o.t, o.durum, o.tepe > o.giris ? Math.floor(Math.log(o.tepe/o.giris)/Math.log(1.05)) : 0]));   // v6.9: tepe her %5 yukseldiginde de senkron
-    const MY = Object.entries(rdMidas()).filter(([, v]) => v === "yok").map(([b]) => b).sort(); const imza2 = imza + "|" + MY.join(","); if(imza2 === RD_SENK) return; const kur = RD.kur || PZ.usd || 42;
-    const V = L.map(o => { const x = RD.tum.find(q => q.b === o.b), oran = x?.q === "USDT" && x?.ftl && x?.f ? x.ftl/x.f : kur; return { b:o.b, giris:o.giris, tepe:o.tepe || o.giris, tl:o.tl, t:o.t, durum:o.durum, oran, quote:"USDT", oranT:Date.now() }; });   // v6.9: oran HER ZAMAN TL / USDT (TRY paritesinde x.f zaten TL oldugu icin eskiden ~1 gidiyordu)
+async function rdTakipSenk(){ if(!ME?.id) return; try{ const L = rdTakip(), imza = JSON.stringify(L.map(o => [o.b, +(+o.giris).toPrecision(6), o.tl, o.t, o.durum, o.tepe > o.giris ? Math.floor(Math.log(o.tepe/o.giris)/Math.log(1.05)) : 0, (o.tepe || 0) >= o.giris*1.15 ? 1 : 0, Math.round(Math.log(RD.kur || 1)*100)]));   // v6.11: iz aktifligi ve kur (%1 adim) da imzada   // v6.9: tepe her %5 yukseldiginde de senkron
+    const MY = Object.entries(rdMidas()).filter(([, v]) => v === "yok").map(([b]) => b).sort(); const imza2 = imza + "|" + MY.join(","); if(imza2 === RD_SENK) return; const kur = RD.kur || null, kurKaynak = RD.kur ? "binance-tr USDTTRY" : null, kurT = RD.kur ? RD.t : null;   // v6.11: uydurma kur yok
+    const V = L.map(o => { const x = RD.tum.find(q => q.b === o.b), oran = x?.q === "USDT" && x?.ftl && x?.f ? x.ftl/x.f : kur; return { b:o.b, giris:o.giris, tepe:o.tepe || o.giris, stop:(o.tepe || 0) >= o.giris*1.15 ? o.tepe*.7 : o.giris*.8, tl:o.tl, t:o.t, durum:o.durum, oran, kur, kurKaynak, kurT, oranT:RD.t || null }; });   // v6.9: oran HER ZAMAN TL / USDT (TRY paritesinde x.f zaten TL oldugu icin eskiden ~1 gidiyordu)
     await pzEkle("piyasa_analiz", { sembol:"RADAR_TAKIP", kaynak:"rdTakipSenk", veri:{ t:Date.now(), L:V, midasYok:MY } }); RD_SENK = imza2; rdYaz("rdSenkImza", imza2); }catch(e){ console.log("takip senk", e?.message); } }
 setInterval(rdTakipSenk, 60000); setTimeout(rdTakipSenk, 20000);
 
