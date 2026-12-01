@@ -6,7 +6,7 @@ const { execSync } = require("node:child_process"), fs = require("node:fs"), rea
 const SB = (process.env.SB_URL || "").replace(/\/+$/, ""), KEY = process.env.SB_SERVICE_KEY, BN = "https://data-api.binance.vision", H1 = 36e5, BUYUK = 1e4, MAL = .75;
 const ort = A => A.length ? A.reduce((s, x) => s + x, 0)/A.length : NaN, f2 = v => isFinite(v) ? (v >= 0 ? "+" : "") + v.toFixed(2) + "%" : "-", bekle = ms => new Promise(r => setTimeout(r, ms));
 let tohum = 13; const rnd = () => (tohum = (tohum*1103515245 + 12345) % 2147483648)/2147483648;
-const AYLAR = (() => { const d = new Date(); const A = []; for(let k = 2; k >= 1; k--){ const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - k, 1)); A.push(x.toISOString().slice(0, 7)); } return A; })();
+const AYLAR = (() => { const d = new Date(); const A = []; for(let k = 3; k >= 2; k--){ const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - k, 1)); A.push(x.toISOString().slice(0, 7)); } return A; })();
 (async () => { const t0 = Date.now();
   const tr = await (await fetch(`${SB}/rest/v1/piyasa_analiz?kaynak=eq.trEvren&order=created_at.desc&limit=1&select=veri`, { headers:{ apikey:KEY, Authorization:`Bearer ${KEY}` } })).json(), TR = new Set(tr[0].veri.L);
   const tk = await (await fetch(`${BN}/api/v3/ticker/24hr`)).json(), SY = tk.filter(x => x.symbol.endsWith("USDT") && TR.has(x.symbol.slice(0, -4)) && !/^(USDC|FDUSD|TUSD|DAI|USD1|USDE|PAXG|XAUT|EUR|EURI|TRY)USDT$/.test(x.symbol)).sort((a, b) => b.quoteVolume - a.quoteVolume).slice(15, 70).map(x => x.symbol);
