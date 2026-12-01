@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.32";
+const SURUM_MORDOR = "v 6.33";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -4535,9 +4535,9 @@ function sayiCoz(x){
   if(nokta > -1 && virgul > -1){
     t = virgul > nokta ? t.replace(/\./g,"").replace(",",".") : t.replace(/,/g,"");
   } else if(virgul > -1){
-    t = (t.length - virgul - 1) === 3 && /^\d{1,3}(,\d{3})+$/.test(t) ? t.replace(/,/g,"") : t.replace(",",".");
+    t = (t.length - virgul - 1) === 3 && /^-?[1-9]\d{0,2}(,\d{3})+$/.test(t) ? t.replace(/,/g,"") : t.replace(",",".");   // v6.33: "0,830" binlik degil ondalik
   } else if(nokta > -1){
-    if(/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g,"");
+    if(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g,"");
   }
   const n = parseFloat(t);
   return isFinite(n) ? n : NaN;
@@ -29774,7 +29774,7 @@ bmCiz = b59Ciz;
    Kurallar: hedef +%75 · stop -%12 · +%15'i gördükten sonra tepeden %12 geri çekilme (kâr kilidi) · kârdayken ivme biterse (saatlik kapanış EMA9 altı + hacim normale döndü) · 48 saat */
 const rdTakip = () => rdOku("rdTakip", []);
 async function rdAldim(b, s){ const x = RD.tum.find(o => o.b === b) || RD.L.find(o => o.b === b), f = x?.f; if(!f) return toast("Fiyat alınamadı, biraz sonra dene");
-  const tl = sayiCoz(prompt(`${b} için kaç TL aldın?`, "1000") || "") || 1000, fT = x.ftl || await rdTL(b) || f, gT = sayiCoz(prompt(`Midas'taki alış fiyatın (TL)? Boş bırakırsan Binance TR fiyatı: ${String(+(+fT).toPrecision(6)).replace(".", ",")}`, "") || "") || fT, oran = gT/f;
+  const tl = sayiCoz(prompt(`${b} için kaç TL aldın?`, "1000") || "") || 1000, fT = x.ftl || await rdTL(b) || f, gT = rdFiyatMakul(b, sayiCoz(prompt(`Midas'taki alış fiyatın (TL)? Boş bırakırsan Binance TR fiyatı: ${String(+(+fT).toPrecision(6)).replace(".", ",")}`, "") || ""), fT) || fT, oran = gT/f;
   const L = rdTakip().filter(o => o.b !== b);
   L.unshift({ b, s:s || x.s, giris:gT, tepe:Math.max(gT, fT), tl, t:Date.now(), durum:"TUT", birim:"TL", hedef:(x.hedef || []).map(h => ({ ad:h.ad, f:h.f*oran, y:h.y, not:h.not })) }); rdYaz("rdTakip", L); toast(`🟢 ${b} takipte: SAT ışığı yanınca bildirim gelecek`); rdTakipKontrol(true); }
 // radarda o an sinyali olmayan bir coini de elle takibe al (alis fiyati = su anki Binance TR fiyati, ayni birim)
@@ -29782,25 +29782,33 @@ async function rdElleEkle(){ const b = String(prompt("Hangi coin? (ör. BEAMX)",
   let x = RD.tum.find(o => o.b === b); if(!x){ for(const q of ["USDT", "TRY"]){ try{ const j = await rdJ(`/api/v3/ticker/price?symbol=${b}${q}`); if(+j?.price > 0){ x = { b, s:b + q, f:+j.price }; break; } }catch(e){} } }
   if(!x?.f) return toast(`${b} Binance TR'de bulunamadı`);
   try{ const K = await rdJ(`/api/v3/klines?symbol=${x.s}&interval=1h&limit=170`); if(Array.isArray(K) && K.length > 30){ const y = { ...x, hk:0 }; RD.tum = RD.tum.filter(o => o.b !== b).concat([x]); const H = K.map(k => +k[2]), c0 = +K[K.length - 1][4]; const t7 = Math.max(...H.slice(-168)); x.hedef = [{ ad:"1. hedef", f:c0*1.15, y:15, not:"" }, ...(t7 > c0*1.2 ? [{ ad:"7 günlük tepe", f:t7, y:+((t7/c0 - 1)*100).toFixed(1), not:"" }] : []), { ad:"vurgun", f:c0*1.75, y:75, not:"" }]; } }catch(e){}
-  const fT = await rdTL(b) || x.f, oran = fT/x.f, gT = sayiCoz(prompt(`Midas'taki alış fiyatın (TL)? Boş bırakırsan Binance TR fiyatı: ${String(+(+fT).toPrecision(6)).replace(".", ",")}`, "") || "") || fT, o2 = gT/x.f;
+  const fT = await rdTL(b) || x.f, oran = fT/x.f, gT = rdFiyatMakul(b, sayiCoz(prompt(`Midas'taki alış fiyatın (TL)? Boş bırakırsan Binance TR fiyatı: ${String(+(+fT).toPrecision(6)).replace(".", ",")}`, "") || ""), fT) || fT, o2 = gT/x.f;
   const L = rdTakip().filter(o => o.b !== b); L.unshift({ b, s:x.s, giris:gT, tepe:Math.max(gT, fT), tl:sayiCoz(prompt(`${b} için kaç TL aldın?`, "1000") || "") || 1000, t:Date.now(), durum:"TUT", birim:"TL", hedef:(x.hedef || []).map(h => ({ ...h, f:h.f*o2 })) }); rdYaz("rdTakip", L);
   toast(`🟢 ${b} takipte (alış ${String(+(+gT).toPrecision(6)).replace(".", ",")} TL)`); rdTakipKontrol(true); }
 /* v6.11 MIDAS DEFTERI: "Sattım"da Midas satış fiyatını sorar; gerçek kâr/zarar deftere yazılır (yerel + bulut: piyasa_analiz/midasIslem).
    İptal = deftere yazmadan listeden kaldır (sanal tıklamalar için). */
 const rdDefter = () => rdOku("rdDefter", []);
 // v6.12 isik v2 stop seviyesi (bot isikAdim ile ayni)
+/* v6.33 fiyat makullik kontrolu: girilen alis/limit fiyati piyasadan 3 kattan fazla saparsa sor (0,830 yerine 830 gibi) */
+function rdFiyatMakul(b, v, ref){ if(!(v > 0) || !(ref > 0)) return v; const k = v/ref; if(k < 3 && k > 1/3) return v;
+  const oneri = [1000, 100, 10, .1, .01, .001].map(c => v/c).find(x => x/ref < 1.5 && x/ref > 1/1.5); const m = `${b}: girdiğin fiyat ${String(v).replace(".", ",")} ₺, ama piyasa ~${String(+(+ref).toPrecision(4)).replace(".", ",")} ₺.` + (oneri ? `\n\n${String(+(+oneri).toPrecision(6)).replace(".", ",")} ₺ mü demek istedin? Tamam = onu kullan, İptal = yazdığım gibi kalsın.` : "\n\nYine de bu fiyatla kaydedilsin mi?");
+  try{ if(oneri) return confirm(m) ? oneri : v; return confirm(m) ? v : NaN; }catch(e){ return oneri || v; } }
+// bozuk kayitlari bir kez onar: alis fiyati piyasanin ~1000/100 kati ise boleni uygula, yanlislikla yanan SAT'i sondur
+try{ const L = rdOku("rdTakip", []); let d = false; for(const o of L){ const ref = o.f || o.satF; if(!(ref > 0) || !(o.giris > 0)) continue; const k = o.giris/ref; if(k < 3) continue; const c = [1000, 100, 10].find(c => k/c < 1.5 && k/c > 1/1.5); if(!c) continue;
+    o.giris /= c; o.tepe = Math.max(o.giris, o.f || o.giris); (o.hedef || []).forEach(h => h.f /= c); if(o.durum === "SAT"){ o.durum = "TUT"; delete o.neden; delete o.satT; delete o.satF; } delete o.kl; o.onarildi = Date.now(); d = true; }
+  if(d){ rdYaz("rdTakip", L); setTimeout(() => { try{ toast("🛠️ Yanlış girilmiş alış fiyatı düzeltildi (ör. 0,830 → 830 okunmuştu)"); }catch(e){} }, 3000); } }catch(e){}
 /* v6.27 BEKLEYEN EMIRLER: Midas'ta limit emir verilen coin radardan dusse de kaybolmaz. Kart bilgisi (hedefler) emir aninda saklanir; "✅ Doldu" ile takibe gecer. */
 const rdEmir = () => rdOku("rdEmir", []);
 async function rdEmirVer(b, s, elle){ let x = RD.tum.find(o => o.b === b) || RD.L.find(o => o.b === b) || null;
   if(!x){ for(const q of ["USDT", "TRY"]){ try{ const j = await rdJ(`/api/v3/ticker/price?symbol=${b}${q}`); if(+j?.price > 0){ x = { b, s:b + q, f:+j.price }; break; } }catch(e){} } }
   if(!x?.f) return toast(`${b} fiyatı alınamadı`); const fT = x.ftl || await rdTL(b) || x.f;
-  const lim = sayiCoz(prompt(`${b}: Midas'taki LİMİT fiyatın (TL)? Şu an ~${String(+(+fT).toPrecision(6)).replace(".", ",")} ₺`, String(+(+fT).toPrecision(6)).replace(".", ",")) || ""); if(!(lim > 0)) return;
+  const lim = rdFiyatMakul(b, sayiCoz(prompt(`${b}: Midas'taki LİMİT fiyatın (TL)? Şu an ~${String(+(+fT).toPrecision(6)).replace(".", ",")} ₺`, String(+(+fT).toPrecision(6)).replace(".", ",")) || ""), fT); if(!(lim > 0)) return;
   const tl = sayiCoz(prompt(`${b} için kaç TL'lik emir?`, "100") || "") || 100, oran = lim/x.f;
   const L = rdEmir().filter(o => o.b !== b); L.unshift({ b, s:s || x.s, lim, tl, t:Date.now(), f:fT, hedef:(x.hedef || []).map(h => ({ ad:h.ad, f:h.f*oran, y:h.y, not:h.not })), tur:x.tur || null }); rdYaz("rdEmir", L);
   toast(`⏳ ${b} emri kaydedildi: limit ${String(lim).replace(".", ",")} ₺. Dolunca Takibimdekiler'de “✅ Doldu”ya bas`); rdEmirYenile(true); }
 async function rdEmirEkle(){ const b = String(prompt("Hangi coine emir verdin? (ör. TRUMP)", "") || "").trim().toUpperCase().replace(/(USDT|TRY)$/, ""); if(b) rdEmirVer(b, null, true); }
 function rdEmirIptal(b){ rdYaz("rdEmir", rdEmir().filter(o => o.b !== b)); toast(`${b} emri listeden silindi`); rdEmirYenile(true); }
-async function rdEmirDoldu(b){ const E = rdEmir().find(o => o.b === b); if(!E) return; const g = sayiCoz(prompt(`${b}: Midas'ta hangi fiyattan doldu (TL)?`, String(E.lim).replace(".", ",")) || "") || E.lim, tl = sayiCoz(prompt(`${b}: kaç TL'lik doldu?`, String(E.tl)) || "") || E.tl, o2 = g/E.lim;
+async function rdEmirDoldu(b){ const E = rdEmir().find(o => o.b === b); if(!E) return; const g = rdFiyatMakul(b, sayiCoz(prompt(`${b}: Midas'ta hangi fiyattan doldu (TL)?`, String(E.lim).replace(".", ",")) || ""), E.son || E.lim) || E.lim, tl = sayiCoz(prompt(`${b}: kaç TL'lik doldu?`, String(E.tl)) || "") || E.tl, o2 = g/E.lim;
   const T = rdTakip().filter(o => o.b !== b); T.unshift({ b, s:E.s, giris:g, tepe:g, tl, t:Date.now(), durum:"TUT", birim:"TL", hedef:(E.hedef || []).map(h => ({ ...h, f:h.f*o2 })), emirT:E.t }); rdYaz("rdTakip", T);
   rdYaz("rdEmir", rdEmir().filter(o => o.b !== b)); toast(`🟢 ${b} takipte (${String(g).replace(".", ",")} ₺): SAT ışığı yanınca bildirim gelecek`); try{ await rdTakipKontrol(true); }catch(e){} rdEmirYenile(true); }
 async function rdEmirYenile(ciz){ const L = rdEmir(); let d = false;
@@ -29883,8 +29891,8 @@ async function rdTL(b){ const taze = Date.now() - (RD.t || 0) < 6*60000; const x
 // eski (USDT birimli) takip kayitlarini TL'ye cevir: ayni andaki oranla
 function rdTLGoc(o){ if(o.birim === "TL") return o; const kur = RD.kur || PZ.usd; if(!kur) return o; const x = RD.tum.find(q => q.b === o.b), oran = x?.ftl && x?.f ? x.ftl/x.f : kur;
   o.giris *= oran; o.tepe = (o.tepe || o.giris/oran)*oran; if(o.f) o.f *= oran; if(o.satF) o.satF *= oran; (o.hedef || []).forEach(h => h.f *= oran); o.birim = "TL"; return o; }
-function rdAlisDuzelt(b){ const L = rdTakip(), o = L.find(q => q.b === b); if(!o) return; rdTLGoc(o); const v = sayiCoz(prompt(`${b} · Midas'taki alış fiyatın (TL)?`, String(+(+o.giris).toPrecision(6)).replace(".", ",")) || "");
-  if(!(v > 0)) return; const oran = v/o.giris; (o.hedef || []).forEach(h => h.f *= oran); o.giris = v; o.tepe = Math.max(v, o.f || v); const tl = sayiCoz(prompt("Kaç TL aldın?", String(o.tl)) || ""); if(tl > 0) o.tl = tl; rdYaz("rdTakip", L); rdTakipKontrol(true); }
+function rdAlisDuzelt(b){ const L = rdTakip(), o = L.find(q => q.b === b); if(!o) return; rdTLGoc(o); const v = rdFiyatMakul(b, sayiCoz(prompt(`${b} · Midas'taki alış fiyatın (TL)?`, String(+(+o.giris).toPrecision(6)).replace(".", ",")) || ""), o.f);
+  if(!(v > 0)) return; const oran = v/o.giris; if(o.durum === "SAT"){ o.durum = "TUT"; delete o.neden; delete o.satT; delete o.satF; } delete o.kl; (o.hedef || []).forEach(h => h.f *= oran); o.giris = v; o.tepe = Math.max(v, o.f || v); const tl = sayiCoz(prompt("Kaç TL aldın?", String(o.tl)) || ""); if(tl > 0) o.tl = tl; rdYaz("rdTakip", L); rdTakipKontrol(true); }
 async function rdTakipKontrol(ciz){ const L = rdTakip(); if(!L.length) return; let degisti = false; const yeniSat = [];
   for(const o of L){ try{ rdTLGoc(o); const f = await rdTL(o.b); if(!(f > 0)) continue;
       o.f = f; o.tepe = Math.max(o.tepe || o.giris, f); const kz = f/o.giris - 1, tepeK = o.tepe/o.giris - 1; let neden = null;
