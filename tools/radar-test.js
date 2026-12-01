@@ -39,14 +39,16 @@ function e60(K, i0, g){ for(let i = i0; i < Math.min(K.n, i0 + 12); i++){ const 
     "YENI 5dk tarama (PC acikken ~4 dk)": { ivme:true, adim:1, iv:6, ic:3, m:.03 },
     "YENI ivme esigi 4x/2x/+%2": { ivme:true, adim:3, iv:4, ic:2, m:.02 },
     "YENI ivme esigi 8x/4x/+%4": { ivme:true, adim:3, iv:8, ic:4, m:.04 } };
-  for(const [ad, v] of Object.entries(V)){ const SIN = [], gor = {};
+  const TUM = {}; const BTC = D.BTC;
+  for(const [ad, v] of Object.entries(V)){ const SIN = [], gor = {}; TUM[ad] = SIN;
     for(let zi = 0; zi < ZT.length; zi += v.adim){ const t = ZT[zi], X = [];
       for(const b of C){ const K = D[b], i = K.idx.get(t); if(i == null) continue; const x = oz(K, i); if(!x || !ESIK(v, x)) continue; X.push({ b, i, ...x }); }
       const top60 = X.filter(x => x.ch > .01).sort((a, b) => b.ch - a.ch).slice(0, 60), set = new Set(top60.map(x => x.b));
       const aday = v.ivme ? top60.concat(X.filter(x => !set.has(x.b) && x.iv >= 3 && x.ic >= 2 && x.m15 > .005 && x.q15 >= 20000 && x.n15 >= 40).sort((a, b) => b.iv - a.iv).slice(0, 30)) : top60;
       for(const x of aday){ const klasik = x.hk >= 4 && x.m4 >= .06, ivm = v.ivme && x.iv >= v.iv && x.ic >= v.ic && x.m15 >= v.m && x.q15 >= 20000 && x.n15 >= 40;
         if((klasik || ivm) && x.m4 <= .4 && x.dipten <= .6 && !(t - (gor[x.b] || 0) < 12*3600000)){ gor[x.b] = t; const K = D[x.b], g = K.o[x.i + 1]; if(!(g > 0)) continue; const r = cikis(K, x.i + 1, g);
-          SIN.push({ b:x.b, t, net:r.net, e60:e60(K, x.i + 1, g), mfe:(Math.max(...K.h.slice(x.i + 1, Math.min(K.n, x.i + 289)))/g - 1)*100, sadeceIvme:ivm && !klasik, set60:set.has(x.b) }); } } }
+          const bi = BTC?.idx.get(t), btc4 = bi != null && bi >= 48 ? (BTC.c[bi]/BTC.c[bi - 48] - 1)*100 : null, btc1 = bi != null && bi >= 12 ? (BTC.c[bi]/BTC.c[bi - 12] - 1)*100 : null;
+          SIN.push({ i:x.i, g, ivm, klasik, ozl:{ hk:x.hk, iv:x.iv, ic:x.ic, m4:x.m4*100, m15:x.m15*100, ch:x.ch*100, dipten:x.dipten*100, al6:x.al6 == null ? null : x.al6*100, q24:Math.log10(x.q24 + 1), btc4, btc1 }, b:x.b, t, net:r.net, e60:e60(K, x.i + 1, g), mfe:(Math.max(...K.h.slice(x.i + 1, Math.min(K.n, x.i + 289)))/g - 1)*100, sadeceIvme:ivm && !klasik, set60:set.has(x.b) }); } } }
     const n = SIN.length, ort = A => A.length ? A.reduce((s, x) => s + x.net, 0)/A.length : 0, med = A => { const z = [...A].sort((a, b) => a - b); return z.length ? z[Math.floor(z.length/2)] : 0; };
     let zam = 0, gec = 0; const onc = [];
     for(const p of POMPA){ const s = SIN.filter(x => x.b === p.b && x.t >= p.bas - 2*3600000 && x.t <= p.tHit + 3600000).sort((a, b) => a.t - b.t)[0]; if(!s) continue; if(s.t + M5 <= p.tHit - 5*60000){ zam++; onc.push((p.tHit - s.t)/60000); } else gec++; }
@@ -56,4 +58,21 @@ function e60(K, i0, g){ for(let i = i0; i < Math.min(K.n, i0 + 12); i++){ const 
     if(I.length) console.log(`  sadece ivme kuralından gelen: ${I.length} sinyal · ort ${ort(I).toFixed(2)}% · kârda %${Math.round(I.filter(x => x.net > 0).length/I.length*100)} · 24s +%20 gören %${Math.round(I.filter(x => x.mfe >= 20).length/I.length*100)}`);
     const en = [...SIN].sort((a, b) => b.mfe - a.mfe).slice(0, 5); console.log(`  en büyük 5: ${en.map(x => `${x.b} tepe +${x.mfe.toFixed(0)}% / A ${x.net.toFixed(1)}%`).join(" · ")}`);
     const yarim = Math.floor(n/2), A1 = SIN.slice(0, yarim), A2 = SIN.slice(yarim); console.log(`  ilk yarı ort ${ort(A1).toFixed(2)}% (${A1.length}) · ikinci yarı ort ${ort(A2).toFixed(2)}% (${A2.length})`); }
+  // ---- CIKIS KURALLARI ayni sinyallerde (YENI 15 dk ve 5 dk)
+  const CK = {
+    "A isik (-%20, +%15 sonra tepe x0,7)": (K, i0, g) => cikis(K, i0, g).net,
+    "S10 (-%10, sonra ayni iz)": (K, i0, g) => { let st = g*.9, tepe = g; const son = Math.min(K.n - 1, i0 + 1152); for(let i = i0; i <= son; i++){ if(K.l[i] <= st) return (Math.min(st, K.o[i])/g - 1)*100 - .2; if(K.h[i] > tepe) tepe = K.h[i]; if(tepe >= g*1.15) st = Math.max(st, tepe*.7); } return (K.c[son]/g - 1)*100 - .2; },
+    "Z2 (2 saatte +%5 gormediyse cik, yoksa A)": (K, i0, g) => { let st = g*.8, tepe = g; const son = Math.min(K.n - 1, i0 + 1152); for(let i = i0; i <= son; i++){ if(K.l[i] <= st) return (Math.min(st, K.o[i])/g - 1)*100 - .2; if(K.h[i] > tepe) tepe = K.h[i]; if(tepe >= g*1.15) st = Math.max(st, tepe*.7); if(i - i0 === 23 && tepe < g*1.05) return (K.c[i]/g - 1)*100 - .2; } return (K.c[son]/g - 1)*100 - .2; },
+    "Z1 (1 saatte +%3 gormediyse cik, yoksa A)": (K, i0, g) => { let st = g*.8, tepe = g; const son = Math.min(K.n - 1, i0 + 1152); for(let i = i0; i <= son; i++){ if(K.l[i] <= st) return (Math.min(st, K.o[i])/g - 1)*100 - .2; if(K.h[i] > tepe) tepe = K.h[i]; if(tepe >= g*1.15) st = Math.max(st, tepe*.7); if(i - i0 === 11 && tepe < g*1.03) return (K.c[i]/g - 1)*100 - .2; } return (K.c[son]/g - 1)*100 - .2; },
+    "B kismi (1/3 +%15, +%25 basa bas, +%35 iz %12)": (K, i0, g) => { let st = g*.8, tepe = g, kal = 1, real = 0, p15 = false; const son = Math.min(K.n - 1, i0 + 1152); for(let i = i0; i <= son; i++){ if(K.l[i] <= st){ real += kal*(Math.min(st, K.o[i])/g - 1); return real*100 - .2; } if(K.h[i] > tepe) tepe = K.h[i]; if(!p15 && tepe >= g*1.15){ real += .15/3; kal -= 1/3; p15 = true; } if(tepe >= g*1.25) st = Math.max(st, g*1.004); if(tepe >= g*1.35) st = Math.max(st, tepe*.88); else if(tepe >= g*1.15) st = Math.max(st, tepe*.7); } real += kal*(K.c[son]/g - 1); return real*100 - .2; },
+    "T (-%12, +%8 sonra tepe x0,88)": (K, i0, g) => { let st = g*.88, tepe = g; const son = Math.min(K.n - 1, i0 + 1152); for(let i = i0; i <= son; i++){ if(K.l[i] <= st) return (Math.min(st, K.o[i])/g - 1)*100 - .2; if(K.h[i] > tepe) tepe = K.h[i]; if(tepe >= g*1.08) st = Math.max(st, tepe*.88); } return (K.c[son]/g - 1)*100 - .2; } };
+  const ortA = A => A.length ? A.reduce((s, x) => s + x, 0)/A.length : 0, medA = A => { const z = [...A].sort((a, b) => a - b); return z.length ? z[Math.floor(z.length/2)] : 0; };
+  for(const ad of ["YENI 15dk tarama (+ivme 6x/3x/+%3)", "YENI 5dk tarama (PC acikken ~4 dk)"]){ const S = TUM[ad], y = Math.floor(S.length/2); console.log(`\n#### Cikis kurallari · ${ad} (${S.length} sinyal; ilk yari / ikinci yari)`);
+    for(const [ck, f] of Object.entries(CK)){ const R = S.map(x => f(D[x.b], x.i + 1, x.g)); S.forEach((x, k) => (x.ck = x.ck || {})[ck] = R[k]); console.log(`  ${ck.padEnd(46)} ort ${ortA(R).toFixed(2)}% · medyan ${medA(R).toFixed(2)}% · karda %${Math.round(R.filter(v => v > 0).length/R.length*100)} · ilk ${ortA(R.slice(0, y)).toFixed(2)}% / ikinci ${ortA(R.slice(y)).toFixed(2)}%`); } }
+  // ---- FILTRE: ozellik ucte birlikleri ILK YARIDA belirlenir, sonuc iki yarida ayri gosterilir (A ve Z2)
+  { const S = TUM["YENI 5dk tarama (PC acikken ~4 dk)"], y = Math.floor(S.length/2), I1 = S.slice(0, y), I2 = S.slice(y); console.log(`\n#### Filtreler (YENI 5dk; esikler ilk yaridan, sonuc: ilk yari | ikinci yari)`);
+    for(const k of ["hk", "iv", "ic", "m4", "m15", "ch", "dipten", "al6", "q24", "btc4", "btc1"]){ const v1 = I1.map(x => x.ozl[k]).filter(v => v != null).sort((a, b) => a - b); if(v1.length < 30) continue; const q1 = v1[Math.floor(v1.length/3)], q2 = v1[Math.floor(v1.length*2/3)];
+      const dil = A => [A.filter(x => x.ozl[k] != null && x.ozl[k] < q1), A.filter(x => x.ozl[k] >= q1 && x.ozl[k] < q2), A.filter(x => x.ozl[k] >= q2)];
+      const yaz = (A, c) => A.length ? `${ortA(A.map(x => x.ck[c])).toFixed(1)}(${A.length})` : "-";
+      const d1 = dil(I1), d2 = dil(I2); console.log(`  ${k.padEnd(6)} esik ${q1.toFixed(2)} / ${q2.toFixed(2)} · A: dusuk ${yaz(d1[0], "A isik (-%20, +%15 sonra tepe x0,7)")}|${yaz(d2[0], "A isik (-%20, +%15 sonra tepe x0,7)")} orta ${yaz(d1[1], "A isik (-%20, +%15 sonra tepe x0,7)")}|${yaz(d2[1], "A isik (-%20, +%15 sonra tepe x0,7)")} yuksek ${yaz(d1[2], "A isik (-%20, +%15 sonra tepe x0,7)")}|${yaz(d2[2], "A isik (-%20, +%15 sonra tepe x0,7)")}`); } }
   console.log(`\nsüre ${((Date.now() - t0)/1000).toFixed(0)} sn`); })();
