@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.22";
+const SURUM_MORDOR = "v 6.23";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30074,6 +30074,10 @@ if(window.arsaPC?.koreDuyuru){ const KQ = []; const yazD = async () => { if(!ME?
   window.arsaPC.koreDuyuru(L => { KQ.push(...L); yazD(); });   // not: PC bildirimi "kovalama" uyarisi (1.0.4 ana surecte) setInterval(yazD, 30000);
   window.arsaPC.koreGecmis(async G => { if(!ME?.id || rdOku("rdKGyaz", 0) > Date.now() - 600000) return; rdYaz("rdKGyaz", Date.now()); try{ await pzEkle("piyasa_analiz", { sembol:"UPBIT_GECMIS", kaynak:"upbitGecmis", veri:{ t:Date.now(), L:G } }); await window.arsaPC.koreGecmisTamam(); toast(`📥 Upbit duyuru geçmişi alındı (${G.length})`); }catch(e){} }); }
 
+/* v6.23: alt sekmeler sayfada, bolum basliginin hemen yaninda (ustte gozden kaciyordu) */
+v4Baslik = function(){ const k = document.getElementById("pzTablo"); if(!k || !v4Pc()) return; let b = document.getElementById("v4Bas"); const G = v4GrupBul(PZ.sekme), ad = Object.fromEntries(PZ_SEKMELER);
+  if(!b){ k.insertAdjacentHTML("beforebegin", `<div class="v4Bas v63Bas" id="v4Bas"></div>`); b = document.getElementById("v4Bas"); } b.classList.add("v63Bas");
+  b.style.setProperty("--r", G.renk); b.innerHTML = `<span class="v63G">${G.ik} ${G.ad}</span><nav class="v63S">${V4_GRUP_SEK[G.id].filter(t => ad[t]).map(t => `<button class="${PZ.sekme === t ? "on" : ""}" onclick="v62Sek('${t}')">${ad[t]}</button>`).join("")}</nav>`; };
 /* ---------- v6.22 PIYASA DUZENI: Arsa ve Piyasa ayri dunya; sol serit = BOLUM, ust menu = o bolumun ALT SEKMELERI; eski "Oneriler" kalkti ---------- */
 { const at = id => { const i = PZ_SEKMELER.findIndex(x => x[0] === id); if(i >= 0) PZ_SEKMELER.splice(i, 1); }; at("oneri");
   const ren = (id, ad) => { const x = PZ_SEKMELER.find(y => y[0] === id); if(x) x[1] = ad; };
@@ -30095,7 +30099,7 @@ function v62Sek(t){ if(PC_SIMDI?.r === "piyasa" && document.getElementById("pzSe
 // ust menu (piyasa modunda): bolum adi + o bolumun alt sekmeleri + Gorunum
 { const eski = v46MenuCiz; v46MenuCiz = function(){ const nav = document.querySelector("#pcMenuCubuk .pcMenuler"); if(!nav || !v46Mod()) return eski.apply(this, arguments); if(!window.__v46ArsaNav) return eski.apply(this, arguments);
     const det = PC_SIMDI?.r !== "piyasa", G = PZ?.sekme ? v4GrupBul(PZ.sekme) : V4_GRUP[0], ad = Object.fromEntries(PZ_SEKMELER); nav.dataset.mod = "piyasa";
-    nav.innerHTML = `<span class="v62Bas" style="--r:${G.renk}"><i>${G.ik}</i>${G.ad}</span>` + V4_GRUP_SEK[G.id].filter(t => ad[t]).map(t => `<button class="v62S ${!det && PZ.sekme === t ? "on" : ""}" style="--r:${G.renk}" onclick="v62Sek('${t}')">${ad[t]}</button>`).join("")
+    nav.innerHTML = `<span class="v62Bas" style="--r:${G.renk}"><i>${G.ik}</i>${G.ad}</span>`
       + `<button class="v62Gor" title="Fiyatları yenile" onclick="pzYenile()">↻ Yenile</button><button data-m="gorunum" class="v62Gor2" onclick="pcMenuAc(this,'gorunum')">${svg("goz")}Görünüm</button>`; }; }
 // sol serit: piyasa modunda arsa menuleri gizli, bolumler gorunur; arsa modunda tek "Piyasa" gecis tusu
 { const eski = v46RayCiz; v46RayCiz = function(){ const r = eski.apply(this, arguments); try{ const ray = document.getElementById("pcRay"); if(!ray) return r;
@@ -30127,6 +30131,10 @@ function v62Sek(t){ if(PC_SIMDI?.r === "piyasa" && document.getElementById("pzSe
 body.pc .pzV4G,body.pc #pzV4SK,body.pc #pzV4Nav{display:none!important}
 #pcMenuCubuk .pcMenuler .v62Gor2{margin-left:2px}
 .v62Arsiv{margin:12px 0;padding:10px 14px;border-radius:12px;border:1px dashed rgba(255,255,255,.15)}.v62Arsiv summary{cursor:pointer;font-weight:700;color:#A9A7AC}.v62Arsiv[open] summary{margin-bottom:8px}.v62Arsiv .b59Kasalar{opacity:.75}.v62Nasil{margin-top:4px}.v62Nasil summary{cursor:pointer;font-size:12.5px;color:#9A98A0;font-weight:700;list-style:none}.v62Nasil summary::before{content:"ℹ️ "}.v62Nasil[open] summary{margin-bottom:6px}
+.v63Bas{display:flex!important;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:12px 4px 14px;margin:0 0 14px;border-bottom:1px solid rgba(255,255,255,.08);position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#0E0E12 70%,rgba(14,14,18,.85))}
+.v63Bas .v63G{font-size:20px;font-weight:800;color:#fff;padding-right:14px;border-right:2px solid var(--r);white-space:nowrap}
+.v63S{display:flex;flex-wrap:wrap;gap:8px}.v63S button{padding:9px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#C9C7CE;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.v63S button:hover{color:#fff;border-color:rgba(255,255,255,.25)}.v63S button.on{color:#fff;background:color-mix(in srgb,var(--r) 18%,transparent);border-color:var(--r);box-shadow:0 0 0 1px var(--r) inset}
 .v62Fs{display:flex;flex-direction:column;gap:14px;padding:4px 2px}.v62Fs>div>small{display:block;font-size:11.5px;color:#9A98A0;font-weight:700;margin-bottom:6px}
 .v62FsL{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}.v62FsL button{display:flex;flex-direction:column;align-items:flex-start;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#fff;font:inherit;cursor:pointer;min-width:88px}
 .v62FsL button:hover{border-color:rgba(79,208,138,.5)}.v62FsL button em{font-style:normal;font-size:11.5px;color:#9A98A0}.v62FsL>span{margin-right:16px}`; document.head.appendChild(st); }
