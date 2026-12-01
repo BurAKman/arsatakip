@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.35";
+const SURUM_MORDOR = "v 6.36";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29598,6 +29598,8 @@ async function rdTara(elle){
     const IV = await rdIvme(L); L.forEach(x => { if(IV[x.b]){ x.iv15 = IV[x.b].iv; x.ic15 = IV[x.b].ic; x.m15 = IV[x.b].m15; x.q15 = IV[x.b].q15; x.n15 = IV[x.b].n15; } x.top60 = aday.includes(x); x.ivmeGecti = x.iv15 >= 3 && x.ic15 >= 2 && x.m15 > .5 && x.q15 >= 20000 && x.n15 >= 40; });
     L.filter(x => !aday.includes(x) && x.ivmeGecti).sort((a, b) => b.iv15 - a.iv15).slice(0, 30).forEach(x => { x.aday = "ivme"; aday.push(x); });
     const S = [], FN = await rdFonlama(), TR = await rdTrend();
+    // v6.36: CoinGecko trend listesindeki (ilk 15) Binance TR coinleri her taramada mutlaka incelenir
+    (TR || []).forEach(b => { const x = L.find(o => o.b === b); if(x && !aday.includes(x)){ x.aday = "trend"; aday.push(x); } });
     await Promise.all(aday.map(async x => { try{ const K = await rdJ(`/api/v3/klines?symbol=${x.s}&interval=1h&limit=170`); if(!Array.isArray(K) || K.length < 30) return;
       const c = K.map(k => +k[4]), v = K.map(k => +k[7] || +k[5]*+k[4]), n = K.length, tamam = (Date.now() - +K[n - 1][0])/3600000;
       const son2 = v[n - 1]/Math.max(.25, Math.min(1, tamam)) + v[n - 2], tab = v.slice(n - 26, n - 2).reduce((a, b) => a + b, 0)/24*2, hk = tab > 0 ? son2/tab : 0;
