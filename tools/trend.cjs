@@ -1,4 +1,0 @@
-const SB = (process.env.SB_URL || "").replace(/\/+$/, ""), KEY = process.env.SB_SERVICE_KEY, H = { apikey:KEY, Authorization:"Bearer " + KEY };
-(async () => { const r = await (await fetch(`${SB}/rest/v1/piyasa_analiz?kaynak=eq.cgTrend&order=created_at.desc&limit=8&select=veri,created_at`, { headers:H })).json();
-  for(const x of r) console.log(new Date(Date.parse(x.created_at) + 3*3600e3).toISOString().slice(11, 16), (x.veri.L || []).map(z => typeof z === "string" ? z : z.symbol || z.s || z.b).join(", "));
-  try{ const j = await (await fetch("https://api.coingecko.com/api/v3/search/trending")).json(); console.log("CANLI:", (j.coins || []).map((c, i) => `${i + 1}.${c.item.symbol}(#${c.item.market_cap_rank ?? "-"}, ${(+c.item.data?.price_change_percentage_24h?.usd || 0).toFixed(1)}%)`).join("  ")); }catch(e){ console.log("canli hata", e.message); } })();
