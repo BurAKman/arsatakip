@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.43";
+const SURUM_MORDOR = "v 6.44";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29662,7 +29662,7 @@ const rdMidas = () => rdOku("rdMidas", {});
 const rdMidasD = b => { const e = rdMidas()[b]; return e ? { d:e, elle:true } : { d:rdMidasOto(b) === "var" ? "var" : "yok", elle:false }; };   // elle isaret yoksa Midas listesinden
 function rdMidasIsaret(b, v){ const M = rdMidas(); if(M[b] === v) delete M[b]; else M[b] = v; rdYaz("rdMidas", M); try{ RD_SENK = ""; rdTakipSenk(); }catch(e){} if(PZ.sekme === "radar" && document.getElementById("rdKutu")) V3_PANEL.radar(document.getElementById("rdKutu").parentElement); }
 function rdKart(x){ const mD = rdMidasD(x.b), md = mD.d; const tl = v => (+v).toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 6 : v < 100 ? 4 : 2 }) + " ₺", oran = x.ftl && x.f ? x.ftl/x.f : (RD.kur || 1), takipte = rdTakip().some(o => o.b === x.b);
-  const sk = x.skor ?? 0, skAd = sk >= 60 ? "güçlü" : sk >= 40 ? "orta" : "zayıf", tur = { ilk:["🟡 Çok erken", "Hacim ısınıyor, fiyat henüz kıpırdıyor. Testte tek başına para ettirmedi: sadece izle.", "sar"], erken:["🚀 Erken", "Hacim patladı, fiyat yükselmeye başladı ama henüz kaçmadı. Radarın asıl sinyali bu.", "yes"], gec:["🔥 Uçmuş", "Fiyat zaten çok yükselmiş; peşinden koşmak çoğu zaman tepeden almak demek.", "kir"] }[x.tur] || ["", "", ""];
+  const sk = x.skor ?? 0, skAd = sk >= 60 ? "güçlü" : sk >= 40 ? "orta" : "zayıf", tur = { ilk:["🟡 Çok erken", "Hacim ısınıyor, fiyat henüz kıpırdıyor. Testte tek başına para ettirmedi: sadece izle.", "sar"], erken:["🚀 Erken", "Hacim patladı: bu coinde sert hareket bekleniyor. Yönü belli değil: 2 Ara 2026 testinde radar coinleri, benzer oynaklıktaki coinlere göre +%7'ye de −%7'ye de daha sık değdi, yukarıyı daha iyi bilmedi. Girersen stop şart.", "yes"], gec:["🔥 Uçmuş", "Fiyat zaten çok yükselmiş; peşinden koşmak çoğu zaman tepeden almak demek.", "kir"] }[x.tur] || ["", "", ""];
   const vtl = v => { const t = v*oran; return t >= 1e6 ? (t/1e6).toFixed(1).replace(".", ",") + " milyon ₺" : Math.round(t/1e3).toLocaleString("tr-TR") + " bin ₺"; };
   const ne = `Son 2 saatte saat başına ~<b>${vtl(x.vSon || 0)}</b> işlem dönüyor; bu coinde normalde (önceki 24 saatin ortalaması) saatte ~${vtl(x.vNorm || 0)}. Yani hacim <b>normalin ${String(x.hk).replace(".", ",")} katı</b>. Fiyat son 1 saatte <b class="${x.m1 >= 0 ? "art" : "az"}">${x.m1 >= 0 ? "+" : ""}${String(x.m1).replace(".", ",")}%</b>, son 4 saatte <b class="${x.m4 >= 0 ? "art" : "az"}">${x.m4 >= 0 ? "+" : ""}${String(x.m4).replace(".", ",")}%</b>, 24 saatte ${x.ch >= 0 ? "+" : ""}${(+x.ch).toFixed(1).replace(".", ",")}%.`;
   const H = (x.hedef || []).map(h => ({ ...h, sure:rdSure(x, h) }));
