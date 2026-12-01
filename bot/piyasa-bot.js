@@ -715,6 +715,8 @@ function isikAdim(S, m){ const o = +m[1], h = +m[2], l = +m[3];
 /* v6.7 OTOMATIK SANAL TAKIP: radarda yanan HER sinyal (PC'nin ve bulutun, erken / cok erken / ucmus) tiklamaya gerek kalmadan isik kurallariyla sanal takip edilir:
    zarar kes -%20, +%15'i gordukten sonra tepeden %30 geri cekilirse kar kilidi, en gec 96 saat. 5 dakikalik mumla tepe/dip izlenir. Ayni coin+tur 12 saatte bir kez girer.
    Karne: tur ve skor bandina gore gercek sonuc, en yuksek gorulen kazanc (tepe) ve tepeye kac dakikada ulastigi. Amac: "10 dakikada %38" adaylarini ayirt eden isaretleri bulmak. */
+// v6.32 pompa olayinda ilgili radar gozlemleri: pompa baslangicindan 1 saat once ile +%20 anindan 1 saat sonra arasinda acilanlar + pompa oncesi acilip pompa sirasinda hala acik olanlar (ya da pompa basladiktan sonra kapananlar)
+function kacanG(O, b, bas, hedefT){ return [...O.acik.map(x => ({ ...x, _acik:true })), ...O.kapali].filter(x => { if(x.tur === "kontrol" || x.b !== b) return false; const t = x.sT || x.t; if(t > hedefT + 3600000) return false; if(t >= bas - 3600000) return true; return x._acik || (x.ct || 0) >= bas; }); }
 async function otoTakip(eskiDurum, bulutS, pushOk = {}){ const O = { acik:[], kapali:[], gor:{}, ...(eskiDurum?.oto || {}) }, simdi = Date.now(); O.t0 = Math.max(simdi - 6*3600000, O.t || 0); O.t = simdi; O.v = 2; const atla = [];
   for(const k of Object.keys(O.gor)) if(simdi - O.gor[k] > 2*86400000) delete O.gor[k];
   // 1) yeni sinyaller (PC: btrRadar + rdHam, bulut: kendi taramasi). Kullanici filtresi: bu botun kullanicisi ya da (eski satirlar icin) bos
@@ -784,11 +786,14 @@ async function otoTakip(eskiDurum, bulutS, pushOk = {}){ const O = { acik:[], ka
     for(const p of BULUT?.pompa || []){ if(O.kacan.some(k => k.b === p.b && simdi - k.t < 6*3600000)) continue; let tHit = null;
       try{ const K5 = await jget(`${BN}/api/v3/klines?symbol=${p.b}USDT&interval=5m&startTime=${p.bas}&limit=14`); for(const m of K5 || []){ if(+m[2] >= p.f0*1.2){ tHit = +m[0]; break; } } }catch(e){}
       if(!tHit){ O.kacan.unshift({ b:p.b, t:simdi, bas:p.bas, tHit:null, y:p.y, durum:"ölçülemedi", trKaynak:BULUT?.trKaynak || null }); continue; }   // v6.11: +%20 dakikasi bulunamadiysa basari da basarisizlik da yazilmaz
-      const hedefT = tHit, G = [...O.acik, ...O.kapali].filter(x => x.tur !== "kontrol" && x.b === p.b && (x.sT || x.t) >= p.bas - 3600000 && (x.sT || x.t) <= hedefT + 3600000);
+      const hedefT = tHit, G = kacanG(O, p.b, p.bas, hedefT);   // v6.32: pompadan cok once acilip hala acik olan sinyal de sayilir (TRUMP 06:16 erken -> 18:55 pompa yanlislikla "siniflanmadi" yaziliyordu)
       const erkenT = G.flatMap(x => [...(x.tur === "erken" ? [x.sT || x.t] : []), ...(x.gecis || []).filter(g => g.tur === "erken").map(g => g.t)]), ilkErken = erkenT.length ? Math.min(...erkenT) : null, hv = BULUT?.hg?.[p.b];
       const durum = ilkErken != null ? (ilkErken <= hedefT - 5*60000 ? "zamanında" : "geç") : G.length ? "izlemede, bildirilmedi" : Array.isArray(hv) && hv[0] <= hedefT ? "havuzdaydı, sınıflanmadı" : "havuza giremedi";
       const pT = pushOk[p.b] && pushOk[p.b] >= p.bas - 3600000 ? pushOk[p.b] : null, bildirim = pT == null ? "gitmedi" : pT <= hedefT - 5*60000 ? "zamanında" : "geç";   // telefona GERCEKTEN giden radar bildirimi (kabul edilen push)
       O.kacan.unshift({ b:p.b, t:simdi, bas:p.bas, tHit, tHitBit:tHit + 300000, y:p.y, durum, bildirim, oncDk:ilkErken != null ? Math.round((hedefT - ilkErken)/60000) : null, pushDk:pT != null ? Math.round((hedefT - pT)/60000) : null, trKaynak:BULUT?.trKaynak || null }); }
+    // v6.32: eski kayitlari yeni kuralla bir kez yeniden siniflandir
+    for(const k of O.kacan.slice(0, 80)){ if(k.v632 || !k.tHit) continue; k.v632 = 1; const G = kacanG(O, k.b, k.bas, k.tHit), eT = G.flatMap(x => [...(x.tur === "erken" ? [x.sT || x.t] : []), ...(x.gecis || []).filter(g => g.tur === "erken").map(g => g.t)]), ilk = eT.length ? Math.min(...eT) : null;
+      if(ilk != null && ilk <= k.tHit - 5*60000 && k.durum !== "zamanında"){ k.durumEski = k.durum; k.durum = "zamanında"; k.oncDk = Math.round((k.tHit - ilk)/60000); } }
     O.kacan = O.kacan.slice(0, 300); const yeniK = O.kacan.filter(k => k.t === simdi); if(yeniK.length) console.log(`kacan pompa: ${yeniK.map(k => `${k.b} +${k.y}% → ${k.durum}${k.oncDk != null ? ` (${k.oncDk} dk önce)` : ""}`).join(", ")}`); }
   for(const a of O.acik){ a.tepeY = +((a.tepe/a.g - 1)*100).toFixed(1); a.tepeDk = Math.round((a.tepeT - a.t)/60000); a.kz = a.f ? +((a.f/a.g - 1)*100).toFixed(1) : null; a.aDurum = a.A.bitti ? `A kapandı ${a.A.net}%` : null; }
   const n = O.kapali.length, ort = k => { const Y = O.kapali.filter(x => x[k] != null && !x.eski); return Y.length ? Y.reduce((s, x) => s + x[k], 0)/Y.length : 0; };
