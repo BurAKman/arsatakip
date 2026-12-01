@@ -548,7 +548,7 @@ async function bulutRadar(eskiDurum){ const B = BULUT = { gor:{}, satGor:{}, tep
       if(kz <= -.2) neden = "zarar kes (−%20)"; else if(tepeK >= .15 && f <= tepe*.7) neden = `kâr kilidi: tepeden %30 geri çekildi (tepe +%${Math.round(tepeK*100)})`; else if(simdi - o.t > 96*3600000) neden = "96 saat doldu";
       if(neden){ B.satGor[o.b + "|" + o.t] = simdi; sat.push({ b:o.b, neden, kz:+(kz*100).toFixed(1), tl:o.tl, bulut:1 }); } }
     if(sat.length){ await sb("piyasa_analiz", "POST", [{ user_id:UID, sembol:"RADAR_SAT", kaynak:"rdSat", veri:{ t:simdi, L:sat, bulut:1 } }]); console.log(`bulut takip SAT: ${sat.map(x => x.b + " " + x.kz + "%").join(", ")}`); }
-    B.midasYok = V?.midasYok || []; console.log(`bulut takip: ${(V?.L || []).length} coin izlendi${B.midasYok.length ? ` · Midas'ta yok: ${B.midasYok.join(", ")}` : ""}`); }catch(e){ console.log("bulut takip:", e.message); }
+    B.midasYok = V?.midasYok || []; console.log(`bulut takip: ${(V?.L || []).length} coin izlendi (son senkron ${V?.t ? Math.round((simdi - V.t)/60000) + " dk once" : "yok"}, ${(r || []).length} satir)${B.midasYok.length ? ` · Midas'ta yok: ${B.midasYok.join(", ")}` : ""}`); }catch(e){ console.log("bulut takip:", e.message); }
   // --- 2) radar taramasi
   try{ const r = await sb(`piyasa_analiz?kaynak=eq.btrRadar&or=(user_id.eq.${UID},user_id.is.null)&created_at=gte.${new Date(simdi - 12*3600000).toISOString()}&select=veri`), uyg = new Set((r || []).flatMap(x => x.veri?.L || []).map(o => o.b));
     if(!BT){ console.log("bulut radar: Binance TR listesi yok, tarama atlandi"); B.trYok = simdi; return; } B.trKaynak = BTR_KAYNAK;
