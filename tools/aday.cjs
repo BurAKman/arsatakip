@@ -1,0 +1,13 @@
+// GECICI: bu gece icin limit emir adaylari: botun son puan listesi + her coinin son 180 gunluk 7 gunluk dagilimi (testli bant) + Midas listesi
+const fs = require("fs"), SB = process.env.SB_URL.replace(/\/+$/, ""), KEY = process.env.SB_SERVICE_KEY, UID = process.env.BOT_USER_ID, BN = "https://data-api.binance.vision";
+const html = fs.readFileSync("index.html", "utf8"), ML = new Set(html.match(/const RD_MIDAS_LISTE = new Set\("([^"]+)"/)[1].split(","));
+(async () => { const r = await (await fetch(`${SB}/rest/v1/piyasa_bot?user_id=eq.${UID}&select=durum`, { headers:{ apikey:KEY, Authorization:`Bearer ${KEY}` } })).json(), G = r[0].durum.bulut?.buyuk;
+  console.log(`model puanlama ${new Date(G.t + 3*36e5).toISOString().slice(11, 16)} TR · esik %${Math.round(G.esik*100)} · en iyi: ${(G.enIyi || []).map(x => `${x.b} %${Math.round(x.p*100)}`).join(", ")}`);
+  const ut = +(await (await fetch(`${BN}/api/v3/ticker/price?symbol=USDTTRY`)).json()).price;
+  const T = await (await fetch(`${BN}/api/v3/ticker/24hr`)).json(); const L = T.filter(x => /USDT$/.test(x.symbol) && ML.has(x.symbol.slice(0, -4)) && +x.quoteVolume >= 3e6 && !/^(USDC|FDUSD|TUSD|DAI|USD1|PAXG|PYUSD)USDT$/.test(x.symbol));
+  const R = []; for(const x of L){ try{ const K = await (await fetch(`${BN}/api/v3/klines?symbol=${x.symbol}&interval=1d&limit=200`)).json(); const c = K.slice(0, -1).map(k => +k[4]), h = K.slice(0, -1).map(k => +k[2]), l = K.slice(0, -1).map(k => +k[3]), n = c.length; if(n < 190) continue;
+      let up = 0, dn = 0, once = 0, N = 0; for(let k = n - 188; k < n - 7; k++){ N++; let u = -1, d = -1; for(let q = 1; q <= 7; q++){ if(d < 0 && l[k + q] <= c[k]*.93) d = q; if(u < 0 && h[k + q] >= c[k]*1.07) u = q; } if(u > 0) up++; if(d > 0) dn++; if(u > 0 && (d < 0 || u < d)) once++; }
+      R.push({ b:x.symbol.slice(0, -4), f:+x.lastPrice, ch:+x.priceChangePercent, qv:+x.quoteVolume, up:up/N, dn:dn/N, once:once/N, p:(G.enIyi || []).find(z => z.b === x.symbol.slice(0, -4))?.p }); }catch(e){} }
+  R.sort((a, b) => b.once - a.once); console.log(`USDT/TRY ${ut} · Midas listesinde ${R.length} likit coin · "7 gunde once +%7" gecmis sikligina gore ilk 15:`);
+  for(const x of R.slice(0, 15)) console.log(`  ${x.b.padEnd(8)} ${String(+x.f.toPrecision(5)).padEnd(10)} $ (${(x.f*ut).toPrecision(5)} TL) · 24s ${x.ch.toFixed(1)}% · once +%7 %${Math.round(x.once*100)} · +%7 degme %${Math.round(x.up*100)} · -%7 degme %${Math.round(x.dn*100)} · hacim ${(x.qv/1e6).toFixed(0)} mn $${x.p ? ` · model %${Math.round(x.p*100)}` : ""}`);
+  const ort2 = A => A.reduce((t, v) => t + v, 0)/A.length; console.log(`  (tum Midas likitlerinde ortalama: once +%7 %${Math.round(ort2(R.map(x => x.once))*100)})`); })().catch(e => console.log("HATA", e.message));
