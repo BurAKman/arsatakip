@@ -611,6 +611,8 @@ async function bistAksam(eski){ const A = { gecmis:[], ...(eski || {}) }, simdi 
     ay:aylar.map(m => { const a = Kr.filter(x => x.ay === m), b = Ko.filter(x => x.ay === m); return { ay:m, nA:kap(a, "A").length, A:gunOrt(kap(a, "A"), x => x.A.r), kA:gunOrt(kap(b, "A"), x => x.A.r), nB:kap(a, "B").length, B:gunOrt(kap(a, "B"), x => x.B.r), kB:gunOrt(kap(b, "B"), x => x.B.r), tlA:+kap(a, "A").reduce((t, x) => t + 1.75*x.A.r, 0).toFixed(0), tlB:+kap(a, "B").reduce((t, x) => t + 1.75*x.B.r, 0).toFixed(0) }; }),
     dolmadi:A.gecmis.flatMap(L => L.kartlar.map(k => L.poz?.[k.kod])).filter(p => p?.dolmadi).length };
   try{ await bistDerin(A, { simdi, gun, dk, hg, tg }); }catch(e){ console.log("BIST botu (derin tepki):", e.message); }
+  try{ await bistFK(A, { simdi, gun, dk, hg, tg }); }catch(e){ console.log("BIST F/K sepeti:", e.message); }
+  try{ await ozelHisse(A, { simdi, gun, dk, hg, tg }); }catch(e){ console.log("ozel hisse:", e.message); }
   A.t = simdi; return A; }
 // v6.26 BIST BOTU · DERIN TEPKI v1. Parametreler 1 Ara 2026'da donduruldu (duzeltilmis test: 134 sinyal/81 gun, acilistan al +%5 hedef:
 // islem basi +%1,46 net, esli kontrole fark +%1,98 [+0,09, +4,08], 50.000 -> 75.339 TL / 31 ay, ayni donem XU100 +%9,4). Ayri 50.000 TL sanal kasa.
@@ -660,6 +662,68 @@ async function bistDerin(A, c){ const { simdi, gun, dk, hg, tg } = c, MAS = .001
       bekleyen:Object.values(D.islemler).filter(x => x.durum === "bekliyor").map(x => ({ kod:x.kod, ad:x.ad, sg:x.sg })), ay, egri:egri.slice(-300), islem:kapanan.length, kazanan:kapanan.filter(x => x.netTL > 0).length, tepe:+tepe.toFixed(0), maxDus:+(maxDus*100).toFixed(1), t:simdi };
     for(const k of Object.keys(D.islemler)) if(D.islemler[k].bitti && Date.parse(D.islemler[k].cG) < simdi - 400*864e5) delete D.islemler[k]; }
 }
+
+// v6.40 BIST F/K SEPETI (sanal 50.000 TL). 1 Ara 2026 testi (560 hisse, 42 ay, Is Yatirim bilancolari, yayin gecikmesiyle): her ay F/K'si en dusuk (kâr eden)
+// 15 likit hisse, esit agirlik, 1 ay tut -> tum likit hisselere gore ayda +%1,33 [+0,57, +2,58], iki yarida +1,29 / +1,38; 1 TL -> 2,89 (piyasa 1,75), en derin dusus -%50.
+// Kural (donduruldu): ayin ilk is gunu 18:30 sonrasi TradingView'den F/K (son 12 ay) > 0, bugun >= 20 mn TL ve 30 gun ort. >= 20 mn TL islem, banka/sigorta/finans haric.
+// En dusuk F/K 15 hisse, kapanistan esit agirlik tam lot (%0,15 + %0,15 masraf). Ay boyu dokunulmaz. Her is gunu aksam degerleme; XU100 ile kiyas.
+const FK_FIN = /bank|insurance|finance\/rental|investment banks|financial conglomerates|investment managers|savings banks|finance/i;
+async function tvTara(govde){ const r = await fetch(`${TVB}/turkey/scan`, { method:"POST", headers:{ "Content-Type":"application/json", ...UA.headers }, body:JSON.stringify({ markets:["turkey"], ...govde }) }); if(!r.ok) throw new Error("TV " + r.status); return (await r.json())?.data || []; }
+async function bistFK(A, c){ const { simdi, gun, dk, hg, tg } = c, MAS = .0015, D = A.fk || (A.fk = { v:1, bas:50000, basT:simdi, nakit:50000, sepet:[], donemler:[], egri:[], sonDeg:null });
+  if(!(hg >= 1 && hg <= 5 && dk >= 1110) || D.sonDeg === gun) return;
+  let XY; try{ XY = await yahoo("XU100.IS", "1d", "1mo"); }catch(e){ return; } const nx = XY.t.length; if(!nx || tg(XY.t[nx - 1]) !== gun){ D.sonDeg = gun; return; }   // tatil
+  const xu = XY.c[nx - 1], ay = gun.slice(0, 7);
+  // 1) degerleme (eldeki sepet)
+  const F = {}; if(D.sepet.length){ const R = await tvTara({ symbols:{ tickers:D.sepet.map(x => "BIST:" + x.kod) }, columns:["name", "close"] }); for(const x of R) F[x.d[0]] = +x.d[1]; }
+  for(const x of D.sepet) if(F[x.kod] > 0) x.son = F[x.kod];
+  let deger = D.nakit + D.sepet.reduce((t, x) => t + x.lot*(x.son || x.E), 0);
+  // 2) ay degistiyse yeni sepet
+  if(D.ay !== ay){ const U = (await tvTara({ filter:[{ left:"type", operation:"equal", right:"stock" }, { left:"price_earnings_ttm", operation:"greater", right:0 }, { left:"Value.Traded", operation:"greater", right:2e7 }], columns:["name", "description", "close", "price_earnings_ttm", "industry", "sector", "average_volume_30d_calc", "dividends_yield_current"], sort:{ sortBy:"price_earnings_ttm", sortOrder:"asc" }, range:[0, 400] }))
+      .map(x => ({ kod:x.d[0], ad:x.d[1], f:+x.d[2], fk:+x.d[3], ind:x.d[4] || "", sek:x.d[5] || "", ort30:(+x.d[6] || 0)*(+x.d[2] || 0), tem:+x.d[7] || 0 })).filter(x => /^[A-Z0-9]{3,6}$/.test(x.kod) && x.f > 0 && x.fk > 0 && x.ort30 >= 2e7 && !(x.sek === "Finance" && !/real estate/i.test(x.ind)) && !/bank|insurance/i.test(x.ind));
+    if(U.length < 40){ console.log(`BIST F/K sepeti: evren eksik (${U.length}), yarin tekrar`); return; }
+    const Y = U.sort((a, b) => a.fk - b.fk).slice(0, 15);
+    // eskileri kapanistan sat (yeni sepette olsa da: test her ay tam yeniden dengeliyordu)
+    for(const x of D.sepet){ const cik = x.son || x.E; D.nakit += x.lot*cik*(1 - MAS); }
+    if(D.sepet.length) D.donemler.push({ ay:D.ay, bas:D.basDeg, son:+D.nakit.toFixed(0), xuBas:D.xuBas, xuSon:+xu.toFixed(2), L:D.sepet.map(x => ({ kod:x.kod, E:x.E, X:x.son || x.E, r:+(((x.son || x.E)/x.E - 1)*100).toFixed(1) })) });
+    const pay = D.nakit/15; D.sepet = []; for(const x of Y){ const lot = Math.floor(pay/(x.f*(1 + MAS))); if(lot < 1) continue; D.nakit -= lot*x.f*(1 + MAS); D.sepet.push({ kod:x.kod, ad:x.ad, fk:+x.fk.toFixed(2), tem:+x.tem.toFixed(1), ind:x.ind, lot, E:x.f, son:x.f, alG:gun }); }
+    D.ay = ay; D.basDeg = +(D.nakit + D.sepet.reduce((t, x) => t + x.lot*x.E, 0)).toFixed(0); D.xuBas = +xu.toFixed(2); if(!D.xu0) D.xu0 = D.xuBas;
+    deger = D.basDeg; console.log(`BIST F/K sepeti ${ay}: ${D.sepet.map(x => `${x.kod}(F/K ${x.fk})`).join(", ")}`); }
+  D.deger = +deger.toFixed(0); D.xu = +xu.toFixed(2); D.egri = [...D.egri.filter(e => e[0] !== gun), [gun, D.deger, D.xu]].slice(-800); D.sonDeg = gun; D.t = simdi; }
+
+// v6.40 OZEL TAKIP: TTRAK, ASELS, FROTO. Her is gunu aksam: degerleme (F/K, PD/DD, temettu verimi), kendi 3 yillik F/K araligi, ceyreklik kâr gidisi,
+// temettu gecmisi ve temettu oncesi/sonrasi 20 seansin XU100'e gore ortalama getirisi, endekse beta, 1/3/12 ay endekse gore guc.
+const OZEL_HISSE = ["TTRAK", "ASELS", "FROTO"];
+async function ozelHisse(A, c){ const { simdi, gun, dk, hg, tg } = c; if(A.ozel?.gun === gun || !(dk >= 1110 || hg === 0 || hg === 6) && A.ozel) return;
+  const O = { gun, t:simdi, L:[] }; let XU; try{ XU = await yahoo("XU100.IS", "1d", "10y"); }catch(e){ return; } const xg = XU.t.map(tg), xm = new Map(xg.map((g, i) => [g, i]));
+  let TV = {}; try{ for(const x of await tvTara({ symbols:{ tickers:OZEL_HISSE.map(k => "BIST:" + k) }, columns:["name", "close", "price_earnings_ttm", "price_book_fq", "dividends_yield_current", "market_cap_basic", "change"] })) TV[x.d[0]] = { f:+x.d[1], fk:x.d[2] == null ? null : +x.d[2], pddd:x.d[3] == null ? null : +x.d[3], tem:+x.d[4] || 0, pd:+x.d[5] || 0, deg:+x.d[6] || 0 }; }catch(e){}
+  for(const kod of OZEL_HISSE){ try{ const r = await jget(`${YH}/v8/finance/chart/${kod}.IS?range=10y&interval=1d&events=div`, 3, UA), x = r.chart.result[0], Q = x.indicators.quote[0];
+      const Y = { g:[], c:[] }; x.timestamp.forEach((t, i) => { if(Q.close[i] != null){ Y.g.push(tg(t)); Y.c.push(+Q.close[i]); } }); const n = Y.c.length, f = TV[kod]?.f || Y.c[n - 1];
+      const div = Object.values(x.events?.dividends || {}).map(d => ({ g:tg(d.date), m:+d.amount })).sort((a, b) => a.g < b.g ? -1 : 1);
+      // temettu etkisi: kesinti gunu (g0) -> [-20,-1] ve [0,+20] seans, XU100'e gore (Yahoo duzeltilmis kapanis; temettu dususu duzeltmede yok sayilir)
+      const yi = new Map(Y.g.map((g, i) => [g, i])), DV = [];
+      for(const d of div){ const i0 = Y.g.findIndex(g => g >= d.g); if(i0 < 21 || i0 + 20 >= n) { if(i0 >= 21) DV.push({ g:d.g, m:d.m, verim:+(d.m/Y.c[i0 - 1]*100).toFixed(2) }); continue; }
+        const xr = (a, b) => { const ia = xm.get(Y.g[a]), ib = xm.get(Y.g[b]); return ia != null && ib != null ? XU.c[ib]/XU.c[ia] - 1 : null; };
+        const on = Y.c[i0 - 1]/Y.c[i0 - 21] - 1, sn = Y.c[i0 + 20]/Y.c[i0] - 1 + d.m/Y.c[i0 - 1]*0, xo = xr(i0 - 21, i0 - 1), xs = xr(i0, i0 + 20);
+        DV.push({ g:d.g, m:d.m, verim:+(d.m/Y.c[i0 - 1]*100).toFixed(2), on:+(on*100).toFixed(1), sn:+(sn*100).toFixed(1), onX:xo == null ? null : +((on - xo)*100).toFixed(1), snX:xs == null ? null : +((sn - xs)*100).toFixed(1) }); }
+      // beta ve goreli guc (1 yil gunluk)
+      const R = [], RX = []; for(let i = n - 250; i < n; i++){ const a = xm.get(Y.g[i]), b = xm.get(Y.g[i - 1]); if(i > 0 && a != null && b != null){ R.push(Y.c[i]/Y.c[i - 1] - 1); RX.push(XU.c[a]/XU.c[b] - 1); } }
+      const ort2 = A2 => A2.reduce((t, v) => t + v, 0)/A2.length, mr = ort2(R), mx = ort2(RX); let cv = 0, vx = 0; for(let k = 0; k < R.length; k++){ cv += (R[k] - mr)*(RX[k] - mx); vx += (RX[k] - mx)**2; }
+      const gor = k => { const i = n - 1 - k, a = xm.get(Y.g[i]), b = xm.get(Y.g[n - 1]); return a != null && b != null ? +(((Y.c[n - 1]/Y.c[i])/(XU.c[b]/XU.c[a]) - 1)*100).toFixed(1) : null; };
+      let y52h = 0, y52l = Infinity; for(let i = n - 250; i < n; i++){ y52h = Math.max(y52h, Y.c[i]); y52l = Math.min(y52l, Y.c[i]); } const ma = k => Y.c.slice(n - k).reduce((t, v) => t + v, 0)/k;
+      // ceyreklik kâr (Is Yatirim) ve kendi F/K gecmisi
+      const CE = []; for(let yy = 2023; yy <= 2026; yy++) for(const p of [3, 6, 9, 12]) if(yy*100 + p <= +gun.slice(0, 4)*100 + +gun.slice(5, 7)) CE.push([yy, p]);
+      const M = {}; for(let k = 0; k < CE.length; k += 4){ const G = CE.slice(k, k + 4); try{ const j = await jget(`https://www.isyatirim.com.tr/_layouts/15/IsYatirim.Website/Common/Data.aspx/MaliTablo?companyCode=${kod}&exchange=TRY&financialGroup=XI_29&${G.map(([a, b], i) => `year${i + 1}=${a}&period${i + 1}=${b}`).join("&")}`, 2, UA); const V = j?.value || [];
+          const al = (ic, i) => { const z = V.find(v => v.itemCode === ic); const v = z ? +z["value" + (i + 1)] : NaN; return isFinite(v) && z["value" + (i + 1)] != null ? v : null; };
+          G.forEach(([a, b], i) => { const ni = al("3Z", i), sat = al("3C", i), eq = al("2O", i), sh = al("2OA", i); if(ni != null || sat != null) M[`${a}-${b}`] = { y:a, p:b, ni, sat, eq, sh }; }); }catch(e){} await bekle(200); }
+      const ttm = (yy, p, alan) => { const cc = M[`${yy}-${p}`]; if(!cc || cc[alan] == null) return null; if(p === 12) return cc[alan]; const a = M[`${yy - 1}-12`], b = M[`${yy - 1}-${p}`]; return a?.[alan] != null && b?.[alan] != null ? cc[alan] + a[alan] - b[alan] : null; };
+      const ceyrek = (yy, p, alan) => { const cc = M[`${yy}-${p}`]; if(!cc || cc[alan] == null) return null; if(p === 3) return cc[alan]; const o = M[`${yy}-${p - 3}`]; return o?.[alan] != null ? cc[alan] - o[alan] : null; };
+      const K = Object.values(M).sort((a, b) => a.y*100 + a.p - (b.y*100 + b.p)).map(m => ({ d:`${m.y}/${m.p}`, net:ceyrek(m.y, m.p, "ni"), sat:ceyrek(m.y, m.p, "sat"), ttm:ttm(m.y, m.p, "ni"), sh:m.sh }));
+      const avail = (yy, p) => { const d = new Date(Date.UTC(yy, p, 0)); d.setUTCDate(d.getUTCDate() + (p === 12 ? 100 : p === 6 ? 75 : 70)); return d.toISOString().slice(0, 10); };
+      const shSon = Object.values(M).filter(m => m.sh > 0).sort((a, b) => a.y*100 + a.p - (b.y*100 + b.p)).pop()?.sh, FKG = []; for(const m of Object.values(M)){ const t = ttm(m.y, m.p, "ni"), sh = shSon; /* Yahoo fiyati duzeltmeli: hep son sermaye */ if(!(t > 0) || !(sh > 0)) continue; const g0 = avail(m.y, m.p), i = Y.g.findIndex(g => g >= g0); if(i < 0) continue; FKG.push({ d:`${m.y}/${m.p}`, g:Y.g[i], fk:+(Y.c[i]*sh/t).toFixed(1) }); }
+      const T0 = TV[kod] || {}, fkS = T0.fk, fkL = FKG.map(z => z.fk).sort((a, b) => a - b), yuzdelik = fkS && fkL.length >= 4 ? Math.round(fkL.filter(v => v <= fkS).length/fkL.length*100) : null;
+      O.L.push({ kod, f, deg:T0.deg ?? null, fk:fkS ?? null, pddd:T0.pddd ?? null, tem:T0.tem ?? null, pd:T0.pd || null, y52h:+y52h.toFixed(2), y52l:+y52l.toFixed(2), ma50:+ma(50).toFixed(2), ma200:+ma(200).toFixed(2), beta:vx > 0 ? +(cv/vx).toFixed(2) : null,
+        gor1a:gor(21), gor3a:gor(63), gor1y:gor(250), K:K.slice(-8), FKG, fkYuzdelik:yuzdelik, DV:DV.slice(-12), dvOrt:(() => { const Z = DV.filter(d => d.onX != null); return Z.length ? { n:Z.length, onX:+(Z.reduce((t, d) => t + d.onX, 0)/Z.length).toFixed(1), snX:+(Z.reduce((t, d) => t + d.snX, 0)/Z.length).toFixed(1), onArti:Z.filter(d => d.onX > 0).length } : null; })() }); }catch(e){ console.log("ozel hisse", kod, e.message); } await bekle(300); }
+  if(O.L.length){ A.ozel = O; console.log(`ozel takip: ${O.L.map(x => `${x.kod} F/K ${x.fk?.toFixed?.(1) ?? "-"} (kendi gecmisinde %${x.fkYuzdelik ?? "-"}) temettu %${x.tem?.toFixed?.(1) ?? "-"}`).join(" · ")}`); } }
 let BULUT = null;
 // v6.8 ikinci aday listesi (PC'deki rdIvme ile ayni): 15 dk hacim ve islem sayisi, kendi 24 saatlik normaline gore
 async function ivmeHarita(semboller){ const P = {}, M = {}; for(const w of ["15m", "1d"]) for(let i = 0; i < semboller.length; i += 100){ try{ const j = await jget(`${BN}/api/v3/ticker?windowSize=${w}&type=MINI&symbols=${encodeURIComponent(JSON.stringify(semboller.slice(i, i + 100)))}`); (Array.isArray(j) ? j : []).forEach(t => { const b = t.symbol.slice(0, -4); (P[b] = P[b] || {})[w] = t; }); }catch(e){} }
