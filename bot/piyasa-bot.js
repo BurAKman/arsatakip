@@ -589,8 +589,9 @@ async function bulutRadar(eskiDurum){ const B = BULUT = { gor:{}, satGor:{}, tep
 const ISIK = { stop:.8, aktif:1.15, iz:.7, saat:96 };
 function isikBas(g){ return { g, st:g*ISIK.stop, tepe:g }; }
 function isikAdim(S, m){ const o = +m[1], h = +m[2], l = +m[3];
-  if(l <= S.st){ const kilit = S.st > S.g*ISIK.stop + 1e-12; return { cikis:Math.min(S.st, o), neden:kilit ? `kâr kilidi (tepe +%${Math.round((S.tepe/S.g - 1)*100)}, tepeden %30 geri)` : "zarar kes −%20" }; }
-  if(h > S.tepe) S.tepe = h; if(S.tepe >= S.g*ISIK.aktif) S.st = Math.max(S.st, S.tepe*ISIK.iz); return null; }
+  if(l <= S.st){ const kilit = S.st > S.g*ISIK.stop + 1e-12; return { cikis:Math.min(S.st, o), neden:kilit ? `kâr kilidi (tepe +%${Math.round((S.tepe/S.g - 1)*100)}, stop ${((S.st/S.g - 1)*100).toFixed(1)}%)` : "zarar kes −%20" }; }
+  if(h > S.tepe) S.tepe = h; if(S.tepe >= S.g*ISIK.aktif) S.st = Math.max(S.st, S.tepe*ISIK.iz);
+  if(S.tepe >= S.g*1.25) S.st = Math.max(S.st, S.g*1.004); if(S.tepe >= S.g*1.35) S.st = Math.max(S.st, S.tepe*.88); return null; }   // v6.12 isik v2: +%25 basa bas, +%35 tepenin %12 alti (14 gun / 680 sinyal testinde A'dan iki yarida da iyi)
 /* v6.7 OTOMATIK SANAL TAKIP: radarda yanan HER sinyal (PC'nin ve bulutun, erken / cok erken / ucmus) tiklamaya gerek kalmadan isik kurallariyla sanal takip edilir:
    zarar kes -%20, +%15'i gordukten sonra tepeden %30 geri cekilirse kar kilidi, en gec 96 saat. 5 dakikalik mumla tepe/dip izlenir. Ayni coin+tur 12 saatte bir kez girer.
    Karne: tur ve skor bandina gore gercek sonuc, en yuksek gorulen kazanc (tepe) ve tepeye kac dakikada ulastigi. Amac: "10 dakikada %38" adaylarini ayirt eden isaretleri bulmak. */
@@ -606,12 +607,12 @@ async function otoTakip(eskiDurum, bulutS, pushOk = {}){ const O = { acik:[], ka
     let f = String(o.s || "").endsWith("USDT") ? +o.f : null, tf = f > 0 ? (o.t || simdi) : simdi;
     if(!(f > 0)){ try{ const K = await klines(o.b + "USDT", "5m", 1); f = +K?.c?.[K.c.length - 1]; tf = Date.now(); }catch(e){} }   // v6.9: giris saati fiyatin GELDIGI an
     if(!(f > 0)){ atla.push(o.b + " (Binance küresel USDT paritesi yok)"); O.gor[key] = simdi; continue; }
-    O.gor[key] = simdi; O.acik.push({ id:`${o.b}-${tf}`, b:o.b, tur:o.tur, skor:o.skor ?? null, hk:o.hk ?? null, m4:o.m4 ?? null, dd7:o.dd7 ?? null, fon:o.fon ?? null, oi:o.oi ?? null, alici:o.alici ?? null, kaynak:o.kaynak, aday:o.aday || null, iv15:o.iv15 ?? null, ic15:o.ic15 ?? null, m15:o.m15 ?? null, q15:o.q15 ?? null, n15:o.n15 ?? null, top60:o.top60 ?? null, ivmeGecti:o.ivmeGecti ?? null, kv:2,
+    O.gor[key] = simdi; O.acik.push({ id:`${o.b}-${tf}`, b:o.b, tur:o.tur, skor:o.skor ?? null, hk:o.hk ?? null, m4:o.m4 ?? null, dd7:o.dd7 ?? null, fon:o.fon ?? null, oi:o.oi ?? null, alici:o.alici ?? null, kaynak:o.kaynak, aday:o.aday || null, iv15:o.iv15 ?? null, ic15:o.ic15 ?? null, m15:o.m15 ?? null, q15:o.q15 ?? null, n15:o.n15 ?? null, top60:o.top60 ?? null, ivmeGecti:o.ivmeGecti ?? null, kv:3,
       sT:o.t || simdi, g:f, t:tf, tepe:f, tepeT:tf, dip:f, son:tf, A:isikBas(f), B:{ ...isikBas(f), kalan:1, real:0, p15:false }, C:{ ...isikBas(f), kalan:1, real:0, yarim:false, n:0, qv:0, v:0, zay:0 }, e60:undefined }); eklenen++; }
   // 2) acik takipleri 5 dakikalik mumla isle (kesintide en fazla 1000 mum = ~3,5 gun geriye sayfalar)
   const kapanan = [], M = .2;   // masraf % (gidis-donus)
   for(let i = 0; i < O.acik.length; i += 8) await Promise.all(O.acik.slice(i, i + 8).map(async a => { try{
-      if(a.A && !a.kv) a.eski = true;   // v6.8 kayitlari (e60 ve C hatali olculdu): karsilastirmaya girmez
+      if(a.A && (a.kv || 0) < 3) a.eski = true;   // v6.8 kayitlari (e60 ve C hatali olculdu): karsilastirmaya girmez
       if(!a.A){ a.A = isikBas(a.g); a.A.tepe = a.tepe; if(a.tepe >= a.g*ISIK.aktif) a.A.st = Math.max(a.A.st, a.tepe*ISIK.iz); a.B = { ...a.A, kalan:1, real:0, p15:a.tepe >= a.g*1.15 }; a.C = { ...a.A, kalan:1, real:0, yarim:false, n:99, qv:0, v:0, zay:0 }; a.sT = a.sT || a.t; a.eski = true; }   // v6.7'den gelen acik kayitlar: A/B/C karsilastirmasina girmez
       const K = await jget(`${BN}/api/v3/klines?symbol=${a.b}USDT&interval=5m&startTime=${Math.max(a.son, a.t)}&limit=1000`); if(!Array.isArray(K)) return;
       for(const k of K){ const t0 = +k[0], o = +k[1], h = +k[2], l = +k[3], c = +k[4], qv = +k[7] || 0, v = +k[5] || 0, alis = v > 0 ? (+k[9] || 0)/v : .5; if(t0 + 300000 <= a.son || t0 < a.t) continue; if(Date.now() - t0 < 300000) break;   // giris mumunun icini atla, bitmemis mumu bekle
