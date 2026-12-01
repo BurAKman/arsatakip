@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.21";
+const SURUM_MORDOR = "v 6.22";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -28494,7 +28494,7 @@ function v4GrupBul(t){ return V4_GRUP.find(g => V4_GRUP_SEK[g.id].includes(t)) |
 const V4_SON = (() => { try{ return JSON.parse(localStorage.getItem("v4Son") || "{}"); }catch(e){ return {}; } })();
 function v4Grup(id){ const L = V4_GRUP_SEK[id].filter(t => PZ_SEKMELER.some(x => x[0] === t)); pzSekmeSec(V4_SON[id] && L.includes(V4_SON[id]) ? V4_SON[id] : L[0]); }
 { const eski = pzSekmeSec; pzSekmeSec = function(v){ const g = v4GrupBul(v); V4_SON[g.id] = v; try{ localStorage.setItem("v4Son", JSON.stringify(V4_SON)); }catch(e){} const r = eski.apply(this, arguments);
-    try{ const n = document.getElementById("pzV4Nav"); if(n && n.getBoundingClientRect().top <= 1){ const a = document.querySelector(".pzV4Govde"); a?.scrollIntoView({ block:"start" }); } }catch(e){} return r; }; }
+    try{ const n = document.getElementById("pzV4Nav"); if(n && n.offsetParent && n.getBoundingClientRect().top <= 1){ const a = document.querySelector(".pzV4Govde"); a?.scrollIntoView({ block:"start" }); } }catch(e){} return r; }; }
 pzSekmeCiz = function(){
   const k = document.getElementById("pzSekmeler"); if(!k) return; const ad = Object.fromEntries(PZ_SEKMELER), G = v4GrupBul(PZ.sekme), pc = v4Pc();
   const say = { takip:PZ.takip.length, portfoy:PZ.portfoy.length, bist:PZ.liste.bist?.length, nasdaq:PZ.liste.nasdaq?.length, kripto:PZ.liste.kripto?.length, alarm:PZ.alarm.filter(a => a.aktif).length, fon:PZ.bot?.row?.durum?.tefas?.L?.length };
@@ -29644,18 +29644,19 @@ function b59Ciz(){
   const k = document.getElementById("bmS"); if(!k) return; const B = PZ.bot || {}, r = B.row, K = r?.kasa, d = r?.durum || {}, akt = pzBotAktif();
   if(B.hata) return k.innerHTML = `<div class="bmBos">Bot verisi okunamadı: ${esc(String(B.hata).slice(0, 160))}</div>`;
   if(!r || !K) return k.innerHTML = `<div class="bmBos">Bot henüz çalışmamış.</div>`;
-  const tipler = BM3.filter(([t]) => K[t]), emekli = ["trader", "karma"].filter(t => K[t]?.acik?.length);
+  const tipler = BM3.filter(([t]) => K[t] && t === "disiplin"), emekli = ["her", "kumar", "trader", "karma"].filter(t => K[t]?.acik?.length);   // v6.22: sadece Disiplinli aktif; digerleri durduruldu (acik islemleri kapanana kadar listede)
   const T = tipler.map(([t]) => bmIst(K[t])), topBas = tipler.reduce((s, [t]) => s + K[t].bas, 0), topDeg = T.reduce((s, x) => s + x.deger, 0), topN = T.reduce((s, x) => s + x.n, 0), topKaz = tipler.reduce((s, [t]) => s + (K[t].gecmis || []).filter(g => g.kz > 0).length, 0);
   const kasaAd = { disiplin:"🧭 Disiplinli", her:"🎰 Piyango", kumar:"🎲 Kumar", trader:"⚡ Trader (emekli)", karma:"🏦 Ana kasa (emekli)" };
   const acik = [...tipler.map(([t]) => t), ...emekli].flatMap(t => (K[t].acik || []).map(p => ({ p, t, s:B.acik?.find(x => x.id === p.id) || {} }))).sort((a, b) => (b.p.pnl ?? -999) - (a.p.pnl ?? -999));
-  const son = [...tipler.map(([t]) => t), "trader", "karma"].filter(t => K[t]).flatMap(t => (K[t].gecmis || []).map(g => ({ ...g, kasa:t }))).filter(g => /^KRIPTO:/.test(g.k)).sort((a, b) => (b.ct || 0) - (a.ct || 0)).slice(0, 30);
+  const son = [...tipler.map(([t]) => t), "trader", "karma"].filter(t => K[t]).flatMap(t => (K[t].gecmis || []).map(g => ({ ...g, kasa:t }))).filter(g => /^(KRIPTO|BIST):/.test(g.k)).sort((a, b) => (b.ct || 0) - (a.ct || 0)).slice(0, 30);
   const yz = (a, b) => a && b ? pzYuzde((a/b - 1)*100, 1) : "—";
   k.innerHTML = `
-    <div class="bmDurum ${akt ? "ok" : "kapali"}"><b>${akt ? "✅ Bot çalışıyor" : "⚠ Bot son " + bmOnce(r.son_tarama) + " çalıştı"}</b> · ${bmOnce(r.son_tarama)} ${d.taranan || 0} coin taradı · sanal para · sadece Binance TR kriptoları</div>
-    <div class="b59Hero"><div><small>3 kasa toplam</small><b class="${topDeg >= topBas ? "art" : "az"}">${bmTl(topDeg)}</b><em class="${topDeg >= topBas ? "art" : "az"}">${bmTlI(topDeg - topBas)} · ${pzYuzde((topDeg/topBas - 1)*100, 1)}</em></div>
+    <div class="bmDurum ${akt ? "ok" : "kapali"}"><b>${akt ? "✅ Bot çalışıyor" : "⚠ Bot son " + bmOnce(r.son_tarama) + " çalıştı"}</b> · ${bmOnce(r.son_tarama)} ${d.taranan || 0} coin taradı · sanal para · BIST + Binance TR kriptoları · sadece Disiplinli kasa işlem açıyor</div>
+    <div class="b59Hero"><div><small>🧭 Disiplinli kasa</small><b class="${topDeg >= topBas ? "art" : "az"}">${bmTl(topDeg)}</b><em class="${topDeg >= topBas ? "art" : "az"}">${bmTlI(topDeg - topBas)} · ${pzYuzde((topDeg/topBas - 1)*100, 1)}</em></div>
       <div><small>Biten işlem</small><b>${topN}</b><em>${topN ? "%" + Math.round(topKaz/topN*100) + " başarı" : ""}</em></div><div><small>Açık işlem</small><b>${acik.length}</b><em>${bmTl(acik.reduce((s, x) => s + (+x.p.para || 0), 0))} bağlı</em></div>
       <div><small>Açıklardaki k/z</small><b class="${T.reduce((s, x) => s + x.acikKz, 0) >= 0 ? "art" : "az"}">${bmTlI(T.reduce((s, x) => s + x.acikKz, 0))}</b><em>şu anki fiyatla</em></div></div>
     <div class="b59Kasalar">${tipler.map(([t, ad, oz]) => bmKart(t, ad, oz, K[t])).join("")}</div>
+    <details class="v62Arsiv"><summary>🗄️ Durdurulan kasalar (arşiv) · ${["her", "kumar", "trader", "karma"].filter(t => K[t]).map(t => `${({ her:"Piyango", kumar:"Kumar", trader:"Trader", karma:"Ana kasa" })[t]} ${bmTl(K[t].anlik ?? K[t].bakiye)}`).join(" · ")}</summary><small class="soluk">1 Aralık 2026'da durduruldu: yeni işlem açmıyorlar, açık işlemleri kendi kurallarıyla kapanıyor. Karneleri burada saklı.</small><div class="b59Kasalar">${BM3.filter(([t]) => K[t] && t !== "disiplin").map(([t, ad, oz]) => bmKart(t, ad + " (durduruldu)", oz, K[t])).join("")}</div></details>
     ${typeof ptKasaHtml === "function" ? `<div class="b59Petrol">${ptKasaHtml()}</div>` : ""}
     <div class="bmBas">Açık işlemler (${acik.length})</div>
     ${acik.length ? `<div class="v3TabloK"><table class="pzT b59T"><thead><tr><th>Kasa</th><th>Coin</th><th>Strateji</th><th class="sag">Yatırılan</th><th class="sag">Giriş</th><th class="sag">Şimdi</th><th class="sag">K/Z</th><th class="sag">Hedef</th><th class="sag">Stop</th><th>Süre</th></tr></thead><tbody>
@@ -30044,7 +30045,8 @@ function rdBistHtml(){ const d = v3Dur(), A = d.bistAksam, K = d.kapOlay, L = A?
     <div class="rdOto"><b>📰 KAP olayları · sözleşme, ihale, bedelsiz, geri alım</b><small class="soluk">Şimdilik sadece kayıt: haber çıkınca hisse ne yaptı, birkaç hafta sonra ölçülecek. Fiyatlar ~15 dk gecikmeli.</small>
       ${(K?.son || []).length ? `<div class="pzTabloSar"><table class="pzT"><tbody>${K.son.slice(0, 12).map(e => `<tr><td><b>${esc(e.kod.join(", "))}</b><br><small class="soluk">${{ sozlesme:"📝 sözleşme / yeni iş", ihale:"🏗️ ihale", bedelsiz:"🎁 bedelsiz / sermaye", geriAlim:"🔁 geri alım" }[e.tur] || e.tur}</small></td><td><small>${esc(e.baslik)}</small></td><td><small>${new Date(e.yayin).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })} · ${esc(e.seans)}</small></td><td class="sag"><small>${e.fiyat ? `${tl(e.fiyat.f)} ${pc(e.fiyat.deg)}` : "—"}</small></td></tr>`).join("")}</tbody></table></div>` : `<small class="soluk">Henüz kayıtlı olay yok.</small>`}</div>
     <p class="pzNot">Bu kural testten geçti ama garanti değil: test geçmişte, bugünkü hisse listesiyle yapıldı. Gün içi tavan radarı yok; ücretsiz veri ~15 dk gecikmeli. 3 yıllık testte "tavanı görüp ertesi sabah almak" ortalamada kaybettirdi.</p></div>`; }
-setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ const p = rdOku("rdPiyasa", "kripto"); if(p === "bist"){ k.innerHTML = rdBistHtml(); return; } eski(k); const kutu = k.querySelector("#rdKutu"); if(kutu && !kutu.querySelector(".rdSekmeler")){ const d = document.createElement("div"); d.innerHTML = rdSekmeHtml("kripto") + rdKoreHtml(); [...d.children].reverse().forEach(e => kutu.insertBefore(e, kutu.firstChild)); } }; })
+setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ const p = rdOku("rdPiyasa", "kripto"); if(p === "bist"){ k.innerHTML = rdBistHtml(); return; } eski(k); const kutu = k.querySelector("#rdKutu"); try{ kutu?.querySelectorAll(".v51Ust small, .rdTk > small.soluk:last-child").forEach(sm => { if(sm.closest(".v62Nasil") || (sm.textContent || "").length < 160) return; const d = document.createElement("details"); d.className = "v62Nasil"; d.innerHTML = "<summary>Nasıl okunur? (aç)</summary>"; sm.replaceWith(d); d.appendChild(sm); }); }catch(e){}
+    if(kutu && !kutu.querySelector(".rdSekmeler")){ const d = document.createElement("div"); d.innerHTML = rdSekmeHtml("kripto") + rdKoreHtml(); [...d.children].reverse().forEach(e => kutu.insertBefore(e, kutu.firstChild)); } }; })
 { const st = document.createElement("style"); st.textContent = `.rdKore{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,90,90,.3);background:rgba(255,90,90,.05);margin-bottom:10px}.rdKoreL{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px}.rdSekmeler{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.rdSekmeler button{flex:1;min-width:180px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#C9C7CE;font:inherit;font-weight:800;font-size:15px;cursor:pointer;text-align:left}.rdSekmeler button small{display:block;font-weight:500;font-size:11.5px;color:#8E8C93}.rdSekmeler button.on{background:rgba(91,157,255,.14);border-color:rgba(91,157,255,.55);color:#fff}
 .rdPlan{border:1px solid rgba(91,157,255,.3);background:rgba(91,157,255,.06);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:8px}.rdPlan.zayif{border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.05)}
 .rdPlanBas{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:#9A98A0;align-items:center}.rdPz{font-weight:900;font-size:11px;padding:3px 8px;border-radius:6px;letter-spacing:.3px}.rdPz.kr{background:rgba(240,185,11,.16);color:#F0C64B}.rdPz.bi{background:rgba(91,157,255,.18);color:#8DB6FF}
@@ -30071,6 +30073,63 @@ async function rdUpbitGecmis(){ if(!ME?.id || rdOku("rdUGT3", 0) > Date.now() - 
 if(window.arsaPC?.koreDuyuru){ const KQ = []; const yazD = async () => { if(!ME?.id || !KQ.length) return; const L = KQ.splice(0); try{ await pzEkle("piyasa_analiz", { sembol:"UPBIT", kaynak:"upbitDuyuru", veri:{ t:Date.now(), L, pc:1 } }); toast("🇰🇷 Upbit listeleme: " + L.map(o => o.coin.join(", ")).join(" · ")); }catch(e){ KQ.unshift(...L); } };
   window.arsaPC.koreDuyuru(L => { KQ.push(...L); yazD(); });   // not: PC bildirimi "kovalama" uyarisi (1.0.4 ana surecte) setInterval(yazD, 30000);
   window.arsaPC.koreGecmis(async G => { if(!ME?.id || rdOku("rdKGyaz", 0) > Date.now() - 600000) return; rdYaz("rdKGyaz", Date.now()); try{ await pzEkle("piyasa_analiz", { sembol:"UPBIT_GECMIS", kaynak:"upbitGecmis", veri:{ t:Date.now(), L:G } }); await window.arsaPC.koreGecmisTamam(); toast(`📥 Upbit duyuru geçmişi alındı (${G.length})`); }catch(e){} }); }
+
+/* ---------- v6.22 PIYASA DUZENI: Arsa ve Piyasa ayri dunya; sol serit = BOLUM, ust menu = o bolumun ALT SEKMELERI; eski "Oneriler" kalkti ---------- */
+{ const at = id => { const i = PZ_SEKMELER.findIndex(x => x[0] === id); if(i >= 0) PZ_SEKMELER.splice(i, 1); }; at("oneri");
+  const ren = (id, ad) => { const x = PZ_SEKMELER.find(y => y[0] === id); if(x) x[1] = ad; };
+  ren("ozet", "🏠 Piyasa özeti"); ren("radar", "🎯 Fırsat radarı"); ren("gunluk", "📊 Günün en çokları"); ren("olay", "📰 Olaylar"); ren("ekstrem", "🧭 Disiplinli kasa"); ren("takip", "★ Takip listem"); ren("portfoy", "💼 Portföyüm");
+  V4_GRUP.splice(0, V4_GRUP.length,
+    { id:"ana", ad:"Özet", ik:"🏠", renk:"#E8B661", not:"piyasa özeti, günün en çokları, takvim" },
+    { id:"firsat", ad:"Fırsatlar", ik:"🎯", renk:"#4FD08A", not:"kripto radarı, BIST akşam listesi, halka arz" },
+    { id:"piyasa", ad:"Piyasalar", ik:"📈", renk:"#FF5A64", not:"BIST, ABD, kripto, emtia, fon" },
+    { id:"benim", ad:"Benim", ik:"💼", renk:"#5B9DFF", not:"takip, portföy, işlemler, alarm" },
+    { id:"bot", ad:"Bay Pipo", ik:"🤖", renk:"#B48CFF", not:"bot kasası, öğrenme" },
+    { id:"arac", ad:"Araçlar", ik:"🧰", renk:"#A9A7AC", not:"tarayıcı, karşılaştır, rotasyon" });
+  for(const k of Object.keys(V4_GRUP_SEK)) delete V4_GRUP_SEK[k];
+  Object.assign(V4_GRUP_SEK, { ana:["ozet", "gunluk", "isi", "takvim"], firsat:["radar", "harz", "olay", "kap"], piyasa:["bist", "nasdaq", "kripto", "maden", "doviz", "fon"], benim:["takip", "portfoy", "defter", "analitik", "servet", "alarm"], bot:["ekstrem", "ogren"], arac:["tarama", "karsilastir", "rotasyon", "midas", "petrol"] });
+  Object.defineProperty(V4_GRUP_SEK, "kesfet", { get:() => V4_GRUP_SEK.firsat, enumerable:false, configurable:true });   // eski "Kesfet" baglantilari
+  PZ_SEKMELER.map(x => x[0]).filter(t => !Object.values(V4_GRUP_SEK).flat().includes(t)).forEach(t => V4_GRUP_SEK.arac.push(t));
+  if(PZ.sekme === "oneri") PZ.sekme = "radar"; }
+function v62Sek(t){ if(PC_SIMDI?.r === "piyasa" && document.getElementById("pzSekmeler")) pzSekmeSec(t); else { PZ.sekme = t; go("piyasa"); } }
+{ const e1 = v4Grup, e2 = v46Grup; v4Grup = id => e1(id === "kesfet" ? "firsat" : id); v46Grup = id => e2(id === "kesfet" ? "firsat" : id); }
+// ust menu (piyasa modunda): bolum adi + o bolumun alt sekmeleri + Gorunum
+{ const eski = v46MenuCiz; v46MenuCiz = function(){ const nav = document.querySelector("#pcMenuCubuk .pcMenuler"); if(!nav || !v46Mod()) return eski.apply(this, arguments); if(!window.__v46ArsaNav) return eski.apply(this, arguments);
+    const det = PC_SIMDI?.r !== "piyasa", G = PZ?.sekme ? v4GrupBul(PZ.sekme) : V4_GRUP[0], ad = Object.fromEntries(PZ_SEKMELER); nav.dataset.mod = "piyasa";
+    nav.innerHTML = `<span class="v62Bas" style="--r:${G.renk}"><i>${G.ik}</i>${G.ad}</span>` + V4_GRUP_SEK[G.id].filter(t => ad[t]).map(t => `<button class="v62S ${!det && PZ.sekme === t ? "on" : ""}" style="--r:${G.renk}" onclick="v62Sek('${t}')">${ad[t]}</button>`).join("")
+      + `<button class="v62Gor" title="Fiyatları yenile" onclick="pzYenile()">↻ Yenile</button><button data-m="gorunum" class="v62Gor2" onclick="pcMenuAc(this,'gorunum')">${svg("goz")}Görünüm</button>`; }; }
+// sol serit: piyasa modunda arsa menuleri gizli, bolumler gorunur; arsa modunda tek "Piyasa" gecis tusu
+{ const eski = v46RayCiz; v46RayCiz = function(){ const r = eski.apply(this, arguments); try{ const ray = document.getElementById("pcRay"); if(!ray) return r;
+      if(!ray.querySelector(".v62G")){ const pz = ray.querySelector('button[data-r="piyasa"]'); if(!pz) return r; ray.querySelectorAll('button[data-r="pzbenim"],button[data-r="pzbot"]').forEach(b => b.remove());
+        pz.insertAdjacentHTML("afterend", V4_GRUP.map(g => `<button class="piy v62G" data-r="pzg-${g.id}" title="${g.ad} · ${g.not}" onclick="v46Grup('${g.id}')"><i class="v62Ik">${g.ik}</i><span>${g.ad}</span></button>`).join(""));
+        const et = ray.querySelector(".v46Et.arsa"); (et || ray.firstElementChild)?.insertAdjacentHTML("beforebegin", `<button class="v62Gecis" data-r="arsaGecis" title="Arsa'ya dön" onclick="pcGit('ana')">${svg("home")}<span>Arsa'ya dön</span></button><div class="v62Et">PİYASA</div>`); }
+      const pzm = v46Mod(); ray.classList.toggle("v62Pz", pzm);
+      if(pzm){ const G = PC_SIMDI?.r === "piyasa" && PZ?.sekme ? v4GrupBul(PZ.sekme).id : null; ray.querySelectorAll(".v62G").forEach(b => b.classList.toggle("on", b.dataset.r === "pzg-" + G)); } }catch(e){} return r; }; }
+// ozet: eski "Bay Pipo'nun en guclu AL'lari" yerine bugunun firsatlari (test edilmis kurallar)
+{ const eski = V3_PANEL.ozet; V3_PANEL.ozet = function(k){ eski.apply(this, arguments); try{ const sec = [...k.querySelectorAll("section")].find(x => /en güçlü AL/.test(x.querySelector("header")?.textContent || "")); if(!sec) return;
+      const d = v3Dur(), A = d.bistAksam, L = A?.v === 2 ? A.son : null, E = (RD.L || []).filter(x => x.tur === "erken").slice(0, 5), kas = PZ.bot?.row?.kasa?.disiplin, tl = v => (+v).toLocaleString("tr-TR", { maximumFractionDigits:2 }) + " ₺";
+      const O = (d.oto?.kapali || []).filter(x => !x.eski && (x.kv || 0) >= 3 && x.net != null), er = rdGunOrt(O.filter(x => x.tur === "erken"), x => x.net), ko = rdGunOrt(O.filter(x => x.tur === "kontrol" && x.esTur === "erken"), x => x.net);
+      sec.innerHTML = `<header><b>🎯 Bugünün fırsatları</b><button class="pcLink" onclick="v62Sek('radar')">Fırsat radarı →</button></header>
+        <div class="v62Fs"><div><small>🏛️ BIST akşam listesi ${L ? "· " + new Date(L.gun + "T12:00:00Z").toLocaleDateString("tr-TR", { day:"numeric", month:"short" }) + " (ertesi gün açılışta)" : ""}</small><div class="v62FsL">${L ? (L.kartlar.length ? L.kartlar.slice(0, 6).map(c => `<button onclick="rdYaz('rdPiyasa','bist');v62Sek('radar')"><b>${esc(c.kod)}</b><em>${tl(c.f)}</em></button>`).join("") : `<span class="soluk">Bu akşam kırılım yok</span>`) : `<span class="soluk">Liste her iş günü 18:25'ten sonra çıkar</span>`}</div></div>
+          <div><small>🪙 Kripto radarı · şu an erken sinyal</small><div class="v62FsL">${E.length ? E.map(x => `<button onclick="rdYaz('rdPiyasa','kripto');v62Sek('radar')"><b>${esc(x.b)}</b><em>${rdMidasD(x.b).d === "yok" ? "Midas'ta yok" : "Midas'ta var"}</em></button>`).join("") : `<span class="soluk">Şu an erken sinyal yok</span>`}</div></div>
+          <div><small>📊 Karne</small><div class="v62FsL"><span>Radar (gün ort.) <b class="${(er.v ?? 0) >= 0 ? "art" : "az"}">${er.v == null ? "—" : (er.v > 0 ? "+" : "") + er.v.toFixed(2).replace(".", ",") + "%"}</b> · rastgele ${ko.v == null ? "—" : (ko.v > 0 ? "+" : "") + ko.v.toFixed(2).replace(".", ",") + "%"} <small class="soluk">(${er.gun} gün)</small></span>${kas ? `<span>🧭 Disiplinli kasa <b>${Math.round(kas.bakiye).toLocaleString("tr-TR")} ₺</b> <small class="soluk">50.000 ₺'den</small></span>` : ""}</div></div></div>`; }catch(e){} }; }
+{ const st = document.createElement("style"); st.textContent = `
+#pcRay.v62Pz .arsa,#pcRay.v62Pz .v46Et,#pcRay.v62Pz .v46Sep,#pcRay.v62Pz button[data-r="piyasa"]{display:none!important}
+#pcRay:not(.v62Pz) .v62G,#pcRay:not(.v62Pz) .v62Gecis,#pcRay:not(.v62Pz) .v62Et{display:none!important}
+#pcRay .v62Ik{font-style:normal;font-size:19px;line-height:1}#pcRay .v62Gecis{opacity:.75}#pcRay .v62Gecis:hover{opacity:1}
+#pcRay .v62Et{font-size:9.5px;font-weight:800;letter-spacing:1.2px;color:#8E8C93;margin:10px 0 2px}
+#pcRay.v62Pz button.v62G{margin:3px 0}
+#pcMenuCubuk .pcMenuler .v62Bas{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:15px;padding:0 18px 0 6px;margin-right:8px;border-right:1px solid rgba(255,255,255,.12);color:#fff}
+#pcMenuCubuk .pcMenuler .v62Bas i{font-style:normal}
+#pcMenuCubuk .pcMenuler .v62S{padding:0 16px;font-size:14px;font-weight:600;color:#C9C7CE;border-radius:9px;position:relative}
+#pcMenuCubuk .pcMenuler .v62S:hover{color:#fff;background:rgba(255,255,255,.05)}
+#pcMenuCubuk .pcMenuler .v62S.on{color:#fff;background:color-mix(in srgb,var(--r) 16%,transparent);box-shadow:inset 0 -2px 0 var(--r)}
+#pcMenuCubuk .pcMenuler .v62Gor{margin-left:auto}
+body.pc .pzV4G,body.pc #pzV4SK,body.pc #pzV4Nav{display:none!important}
+#pcMenuCubuk .pcMenuler .v62Gor2{margin-left:2px}
+.v62Arsiv{margin:12px 0;padding:10px 14px;border-radius:12px;border:1px dashed rgba(255,255,255,.15)}.v62Arsiv summary{cursor:pointer;font-weight:700;color:#A9A7AC}.v62Arsiv[open] summary{margin-bottom:8px}.v62Arsiv .b59Kasalar{opacity:.75}.v62Nasil{margin-top:4px}.v62Nasil summary{cursor:pointer;font-size:12.5px;color:#9A98A0;font-weight:700;list-style:none}.v62Nasil summary::before{content:"ℹ️ "}.v62Nasil[open] summary{margin-bottom:6px}
+.v62Fs{display:flex;flex-direction:column;gap:14px;padding:4px 2px}.v62Fs>div>small{display:block;font-size:11.5px;color:#9A98A0;font-weight:700;margin-bottom:6px}
+.v62FsL{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}.v62FsL button{display:flex;flex-direction:column;align-items:flex-start;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#fff;font:inherit;cursor:pointer;min-width:88px}
+.v62FsL button:hover{border-color:rgba(79,208,138,.5)}.v62FsL button em{font-style:normal;font-size:11.5px;color:#9A98A0}.v62FsL>span{margin-right:16px}`; document.head.appendChild(st); }
 
 // v3.0 hiz: uygulama acildiktan sonra bos anda grafik kutuphanesi + bot verisi + piyasa listeleri isitilir; Piyasalar ve detay aninda acilir
 setTimeout(() => { const isit = () => { try{ if(!ME?.id || !navigator.onLine) return; pzLib().catch(() => {}); pzBotYukle().catch(() => {});
