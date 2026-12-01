@@ -1,2 +1,0 @@
-const BN = "https://data-api.binance.vision", t = Date.parse("2026-12-01T15:33:00Z");
-(async () => { for(const s of ["TRUMPUSDT", "USDTTRY", "TRUMPTRY"]){ try{ const r = await (await fetch(`${BN}/api/v3/klines?symbol=${s}&interval=1m&startTime=${t}&limit=2`)).json(); console.log(s, JSON.stringify(r.map(k => [new Date(+k[0]).toISOString().slice(11, 16), k[1], k[2], k[3], k[4]]))); }catch(e){ console.log(s, e.message); } } })();
