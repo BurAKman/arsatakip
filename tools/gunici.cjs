@@ -10,7 +10,7 @@ async function yh(s, iv, rg){ const r = await j(`https://query1.finance.yahoo.co
   return x.timestamp.map((t, i) => ({ t:t*1000, g:gunTR(t*1000), o:q.open[i], h:q.high[i], l:q.low[i], c:q.close[i], v:(q.volume[i] || 0)*q.close[i] })).filter(b => [b.o, b.h, b.l, b.c].every(Number.isFinite) && b.l > 0); }
 (async () => { const tv = await j("https://scanner.tradingview.com/turkey/scan", { method:"POST", body:JSON.stringify({ markets:["turkey"], filter:[{ left:"type", operation:"equal", right:"stock" }, { left:"Value.Traded", operation:"greater", right:2e7 }], columns:["name"], sort:{ sortBy:"Value.Traded", sortOrder:"desc" }, range:[0, 150] }) });
   const SY = tv.data.map(x => x.d[0]).filter(s => /^[A-Z0-9]{3,6}$/.test(s)), D = {}, q = [...SY];
-  await Promise.all(Array.from({ length:4 }, async () => { while(q.length){ const s = q.shift(); try{ const d = await yh(s + ".IS", "1d", "3y"), h = await yh(s + ".IS", "60m", "730d"); if(d.length > 200 && h.length > 500){ const G = new Map(); for(const b of h){ if(!G.has(b.g)) G.set(b.g, []); G.get(b.g).push(b); } D[s] = { d, di:new Map(d.map((b, i) => [b.g, i])), G }; } }catch(e){} await bekle(100); } }));
+  await Promise.all(Array.from({ length:4 }, async () => { while(q.length){ const s = q.shift(); try{ const h = await yh(s + ".IS", "60m", "730d"); if(h.length > 500){ const G = new Map(); for(const b of h){ if(!G.has(b.g)) G.set(b.g, []); G.get(b.g).push(b); } const dd = [...G.keys()].sort().map(g => { const L = G.get(g); return { g, o:L[0].o, h:Math.max(...L.map(x => x.h)), l:Math.min(...L.map(x => x.l)), c:L[L.length - 1].c, v:L.reduce((t, x) => t + x.v, 0) }; }); D[s] = { d:dd, di:new Map(dd.map((b, i) => [b.g, i])), G }; } }catch(e){} await bekle(100); } }));
   const S = Object.keys(D); console.log(`seri ${S.length}/${SY.length}`); const s0 = D[S[0]]; console.log("ornek gun saatleri:", [...s0.G.values()].slice(-2).map(L => L.map(b => new Date(b.t + 3*3600e3).toISOString().slice(11, 16)).join(" ")).join(" | "));
   // gunluk oynaklik
   const VOL = {}; for(const s of S){ const a = D[s].d, r = a.map((b, i) => i ? Math.log(b.c/a[i - 1].c) : 0); VOL[s] = a.map((b, i) => i < 21 ? NaN : Math.sqrt(ort(r.slice(i - 19, i + 1).map(x => x*x)))); }
@@ -25,7 +25,7 @@ async function yh(s, iv, rg){ const r = await j(`https://query1.finance.yahoo.co
     return a[Math.min(a.length - 1, di + 4)].c/E - 1; };
   const SIG = { H1:[], H1g:[], H2:[], H3:[] };
   for(const s of S){ const { d:a, G } = D[s]; for(let di = 6; di < a.length; di++){ const g = a[di].g, L = G.get(g); if(!L || L.length < 4) continue; const prev = a[di - 1];
-      const pm = prev.c/a[di - 5].c - 1, destek = Math.min(a[di - 3].l, a[di - 2].l, a[di - 1].l);
+      let sic = false; for(let z = Math.max(1, di - 6); z < Math.min(a.length, di + 6); z++) if(Math.abs(a[z].o/a[z - 1].c - 1) > .3) sic = true; if(sic) continue; const pm = prev.c/a[di - 5].c - 1, destek = Math.min(a[di - 3].l, a[di - 2].l, a[di - 1].l);
       if(pm <= -.15){ for(let k = 0; k < L.length - 1; k++) if(L[k].c > prev.h){ SIG.H1.push({ s, g, di, k:k + 1, saat:k, r:h1Cikis(s, di, L, k + 1, L[k + 1].o, destek) - MAL, destek }); break; }
         // gunluk versiyon: gun kapanisi > dunku yuksek -> ertesi acilis
         if(a[di].c > prev.h && di + 1 < a.length){ const L2 = G.get(a[di + 1].g); if(L2 && L2.length) SIG.H1g.push({ s, g:a[di + 1].g, di:di + 1, k:0, r:h1Cikis(s, di + 1, L2, 0, L2[0].o, destek) - MAL }); } }
