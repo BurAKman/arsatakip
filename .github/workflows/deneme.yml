@@ -9,4 +9,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - env: { SB_URL: "${{ secrets.SB_URL }}", SB_SERVICE_KEY: "${{ secrets.SB_SERVICE_KEY }}" }
-        run: node tools/madde-test.cjs
+        run: node tools/kacan.cjs
