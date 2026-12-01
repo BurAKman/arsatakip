@@ -32,6 +32,7 @@ function lojistik(X, y, ep = 120){ const m = X[0].length, w = new Float64Array(m
       t++; const nb = E - s; for(let f = 0; f < m; f++){ const g = gw[f]/nb + l2*w[f]; mw[f] = .9*mw[f] + .1*g; vw[f] = .999*vw[f] + .001*g*g; w[f] -= lr*(mw[f]/(1 - .9**t))/(Math.sqrt(vw[f]/(1 - .999**t)) + 1e-8); }
       const g = gb/nb; mb = .9*mb + .1*g; vb = .999*vb + .001*g*g; b -= lr*(mb/(1 - .9**t))/(Math.sqrt(vb/(1 - .999**t)) + 1e-8); } }
   return { w:[...w], b }; }
+const BAR = [[.03, .03], [.04, .04], [.03, .07], [.04, .07], [.05, .05], [.07, .07], [.10, .10], [.03, .10]], BAD = BAR.map(([a, b]) => `+${a*100}/-${b*100}`);
 const AD = ["m1", "m4", "m24", "m72", "m168", "hacim2s", "hacim24s", "oyn24", "oyn168", "tepedenDusus7g", "diptenYuk7g", "konum30g", "aliciPay6s", "log24sHacim", "btc4s", "btc24s", "btcOrt50g", "yasGun", "saat", "gun", "kendiIsabet", "radarErken", "btcGoreli24", "aralik24", "islemSayisi2s"];
 function dayBoot(R, B = 1500){ const G = {}; for(const x of R){ (G[x.g] ||= []).push(x.n); } const K = Object.keys(G), M = K.map(k => ort(G[k])), W = K.map(k => G[k].length); const m0 = ort(M); const S = []; for(let b = 0; b < B; b++){ let s = 0; for(let k = 0; k < K.length; k++) s += M[Math.floor(rnd()*K.length)]; S.push(s/K.length); } S.sort((a, b) => a - b); return { m:m0, lo:S[Math.floor(B*.025)], hi:S[Math.floor(B*.975)], gun:K.length }; }
 (async () => { const t0 = Date.now(), SON = Math.floor(Date.now()/H1)*H1, BAS = SON - GUN*864e5;
@@ -58,11 +59,14 @@ function dayBoot(R, B = 1500){ const G = {}; for(const x of R){ (G[x.g] ||= []).
       const x = [c[i]/c[i - 1] - 1, m4, m24, c[i]/c[i - 72] - 1, c[i]/c[i - 168] - 1, hk, (qv/24)/(v168/168), sd(i - 23, i + 1), sd(i - 167, i + 1), c[i]/hh - 1, c[i]/ll - 1, (c[i] - l30)/Math.max(1e-12, h30 - l30), q6 > 0 ? tb/q6 : .5, Math.log10(qv), BT.c[bi]/BT.c[bi - 4] - 1, b24, BT.c[bi]/bm - 1, Math.min(1000, yas), d.getUTCHours(), d.getUTCDay(), ki, (hk >= 4 && m4 >= .06 && m4 <= .4 && dipten <= .6) ? 1 : 0, m24 - b24, h24/l24 - 1, n24 > 0 ? n2/(n24/12) : 1];
       if(!x.every(Number.isFinite)) continue;
       const p0 = K.o[i + 1]; let y = 0, net = null, bitis = K.t[i + 96]; for(let k = i + 1; k <= i + 96; k++){ if(K.l[k] <= p0*.93){ net = -7 - MAL; bitis = K.t[k]; break; } if(K.h[k] >= p0*1.07){ net = 7 - MAL; y = 1; bitis = K.t[k]; break; } } if(net == null) net = (c[i + 96]/p0 - 1)*100 - MAL;
-      S.push({ b, t, g:new Date(t + 3*H1).toISOString().slice(0, 10), x, y, n:net }); gecmis.push([bitis, y]); } }
+      const NB = BAR.map(([tp, sl]) => { let r = null; for(let k = i + 1; k <= i + 96; k++){ if(K.l[k] <= p0*(1 - sl)){ r = -sl*100; break; } if(K.h[k] >= p0*(1 + tp)){ r = tp*100; break; } } return (r == null ? (c[i + 96]/p0 - 1)*100 : r) - MAL; });
+      S.push({ b, t, g:new Date(t + 3*H1).toISOString().slice(0, 10), x, y, n:net, nb:NB }); gecmis.push([bitis, y]); } }
   S.sort((a, b) => a.t - b.t); const T0 = S[0].t, T1 = S[S.length - 1].t, kes = T0 + (T1 - T0)*.6, TR = S.filter(s => s.t < kes - 4*864e5), TE = S.filter(s => s.t >= kes);
   console.log(`ornek ${S.length} · egitim ${TR.length} (${TR[0].g}→${TR[TR.length - 1].g}) · test ${TE.length} (${TE[0].g}→${TE[TE.length - 1].g}) · ${((Date.now() - t0)/1000).toFixed(0)} sn`);
   const oz = (A, ad) => { const R = dayBoot(A); return `${ad} n${A.length} · +%7 once %${(ort(A.map(s => s.y))*100).toFixed(1)} · net/islem ${f2(R.m)} [${f2(R.lo)}, ${f2(R.hi)}] · ${R.gun} gun · gunde ~${(A.length/R.gun).toFixed(1)}`; };
   console.log("TABAN  egitim: " + oz(TR, "") + "\nTABAN  test:   " + oz(TE, ""));
+  const bt = A => BAD.map((ad, k) => `${ad}: ${f2(ort(A.map(s => s.nb[k])))} (kazanan %${(A.filter(s => s.nb[k] > 0).length/A.length*100).toFixed(0)})`).join(" · ");
+  console.log("BARIYER (kar al / zarar kes, 96 saat, maliyet dahil net/islem) TABAN test: " + bt(TE));
   // tek tek ozellikler (egitim): onde gelen dilimler
   console.log("\n== TEK OZELLIK (egitim donemi, 5 dilim: +%7 once orani) ==");
   for(let f = 0; f < AD.length; f++){ const v = TR.map(s => s.x[f]).sort((a, b) => a - b), e = [.2, .4, .6, .8].map(p => v[Math.floor(v.length*p)]); const B = [[], [], [], [], []]; for(const s of TR){ let k = 0; while(k < 4 && s.x[f] > e[k]) k++; B[k].push(s); } console.log(`  ${AD[f].padEnd(15)} ${B.map(A => A.length ? (ort(A.map(z => z.y))*100).toFixed(1) + "/" + ort(A.map(z => z.n)).toFixed(2) : "-").join(" | ")}   (esikler ${e.map(z => +z.toPrecision(3)).join(", ")})`); }
@@ -79,7 +83,7 @@ function dayBoot(R, B = 1500){ const G = {}; for(const x of R){ (G[x.g] ||= []).
     console.log(`\n== ${ad}: TEST donemi, egitimden belirlenen esiklere gore ==`);
     const dec = [...TE].sort((a, b) => a.p - b.p); const Dk = []; for(let k = 0; k < 10; k++) Dk.push(dec.slice(Math.floor(dec.length*k/10), Math.floor(dec.length*(k + 1)/10)));
     console.log("  ondalik (dusuk→yuksek tahmin) +%7 once: " + Dk.map(A => (ort(A.map(s => s.y))*100).toFixed(0)).join(" | ") + "  · net: " + Dk.map(A => ort(A.map(s => s.n)).toFixed(2)).join(" | "));
-    for(const k of [.9, .95, .98, .99, .995]){ const e = esik(k), A = TE.filter(s => s.p >= e); if(A.length < 30){ console.log(`  ust %${((1 - k)*100).toFixed(1)}: az (${A.length})`); continue; } const h = Math.floor(A.length/2), A1 = A.slice(0, h), A2 = A.slice(h); console.log(`  ust %${((1 - k)*100).toFixed(1)} (p>=${e.toFixed(3)}): ${oz(A, "")} · yarilar ${f2(ort(A1.map(s => s.n)))} / ${f2(ort(A2.map(s => s.n)))} · ayni coin tekrari ${(new Set(A.map(s => s.b + s.g)).size)} coin-gun`); }
+    for(const k of [.9, .95, .98, .99, .995]){ const e = esik(k), A = TE.filter(s => s.p >= e); if(A.length < 30){ console.log(`  ust %${((1 - k)*100).toFixed(1)}: az (${A.length})`); continue; } const h = Math.floor(A.length/2), A1 = A.slice(0, h), A2 = A.slice(h); console.log(`  ust %${((1 - k)*100).toFixed(1)} (p>=${e.toFixed(3)}): ${oz(A, "")} · yarilar ${f2(ort(A1.map(s => s.n)))} / ${f2(ort(A2.map(s => s.n)))} · ayni coin tekrari ${(new Set(A.map(s => s.b + s.g)).size)} coin-gun`); console.log(`     bariyerler: ${bt(A)}`); }
     // 3 slotlu kasa: her 3 saatte, esik ustu en yuksek p, eldeki coin tekrar alinmaz
     for(const k of [.95, .99]){ const e = esik(k), adim = [...new Set(TE.map(s => s.t))].sort((a, b) => a - b), byT = {}; for(const s of TE) (byT[s.t] ||= []).push(s); let kasa = 1, acik = [], isl = 0, tepe = 1, mdd = 0, kaz = 0;
       for(const t of adim){ acik = acik.filter(o => { if(o.bit <= t){ kasa += o.pay*(1 + o.n/100); isl++; if(o.n > 0) kaz++; return false; } return true; });
