@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.28";
+const SURUM_MORDOR = "v 6.29";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -28146,33 +28146,62 @@ function v3UcretliHtml(){ return `<details class="v3Rehber v3Ucr" ${pzLS.oku("v3
 if(typeof PZD !== "undefined" && PZD.katman){ if(PZD.katman.oto == null) PZD.katman.oto = true; if(PZD.katman.hp == null) PZD.katman.hp = false; }
 function v3Pivot(R, k){ const H = [], L = [], n = R.c.length; for(let i = k; i < n - k; i++){ let ust = true, alt = true; for(let j = i - k; j <= i + k; j++){ if(j === i) continue; if(R.h[j] > R.h[i]) ust = false; if(R.l[j] < R.l[i]) alt = false; }
     if(ust) H.push({ i, f:R.h[i] }); if(alt) L.push({ i, f:R.l[i] }); } return { H, L }; }
-function v3Cizim(R){ const n = R.c.length; if(n < 40) return null; const k = n > 300 ? 6 : n > 120 ? 4 : 3, { H, L } = v3Pivot(R, k), f = R.c[n - 1], pc = (a, b) => (a/b - 1)*100;
-  const hat = (a, b) => ({ a, b, egim:(b.f - a.f)/(b.i - a.i), deger:i => a.f + (b.f - a.f)*(i - a.i)/(b.i - a.i) });
-  const L2 = L.slice(-2), H2 = H.slice(-2), des = L2.length === 2 ? hat(L2[0], L2[1]) : null, dir = H2.length === 2 ? hat(H2[0], H2[1]) : null;
-  // Fibonacci: son belirgin salinim (son ~120 mum icindeki en yuksek ve en dusuk)
+/* v6.29 BAY PIPO CIZIMI · analist yontemi: piyasa yapisi (HH/HL, BOS/CHoCH), cok temasli destek/direnc BOLGELERI (ATR toleransli kume),
+   en az 3 temasli trend cizgileri (arada kapanis ihlali yok), hacim profili (POC + %70 deger alani), dipten/tepeden baslatilmis VWAP,
+   son itkinin Fibonacci'si (altin cep 0,618-0,65, uzantilar), senaryolar ve gecersizlik seviyesi. Seviye = tepki ihtimali yuksek bolge, yon tahmini degil. */
+function pzdKur(){ const s = PZD.s; if(!s || s.para !== "USD") return null; if(pzTur(s.k) === "KRIPTO"){ const x = (typeof RD !== "undefined" && RD.tum || []).find(o => o.b === s.kod); if(x?.ftl && x?.f) return x.ftl/x.f; } return PZ.usd || null; }
+function pzdTlE(f){ const k = pzdKur(); return k && f ? ` · ${pzPara(f*k, "TRY")}` : ""; }
+function v3Cizim(R){ const n = R.c.length; if(n < 40) return null; const k = n > 300 ? 6 : n > 120 ? 4 : 3, { H, L } = v3Pivot(R, k), f = R.c[n - 1], pc = (a, b) => (a/b - 1)*100, P = v => pzPara(v) + pzdTlE(v), Y = v => (v >= 0 ? "+" : "−") + "%" + Math.abs(v).toFixed(1).replace(".", ",");
+  const TRa = []; for(let i = Math.max(1, n - 100); i < n; i++) TRa.push(Math.max(R.h[i] - R.l[i], Math.abs(R.h[i] - R.c[i - 1]), Math.abs(R.l[i] - R.c[i - 1]))); TRa.sort((a, b) => a - b); let atr = TRa[Math.floor(TRa.length/2)] || 0; if(!(atr > 0)) atr = f*.01;   // medyan gercek aralik: son pompa toleransi sisirmesin
+  // --- piyasa yapisi
+  const h1 = H[H.length - 1], h0 = H[H.length - 2], l1 = L[L.length - 1], l0 = L[L.length - 2]; let yapi = "yatay", yapiS = "";
+  if(h0 && h1 && l0 && l1){ const hh = h1.f > h0.f, hl = l1.f > l0.f; yapi = hh && hl ? "yukari" : !hh && !hl ? "asagi" : "kararsiz";
+    yapiS = yapi === "yukari" ? "yükselen tepe + yükselen dip → yükseliş yapısı" : yapi === "asagi" ? "alçalan tepe + alçalan dip → düşüş yapısı" : hh ? "tepeler yükseliyor ama dipler alçalıyor → genişleyen, kararsız yapı" : "tepeler alçalıyor, dipler yükseliyor → sıkışan yapı";
+    if(yapi !== "yukari" && f > h1.f) yapiS += `. Son tepe ${P(h1.f)} yukarı kırıldı (CHoCH: karakter değişimi, düşüş yapısı bozuldu)`;
+    else if(yapi === "yukari" && f > h1.f) yapiS += `. Son tepe ${P(h1.f)} aşıldı (BOS: yükseliş devam)`;
+    else if(yapi !== "asagi" && f < l1.f) yapiS += `. Son dip ${P(l1.f)} aşağı kırıldı (${yapi === "yukari" ? "CHoCH: yükseliş yapısı bozuldu" : "BOS: düşüş devam"})`; }
+  // --- destek/direnc bolgeleri: pivotlari ATR toleransiyla kumele
+  const Pv = [...H.map(x => ({ ...x, t:"H" })), ...L.map(x => ({ ...x, t:"L" }))].sort((a, b) => a.f - b.f), K = [];
+  for(const p of Pv){ const s0 = K[K.length - 1]; if(s0 && p.f - s0.hi <= .6*atr){ s0.hi = p.f; s0.P.push(p); } else K.push({ lo:p.f, hi:p.f, P:[p] }); }
+  const Z = K.map(z => { const m = (z.lo + z.hi)/2, gen = Math.max(z.hi - z.lo, .3*atr); return { lo:m - gen/2, hi:m + gen/2, m, temas:z.P.length, son:Math.max(...z.P.map(p => p.i)), ust:z.P.some(p => p.t === "H"), alt:z.P.some(p => p.t === "L") }; }).filter(z => z.temas >= 2);
+  const sup = Z.filter(z => z.hi < f).sort((a, b) => b.m - a.m).slice(0, 2), res = Z.filter(z => z.lo > f).sort((a, b) => a.m - b.m).slice(0, 2), ic = Z.find(z => z.lo <= f && z.hi >= f) || null;
+  // --- trend cizgileri: en az 3 temas, iki pivot arasinda ve sonrasinda kapanis ihlali yok (son 3 mum haric = yeni kirilim)
+  const cizgi = (S, yon) => { let en = null; const son = S.slice(-10);
+    for(let a = 0; a < son.length; a++) for(let b = a + 1; b < son.length; b++){ const A = son[a], B = son[b]; if(B.i - A.i < 2*k) continue; const eg = (B.f - A.f)/(B.i - A.i), d = i => A.f + eg*(i - A.i);
+        let ihlal = 0, yeni = 0; for(let i = A.i + 1; i < n; i++){ const x = yon > 0 ? R.c[i] < d(i) - .15*atr : R.c[i] > d(i) + .15*atr; if(x){ if(i >= n - 3 && i > B.i) yeni++; else ihlal++; } } if(ihlal) continue;
+        let temas = 0, sonT = -99; for(let i = A.i; i < n; i++){ const u = yon > 0 ? R.l[i] : R.h[i]; if(Math.abs(u - d(i)) <= .25*atr && i - sonT > k){ temas++; sonT = i; } }
+        const puan = temas*1000 + B.i; if(temas >= 3 && (!en || puan > en.puan)) en = { a:A, b:B, egim:eg, deger:d, temas, kirik:yeni > 0, puan }; }
+    return en; };
+  const des = cizgi(L, 1), dir = cizgi(H, -1);
+  // --- hacim profili (gorunen aralik)
+  let VP = null; const vt = R.v.reduce((t, v) => t + (v || 0), 0); if(vt > 0){ const mn = Math.min(...R.l), mx = Math.max(...R.h), B = 40, d = (mx - mn)/B || 1, V = new Array(B).fill(0);
+    for(let i = 0; i < n; i++){ const a = Math.max(0, Math.floor((R.l[i] - mn)/d)), b = Math.min(B - 1, Math.floor((R.h[i] - mn)/d)), pay = (R.v[i] || 0)/(b - a + 1); for(let q = a; q <= b; q++) V[q] += pay; }
+    let poc = V.indexOf(Math.max(...V)), lo = poc, hi = poc, top = V[poc]; while(top < vt*.7 && (lo > 0 || hi < B - 1)){ const al = lo > 0 ? V[lo - 1] : -1, us = hi < B - 1 ? V[hi + 1] : -1; if(us >= al){ hi++; top += us; } else { lo--; top += al; } }
+    VP = { poc:mn + (poc + .5)*d, val:mn + lo*d, vah:mn + (hi + 1)*d }; }
+  // --- Fibonacci: son itki (son ~160 mum)
   const bas = Math.max(0, n - Math.min(n, 160)); let iH = bas, iL = bas; for(let i = bas; i < n; i++){ if(R.h[i] > R.h[iH]) iH = i; if(R.l[i] < R.l[iL]) iL = i; }
-  const yukari = iL < iH, ust = R.h[iH], alt = R.l[iL], fark = ust - alt, FIB = [.236, .382, .5, .618, .786].map(o => ({ o, f: yukari ? ust - fark*o : alt + fark*o }));
-  // formasyonlar
-  const F = [], es = (a, b, t) => Math.abs(a/b - 1) <= t;
-  if(L2.length === 2 && es(L2[0].f, L2[1].f, .03) && L2[1].i - L2[0].i >= 8){ const arada = H.filter(h => h.i > L2[0].i && h.i < L2[1].i).sort((a, b) => b.f - a.f)[0];
-    if(arada && arada.f > Math.max(L2[0].f, L2[1].f)*1.04) F.push({ ad:"İkili dip (W)", yon:1, boyun:arada.f, hedef:arada.f + (arada.f - Math.min(L2[0].f, L2[1].f)), not:`fiyat iki kez aynı tabandan döndü. ${f > arada.f ? "Boyun çizgisi kırıldı, olumlu." : `${pzPara(arada.f)} (boyun) yukarı kırılırsa olumlu sinyal.`}` }); }
-  if(H2.length === 2 && es(H2[0].f, H2[1].f, .03) && H2[1].i - H2[0].i >= 8){ const arada = L.filter(l => l.i > H2[0].i && l.i < H2[1].i).sort((a, b) => a.f - b.f)[0];
-    if(arada && arada.f < Math.min(H2[0].f, H2[1].f)*.96) F.push({ ad:"İkili tepe (M)", yon:-1, boyun:arada.f, hedef:arada.f - (Math.max(H2[0].f, H2[1].f) - arada.f), not:`fiyat iki kez aynı tavana çarptı. ${f < arada.f ? "Boyun kırıldı, dikkat: düşüş sinyali." : `${pzPara(arada.f)} (boyun) aşağı kırılırsa olumsuz.`}` }); }
-  if(des && dir){ const de = des.egim/f*100, di = dir.egim/f*100, duz = x => Math.abs(x) < .05;
-    if(duz(di) && de > .05) F.push({ ad:"Yükselen üçgen", yon:1, not:"tavan düz, tabanlar yükseliyor: alıcılar sabırsızlanıyor. Tavan kırılırsa genelde yukarı devam eder." });
-    else if(duz(de) && di < -.05) F.push({ ad:"Alçalan üçgen", yon:-1, not:"taban düz, tepeler alçalıyor: satıcılar baskın. Taban kırılırsa düşüş hızlanabilir." });
-    else if(de > .05 && di < -.05) F.push({ ad:"Simetrik üçgen (sıkışma)", yon:0, not:"fiyat daralan bir koridorda sıkışıyor; hangi yöne kırarsa sert hareket gelebilir." });
-    else if(Math.abs(de - di) < Math.max(.04, Math.abs(de)*.35) && Math.abs(de) > .05) F.push({ ad:de > 0 ? "Yükselen kanal" : "Düşen kanal", yon:Math.sign(de), not:de > 0 ? "fiyat düzenli yükselen bir kanalda; alt çizgiye yaklaşınca alım, üstte kâr alma bölgesi." : "fiyat düzenli düşen bir kanalda; üst çizgi kırılmadıkça trend aşağı." }); }
-  // sade cumleler
-  const S = [], dT = des ? des.deger(n - 1) : null, rT = dir ? dir.deger(n - 1) : null;
-  if(des && des.egim > 0) S.push(f >= dT ? `📈 Yükselen destek çizgisi korunuyor (${pzPara(dT)}). Bu çizginin üstünde kaldıkça yön yukarı.` : `⚠️ Yükselen destek çizgisi (${pzPara(dT)}) aşağı kırıldı; yükseliş trendi zayıfladı.`);
-  else if(des) S.push(`📉 Dipler alçalıyor; destek çizgisi şu an ${pzPara(dT)} civarında.`);
-  if(dir && dir.egim < 0) S.push(f <= rT ? `🧱 Alçalan direnç çizgisi (${pzPara(rT)}) hâlâ tavan; bunu yukarı kırmadan büyük yükseliş beklemek erken.` : `🚀 Alçalan direnç çizgisi (${pzPara(rT)}) yukarı kırıldı; olumlu.`);
-  else if(dir) S.push(`⬆️ Tepeler yükseliyor; direnç çizgisi şu an ${pzPara(rT)} civarında.`);
-  const yakin = FIB.slice().sort((a, b) => Math.abs(a.f - f) - Math.abs(b.f - f))[0];
-  S.push(`📐 Son büyük ${yukari ? "yükselişin" : "düşüşün"} Fibonacci haritasında fiyat %${(yakin.o*100).toFixed(1).replace(".", ",")} seviyesine yakın (${pzPara(yakin.f)}). ${yukari ? "%38-%62 arası geri çekilmeler sağlıklı alım bölgesi sayılır; %78'in altı trendin bozulduğunu gösterir." : "Düşüşte %38-%62 arası tepki yükselişleri genelde satış baskısıyla karşılaşır."}`);
-  F.forEach(x => S.push(`🔷 ${x.ad}: ${x.not}${x.hedef ? ` Klasik hedef ~${pzPara(x.hedef)} (${pc(x.hedef, f) > 0 ? "+" : ""}${pc(x.hedef, f).toFixed(1).replace(".", ",")}%).` : ""}`));
-  return { des, dir, FIB, F, S, yukari, iH, iL, f }; }
+  const yukari = iL < iH, ust = R.h[iH], alt = R.l[iL], fark = ust - alt;
+  const FIB = [[.382, "Fib 0,382"], [.5, "Fib 0,5"], [.618, "Altın cep 0,618"], [.65, "Altın cep 0,65"], [.786, "Fib 0,786 (son savunma)"]].map(([o, ad]) => ({ o, ad, f:yukari ? ust - fark*o : alt + fark*o }));
+  const uzanti = yukari && f >= ust - fark*.236 ? [[1.272, "Fib uzantı 1,272"], [1.618, "Fib uzantı 1,618"]].map(([o, ad]) => ({ o, ad, f:alt + fark*o })) : [];
+  FIB.push(...uzanti);
+  // --- dipten (yukselis) / tepeden (dusus) baslatilmis VWAP
+  let AV = null; const anc = yukari ? iL : iH; if(vt > 0 && anc < n - 2){ let pv = 0, vv = 0; const S = []; for(let i = anc; i < n; i++){ const tp = (R.h[i] + R.l[i] + R.c[i])/3; pv += tp*(R.v[i] || 0); vv += R.v[i] || 0; if(vv > 0) S.push({ i, v:pv/vv }); } AV = { anc, S, son:S.length ? S[S.length - 1].v : null }; }
+  // --- cumleler
+  const S = [], uz = v => Y(pc(v, f)), BZ = (lo, hi) => { const k2 = pzdKur(); return `${pzPara(lo)}–${pzPara(hi)}${k2 ? ` (${pzPara(lo*k2, "TRY")}–${pzPara(hi*k2, "TRY")})` : ""}`; };
+  S.push(`📊 Piyasa yapısı: ${yapiS || "yeterli dönüş noktası yok"}.`);
+  if(ic) S.push(`🟨 Fiyat şu an ${BZ(ic.lo, ic.hi)} bölgesinin içinde (${ic.temas} temas): burası karar bölgesi, yön buradan çıkacak.`);
+  if(sup[0]) S.push(`🟩 En yakın destek bölgesi ${BZ(sup[0].lo, sup[0].hi)} · ${sup[0].temas} kez dönüş · fiyatın ${uz(sup[0].hi)} altında${sup[1] ? `. Bir altı: ${P(sup[1].m)} (${sup[1].temas} temas)` : ""}.`); else S.push("🟩 Görünen aralıkta altta çok temaslı destek yok: düşüşte ilk tutunma noktası belirsiz.");
+  if(res[0]) S.push(`🟥 En yakın direnç bölgesi ${BZ(res[0].lo, res[0].hi)} · ${res[0].temas} kez dönüş · fiyatın ${uz(res[0].lo)} üstünde${res[1] ? `. Bir üstü: ${P(res[1].m)} (${res[1].temas} temas)` : ""}.`); else S.push(`🟥 Üstte geçmiş direnç yok (fiyat keşif bölgesinde)${uzanti.length ? `: analistler burada Fibonacci uzantılarını hedef alır, ${P(uzanti[0].f)} ve ${P(uzanti[1].f)}` : ""}.`);
+  if(des) S.push(des.kirik ? `⚠️ ${des.temas} temaslı yükselen destek çizgisi son mumlarda aşağı kırıldı (${P(des.deger(n - 1))}).` : `📈 ${des.temas} temaslı destek çizgisi korunuyor, şu an ${P(des.deger(n - 1))}.`);
+  if(dir) S.push(dir.kirik ? `🚀 ${dir.temas} temaslı direnç çizgisi son mumlarda yukarı kırıldı (${P(dir.deger(n - 1))}).` : `🧱 ${dir.temas} temaslı direnç çizgisi şu an ${P(dir.deger(n - 1))}.`);
+  if(!des && !dir) S.push("📏 En az 3 temaslı geçerli trend çizgisi yok (2 noktayla çizilen çizgi analistlerce teyitsiz sayılır, çizilmedi).");
+  if(VP) S.push(`📊 Hacim profili: en çok işlem ${P(VP.poc)} (POC), değer alanı ${BZ(VP.val, VP.vah)}. Fiyat ${f > VP.vah ? "değer alanının ÜSTÜNDE: alıcılar fiyatı kabul ettirmiş" : f < VP.val ? "değer alanının ALTINDA: satıcı baskın" : "değer alanının içinde: denge"}.`);
+  if(AV?.son) S.push(`〰️ ${yukari ? "Dipten" : "Tepeden"} başlatılmış VWAP ${P(AV.son)}: fiyat ${f >= AV.son ? "üstünde" : "altında"}, yani ${yukari ? "dipten beri alanların ortalaması" : "tepeden beri alanların ortalaması"} ${f >= AV.son ? "kârda (alıcı kontrolü)" : "zararda (satış baskısı)"}.`);
+  if(yukari) S.push(`📐 Geri çekilmede analistlerin baktığı yer altın cep: ${BZ(FIB[3].f, FIB[2].f)}. ${P(FIB[4].f)} (0,786) altı yükselişin bozulması sayılır.`); else S.push(`📐 Düşüşte tepki yükselişlerinin takıldığı yer genelde 0,5–0,618: ${BZ(FIB[1].f, FIB[2].f)}.`);
+  const yHedef = res[0]?.m ?? uzanti[0]?.f, aHedef = sup[0]?.m, yKir = res[0]?.hi ?? (dir && !dir.kirik ? dir.deger(n - 1) : null), aKir = sup[0]?.lo ?? (des && !des.kirik ? des.deger(n - 1) : null);
+  if(yKir || aKir) S.push(`🧭 Senaryolar: ${yKir ? `🐂 ${P(yKir)} üstünde kapanış → ${res[1] ? `sonraki durak ${P(res[1].m)}` : yHedef ? `hedef ${P(yHedef)}` : "üst bölge açık"}` : ""}${yKir && aKir ? " · " : ""}${aKir ? `🐻 ${P(aKir)} altında kapanış → ${sup[1] ? `sonraki destek ${P(sup[1].m)}` : "altta tutunma zayıf"}` : ""}. Hangisi olursa olsun, kapanış teyidini bekle; fitil tek başına kırılım sayılmaz.`);
+  S.push("ℹ️ Bölgeler, fiyatın geçmişte döndüğü ve tekrar tepki verme ihtimalinin yüksek olduğu yerler; yön tahmini değil. İyi analistler de bölgeden yanılır; o yüzden her senaryonun bir kırılım/geçersizlik seviyesi var.");
+  return { des, dir, FIB, F:[], S, yukari, iH, iL, f, Z:{ sup, res, ic }, VP, AV, yapi, atr }; }
 // cizim katmani (pzdGrafikCiz'den sonra calisir)
 { const eski = pzdKatmanCiz; pzdKatmanCiz = function(){ const r = eski.apply(this, arguments); const k = document.getElementById("pzdKatman");
     if(k && PZD.sekme === "bizim" && !k.querySelector(".otoK")) k.insertAdjacentHTML("afterbegin", `<label class="otoK ${PZD.katman.oto ? "on" : ""}"><input type="checkbox" ${PZD.katman.oto ? "checked" : ""} onchange="PZD.katman.oto=this.checked;pzdGrafikCiz()">🪄 Bay Pipo çizsin</label><label class="hpK ${PZD.katman.hp ? "on" : ""}"><input type="checkbox" ${PZD.katman.hp ? "checked" : ""} onchange="PZD.katman.hp=this.checked;pzdGrafikCiz()">📊 Hacim profili</label>`); return r; }; }
@@ -28181,11 +28210,11 @@ const v3CizKay = k => (PZ.ayar?.cizim || {})[k] || [];
     try{ document.getElementById("v3Ciz")?.remove(); if(PZD.sekme !== "bizim") return r; const ana = PZD.grafikler[0], s = PZD.s, LC = window.LightweightCharts; if(!ana || !s || !LC) return r; const kk = s.k;
       let R = PZD.R; if(!/^(1Y|2Y)$/.test(PZD.aralik) || !R) R = await pzGecmis(s, PZD.aralik).catch(() => null); if(!R?.c?.length || PZD.grafikler[0] !== ana) return r;
       if(PZD.aralik === "1Y" && R === PZD.R){ const n = Math.min(R.c.length, pzAyGun(s)*12 + 5), a = R.c.length - n; R = { t:R.t.slice(a), o:R.o.slice(a), h:R.h.slice(a), l:R.l.slice(a), c:R.c.slice(a), v:R.v.slice(a) }; }
-      const T = R.t.map(t => t + 3*3600), n = R.c.length, X = v3Cizim(R); PZD.cizim = X;
+      const T = R.t.map(t => t + 3*3600), n = R.c.length, X = v3Cizim(R); PZD.cizim = X; PZD.cizR = R; PZD.cizT = T;
       const yard = ana.addLineSeries({ color:"rgba(0,0,0,0)", lineWidth:1, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false }); yard.setData(T.map((t, i) => ({ time:t, value:R.c[i] })));
       const hat = (h, renk, ad) => { if(!h) return; const s2 = ana.addLineSeries({ color:renk, lineWidth:2, lineStyle:0, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, title:ad }); s2.setData([{ time:T[h.a.i], value:h.a.f }, { time:T[n - 1], value:h.deger(n - 1) }]); };
-      if(X && PZD.katman.oto){ hat(X.des, "#5BD08B", "destek çizgisi"); hat(X.dir, "#FF7A83", "direnç çizgisi");
-        X.FIB.forEach(o => yard.createPriceLine({ price:o.f, color:"rgba(180,156,255,.55)", lineWidth:1, lineStyle:2, axisLabelVisible:false, title:"Fib %" + (o.o*100).toFixed(1).replace(".", ",") }));
+      if(X && PZD.katman.oto){ hat(X.des, "#5BD08B", X.des ? `destek çizgisi (${X.des.temas} temas)` : ""); hat(X.dir, "#FF7A83", X.dir ? `direnç çizgisi (${X.dir.temas} temas)` : "");
+        X.FIB.filter(o => o.o >= .6).forEach(o => yard.createPriceLine({ price:o.f, color:"rgba(180,156,255,.7)", lineWidth:1, lineStyle:2, axisLabelVisible:o.o === .618 || o.o > 1, title:(o.ad || "Fib %" + (o.o*100).toFixed(1).replace(".", ",")) + pzdTlE(o.f) }));
         X.F.forEach(x => { if(x.boyun) yard.createPriceLine({ price:x.boyun, color:x.yon > 0 ? "#8BC34A" : "#FF7043", lineWidth:1, lineStyle:1, axisLabelVisible:true, title:x.ad + " boyun" }); }); }
       // elle cizimler
       v3CizKay(kk).forEach(c => { if(c.tip === "y") yard.createPriceLine({ price:c.f, color:"#4DD0E1", lineWidth:2, lineStyle:0, axisLabelVisible:true, title:"✏️ " + (c.ad || "") });
@@ -28204,6 +28233,19 @@ const v3CizKay = k => (PZ.ayar?.cizim || {})[k] || [];
         <ul>${X.S.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
         <div class="v3CizTus"><span>✏️ Elle çiz:</span><button class="v3Cip" onclick="V3.cizMod='y';V3.cizIlk=null;toast('Grafikte çizgi istediğin fiyata dokun')">— Yatay çizgi</button><button class="v3Cip" onclick="V3.cizMod='t';V3.cizIlk=null;toast('Trend çizgisi: önce ilk noktaya, sonra ikinciye dokun')">╱ Trend çizgisi</button>${v3CizKay(kk).length ? `<button class="v3Cip" onclick="v3CizSil('${kk}')">🧹 Çizimlerimi sil (${v3CizKay(kk).length})</button>` : ""}</div><div id="v3CizYz"></div></div>`); } }
     catch(e){ console.log("oto cizim", e); } return r; }; }
+{ const eski = pzdGrafikCiz; pzdGrafikCiz = async function(){ const r = await eski.apply(this, arguments);
+    try{ if(PZD.sekme !== "bizim") return r; const X = PZD.cizim, yard = PZD.cizYard, ana = PZD.grafikler?.[0], T = PZD.cizT; if(!X || !yard || !ana || !T) return r;
+      if(PZD.katman.oto && X.Z){ const bol = (z, renk, ad) => { yard.createPriceLine({ price:z.hi, color:renk, lineWidth:1, lineStyle:0, axisLabelVisible:!/2$/.test(ad), title:`${ad} (${z.temas} temas)${pzdTlE(z.m)}` }); yard.createPriceLine({ price:z.lo, color:renk, lineWidth:1, lineStyle:0, axisLabelVisible:false, title:"" }); };
+        X.Z.sup.forEach((z, i) => bol(z, i ? "rgba(91,208,139,.45)" : "rgba(91,208,139,.9)", i ? "destek 2" : "DESTEK bölgesi")); X.Z.res.forEach((z, i) => bol(z, i ? "rgba(255,122,131,.45)" : "rgba(255,122,131,.9)", i ? "direnç 2" : "DİRENÇ bölgesi"));
+        if(X.Z.ic) bol(X.Z.ic, "rgba(240,198,75,.9)", "karar bölgesi");
+        if(X.VP){ [["poc", "POC (en çok hacim)"], ["vah", "değer alanı üstü"], ["val", "değer alanı altı"]].forEach(([k2, ad]) => yard.createPriceLine({ price:X.VP[k2], color:"rgba(255,183,77,.75)", lineWidth:k2 === "poc" ? 2 : 1, lineStyle:2, axisLabelVisible:k2 === "poc", title:ad + pzdTlE(X.VP[k2]) })); }
+        if(X.AV?.S?.length > 1){ const s2 = ana.addLineSeries({ color:"#26C6DA", lineWidth:2, lineStyle:0, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, title:(X.yukari ? "dipten" : "tepeden") + " VWAP" }); s2.setData(X.AV.S.filter(p => T[p.i] != null).map(p => ({ time:T[p.i], value:p.v }))); } }
+      // imlec: dolar varliklarda TL karsiligi
+      const kur = pzdKur(), kap = document.getElementById("pzdAna"); if(kur && kap){ kap.style.position = "relative"; let e = kap.querySelector(".pzdTlIm"); if(!e){ e = document.createElement("div"); e.className = "pzdTlIm"; kap.appendChild(e); }
+        const son = PZD.cizR?.c?.[PZD.cizR.c.length - 1]; const yaz = f => { e.innerHTML = `${f === son ? "Son" : "İmleç"}: <b>${pzPara(f)} $</b> ≈ <b>${pzPara(f*kur, "TRY")}</b>`; }; if(son) yaz(son);
+        ana.subscribeCrosshairMove(p => { if(!p?.point){ if(son) yaz(son); return; } const f = yard.coordinateToPrice(p.point.y); if(f != null) yaz(f); }); } }
+    catch(e){ console.log("v6.29 cizim", e); } return r; }; }
+{ const st = document.createElement("style"); st.textContent = `.pzdTlIm{position:absolute;left:8px;top:6px;z-index:5;font-size:12px;padding:3px 8px;border-radius:7px;background:rgba(15,19,25,.85);border:1px solid rgba(255,255,255,.12);color:#C9C7CE;pointer-events:none}.pzdTlIm b{color:#fff}`; document.head.appendChild(st); }
 async function v3CizEkle(k, c){ const C = { ...(PZ.ayar?.cizim || {}) }; C[k] = (C[k] || []).concat([c]).slice(-20); await pzAyarYaz({ cizim:C }).catch(() => {}); toast("✏️ Çizildi"); pzdGrafikCiz(); }
 async function v3CizSil(k){ const C = { ...(PZ.ayar?.cizim || {}) }; delete C[k]; await pzAyarYaz({ cizim:C }).catch(() => {}); pzdGrafikCiz(); }
 async function v3CizYz(btn){ const X = PZD.cizim, s = PZD.s, y = document.getElementById("v3CizYz"); if(!X || !s || !y) return; if(typeof pzYzSor !== "function") return toast("Yapay zekâ bağlantısı yok");
@@ -28951,10 +28993,10 @@ const dtKisa = D => D ? { d:D.dip && { lo:+D.dip.lo.toPrecision(6), hi:+D.dip.hi
 /* ---------- v4.5 SADE GRAFIK + DIP/TEPE KUTUSU ----------
    Sade gorunum (varsayilan): sadece ortalamalar + Pipo senaryosu + dip/tepe tahmini; "Detayli" ile eski tum katmanlar.
    Etiket temizligi: birbirine 16 pikselden yakin fiyat cizgilerinden sadece en onemlisi kalir (ust uste binme biter). */
-const V45_SADE = { ort:true, bb:false, sev:false, isaret:false, claude:false, gpt:false, pipo:false, oto:false, hp:false, sc:true };
+const V45_SADE = { ort:true, bb:false, sev:false, isaret:false, claude:false, gpt:false, pipo:false, oto:true, hp:false, sc:false };   // v6.29: varsayilan = analist cizimi (Bay Pipo cizsin); test edilmemis "Pipo senaryosu" tahmin yolu kapali
 { let t = null; try{ t = localStorage.getItem("v45Sade"); }catch(e){} PZD.sade = t !== "0"; PZD.uzman = !PZD.sade; if(PZD.sade) Object.assign(PZD.katman, V45_SADE); }
 function v45Sade(on){ PZD.sade = on; PZD.uzman = !on; try{ localStorage.setItem("v45Sade", on ? "1" : "0"); }catch(e){}
-  Object.assign(PZD.katman, on ? V45_SADE : { ort:true, sev:true, isaret:true, claude:false, gpt:false, pipo:true, oto:true, sc:true }); document.getElementById("pzdKatman") && (document.getElementById("pzdKatman").innerHTML = ""); pzdKatmanCiz(); pzdGrafikCiz(); }
+  Object.assign(PZD.katman, on ? V45_SADE : { ort:true, sev:true, isaret:true, claude:false, gpt:false, pipo:false, oto:true, sc:false, hp:true }); document.getElementById("pzdKatman") && (document.getElementById("pzdKatman").innerHTML = ""); pzdKatmanCiz(); pzdGrafikCiz(); }
 { const eski = pzdKatmanCiz; pzdKatmanCiz = function(){ const r = eski.apply(this, arguments); const k = document.getElementById("pzdKatman");
     if(k && PZD.sade) k.querySelector(".pipoK")?.remove(); if(k && PZD.sekme === "bizim" && !k.querySelector(".sadeK")) k.insertAdjacentHTML("afterbegin", `<span class="sadeK hspSeg"><button class="${PZD.sade ? "on" : ""}" onclick="v45Sade(true)">🧹 Sade</button><button class="${PZD.sade ? "" : "on"}" onclick="v45Sade(false)">🔬 Detaylı</button></span>`); return r; }; }
 function v45Yama(){ const LC = window.LightweightCharts; if(!LC || window.__v45Yama) return; try{ const d = document.createElement("div"); d.style.cssText = "position:fixed;left:-9999px;width:50px;height:50px"; document.body.appendChild(d);
@@ -29757,6 +29799,19 @@ setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ es
             <td style="white-space:nowrap"><button class="pill sade" onclick="rdEmirDoldu('${esc(o.b)}')">✅ Doldu</button> <button class="pill sade" onclick="rdEmirIptal('${esc(o.b)}')">✖ İptal</button></td></tr>`; }).join("")}</tbody></table></div>` : `<small class="soluk">Bekleyen emir yok. Radardaki kartta “⏳ Emir verdim”e bas ya da buradan “➕ Emir ekle”.</small>`);
     tk.parentElement.insertBefore(e, tk); }; }, 0);
 { const st = document.createElement("style"); st.textContent = `.rdEm{padding:12px;border-radius:12px;background:rgba(240,198,75,.04);border:1px solid rgba(240,198,75,.25);display:flex;flex-direction:column;gap:8px}`; document.head.appendChild(st); }
+/* v6.29 detay "Ne yapmali?": takipteki coinde en ustte test edilmis isik karari; Bay Pipo gorusu altta "test edilmemis" etiketiyle */
+{ const eski = pzdMasaCiz; pzdMasaCiz = function(){ const r = eski.apply(this, arguments); try{ const k = document.getElementById("pzdMasa"), s = PZD.s; if(!k || !s || k.querySelector(".pzdIs")) return r;
+      const kr = pzTur(s.k) === "KRIPTO", o = kr ? rdTakip().find(x => x.b === s.kod) : null, em = kr ? rdEmir().find(x => x.b === s.kod) : null, tl = v => (+v).toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 5 : 2 }) + " ₺";
+      let h = "";
+      if(o){ const a = rdAsama(o), f = o.durum === "SAT" ? o.satF : (o.f || o.giris), st = rdIsikStop(o.giris, o.tepe), kz = f/o.giris - 1, kal = Math.max(0, 96 - (Date.now() - o.t)/3600e3), g = o.giris, tp = Math.max(o.tepe || g, g);
+        const sat = [["−%20", g*.8, "zarar kes: bu fiyatın altında sat", tp < g*1.15], ["+%15", g*1.15, "görürse istersen yarısını sat · stop tepenin %30 altına çıkar", tp >= g*1.15], ["+%25", g*1.25, "görürse stop alış fiyatına çekilir (zarara dönmez)", tp >= g*1.25], ["+%35", g*1.35, "görürse kâr kilidi: stop tepenin %12 altı", tp >= g*1.35]];
+        h = `<div class="pzdIs ${o.durum === "SAT" ? "sat" : ""}"><small>🎯 SENİN POZİSYONUN · ışık kuralı (test edilmiş)</small><b>${esc(a.m)}</b>
+          <div class="pzdIsS">Alış ${tl(g)} · şimdi ${tl(f)} · <b class="${kz >= 0 ? "art" : "az"}">${kz >= 0 ? "+" : "−"}%${Math.abs(kz*100).toFixed(1).replace(".", ",")}</b> · tepe ${tl(tp)}${o.durum !== "SAT" ? ` · <b>stop ${tl(st)}</b> · ${Math.round(kal)} saat kaldı` : ""}</div>
+          <table class="pzdIsT">${sat.map(([y, v, ne, ok]) => `<tr class="${ok ? "on" : ""}"><td>${y.replace("−", "−⁠")}</td><td class="mono">${tl(v)}</td><td>${ne}${ok && y !== "−%20" ? " ✅" : ""}</td></tr>`).join("")}</table>
+          <small class="soluk">Sabit satış hedefi yok: kazananı ışık koşturur. Aşağıdaki Bay Pipo hedefleri bu kararı değiştirmez.</small></div>`; }
+      else if(em) h = `<div class="pzdIs bek"><small>⏳ BEKLEYEN EMRİN</small><b>Limit ${tl(em.lim)} · ${bmTl(em.tl)}</b><div class="pzdIsS">${em.dokundu ? "Fiyat limite değdi: Midas'ta dolduysa Fırsat radarındaki “✅ Doldu”ya bas, ışık takibe başlasın." : "Henüz dolmadı. Dolunca Fırsat radarında “✅ Doldu”ya bas."}</div></div>`;
+      k.insertAdjacentHTML("afterbegin", h + `<div class="pzdTs">🧪 <b>Aşağısı Bay Pipo'nun gösterge oylaması</b> (RSI, MACD, ortalamalar, haber…): <b>test edilmedi</b>, testlerde bu tür klasik göstergeler para kazandırmadı. Bilgi amaçlı; al/sat kararını ${o ? "yukarıdaki ışık" : "radar sinyali + ışık kuralı"} verir.</div>`); k.classList.add("pzdTestsiz"); }catch(e){ console.log("v6.29 masa", e); } return r; }; }
+{ const st = document.createElement("style"); st.textContent = `.pzdIs{padding:12px;border-radius:12px;background:rgba(79,208,138,.07);border:1px solid rgba(79,208,138,.4);display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.pzdIs.sat{background:rgba(255,90,100,.08);border-color:rgba(255,90,100,.45)}.pzdIs.bek{background:rgba(240,198,75,.06);border-color:rgba(240,198,75,.35)}.pzdIs>small{font-size:11px;font-weight:800;letter-spacing:.04em;color:#9DE7B8}.pzdIs>b{font-size:15px}.pzdIsS{font-size:12.5px;color:#C9C7CE;line-height:1.5}.pzdIsT{width:100%;font-size:12px;border-collapse:collapse}.pzdIsT td{padding:3px 4px;border-top:1px solid rgba(255,255,255,.06);color:#9A98A0}.pzdIsT tr.on td{color:#E9E7EC}.pzdIsT td:first-child{font-weight:800;width:48px;white-space:nowrap}.pzdIsT td.mono{white-space:nowrap}.pzdTs{font-size:11.5px;line-height:1.5;color:#B9A27A;padding:8px 10px;border-radius:9px;background:rgba(240,198,75,.06);border:1px dashed rgba(240,198,75,.3);margin-bottom:10px}.pzdTestsiz>:not(.pzdIs):not(.pzdTs){opacity:.78}`; document.head.appendChild(st); }
 /* v6.25 KARAR DEFTERI: takipteki coinde "once ne dedim -> simdi ne diyorum". Karar = isik v2 asamasi (testli kural); sinyal durumu ve son 1 saat sadece bilgi. */
 function rdAsama(o){ if(o.durum === "SAT") return { k:"SAT", m:"🔴 SAT · " + (o.neden || "") }; const tk = (o.tepe || o.giris)/o.giris - 1, y = v => String(Math.round(v*100));
   if(tk < .15) return { k:"A0", m:"🟢 TUT · stop −%20 (pompa silkelemesine yer bırakıyor)" };
