@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.23";
+const SURUM_MORDOR = "v 6.24";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30031,7 +30031,7 @@ function rdBistHtml(){ const d = v3Dur(), A = d.bistAksam, K = d.kapOlay, L = A?
   const KR = A?.v === 2 ? A.karne : null;
   return `<div class="rdKok v54" id="rdKutu">${rdSekmeHtml("bist")}
     <section class="v51Ust"><div><b>🏛️ BIST akşam listesi · 1 yıllık zirve kırılımı</b><small>Her iş günü 18:25'ten sonra bot BIST'i tarar: <b>bugün son 1 yılın en yüksek kapanışını</b>, normalin en az 1,5 katı hacimle geçen likit hisseler (fiyat ≤ 350 TL, günlük işlem ≥ 20 milyon TL). 15 uzman yöntemini 583 hisse × 5 yılda yarıştırdık; eski dönemde seçilip yeni dönemde de tutan tek kural bu çıktı. O günün adayları arasında sıralama yapmanın (göreli güç, sıkışma, hacim) testte faydası çıkmadı, hangisini seçtiğin fark etmiyor. Her hisse için iki satış planı var; ikisinin karnesi ayrı tutulur. <b>350 TL ile aynı anda en fazla 1–2 hisse taşı.</b></small></div></section>
-    ${L ? (L.kartlar.length ? `<div class="rdKartlar">${L.kartlar.map(kart).join("")}</div>${L.fazla ? `<small class="soluk">+${L.fazla} kırılım daha vardı (en yüksek hacimli 12'si gösteriliyor).</small>` : ""}` : `<div class="pcBos">${tr(L.gun)}: kırılım yok (${L.on} hisse zirveye yakındı, hiçbiri hacimle kırmadı). Boş gün de bir sonuçtur, zorla işlem yok.</div>`) : `<div class="pcBos">İlk liste iş günü 18:25'ten sonra oluşur.</div>`}
+    ${L ? (L.kartlar.length ? `<div class="rdKartlar">${L.kartlar.slice(0, 12).map(kart).join("")}</div>${L.kartlar.length > 12 ? `<small class="soluk">+${L.kartlar.length - 12} kırılım daha var (hepsi karnede izleniyor; en yüksek hacimli 12'si gösteriliyor).</small>` : ""}` : `<div class="pcBos">${tr(L.gun)}: kırılım yok (${L.on} hisse zirveye yakındı, hiçbiri hacimle kırmadı). Boş gün de bir sonuçtur, zorla işlem yok.</div>`) : `<div class="pcBos">İlk liste iş günü 18:25'ten sonra oluşur.</div>`}
     <div class="rdOto"><b>📍 Takipteki kırılımlar · iki planın canlı durumu</b><small class="soluk">Fiyatlar Yahoo günlük kapanış. Plan B'de "🔴 yarın açılışta sat" görürsen o hisseden çık.</small>
       ${T.length ? `<div class="pzTabloSar"><table class="pzT"><thead><tr><th>Hisse</th><th>Liste</th><th class="sag">Alış</th><th>Plan A (5'te 3)</th><th>Plan B (vurgun)</th></tr></thead><tbody>${T.map(x => `<tr><td><b>${esc(x.k.kod)}</b></td><td><small>${kisa(x.L.gun)}</small></td><td class="sag">${x.p.dolmadi ? `<small class="soluk">dolmadı (tavana yakın açıldı)</small>` : tl(x.p.al)}</td><td><small>${durA(x.p)}</small></td><td><small>${durB(x.p)}</small></td></tr>`).join("")}</tbody></table></div>` : `<small class="soluk">Liste ertesi sabah açılışla birlikte takibe girer.</small>`}</div>
     ${rdBistPozHtml(A)}
@@ -30078,6 +30078,14 @@ if(window.arsaPC?.koreDuyuru){ const KQ = []; const yazD = async () => { if(!ME?
 v4Baslik = function(){ const k = document.getElementById("pzTablo"); if(!k || !v4Pc()) return; let b = document.getElementById("v4Bas"); const G = v4GrupBul(PZ.sekme), ad = Object.fromEntries(PZ_SEKMELER);
   if(!b){ k.insertAdjacentHTML("beforebegin", `<div class="v4Bas v63Bas" id="v4Bas"></div>`); b = document.getElementById("v4Bas"); } b.classList.add("v63Bas");
   b.style.setProperty("--r", G.renk); b.innerHTML = `<span class="v63G">${G.ik} ${G.ad}</span><nav class="v63S">${V4_GRUP_SEK[G.id].filter(t => ad[t]).map(t => `<button class="${PZ.sekme === t ? "on" : ""}" onclick="v62Sek('${t}')">${ad[t]}</button>`).join("")}</nav>`; };
+/* v6.23 PIYASA HAVASI = yeni karne (eski konsey "2/7 sart" kartlari yerine): piyasa durumu + kuralin karnesi + bugun yapilabilir is */
+pzSinSeritHtml = function(d){ try{ const A = d.bistAksam, L = A?.v === 2 ? A.son : null, xu = A?.xu, KR = A?.karne, bf = d.btcFark, O = (d.oto?.kapali || []).filter(x => !x.eski && (x.kv || 0) >= 3 && x.net != null), er = rdGunOrt(O.filter(x => x.tur === "erken"), x => x.net), ko = rdGunOrt(O.filter(x => x.tur === "kontrol" && x.esTur === "erken"), x => x.net), pc = v => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : "") + (+v).toFixed(1).replace(".", ",") + "%";
+    const nB = L?.kartlar?.length || 0, xuUst = xu ? xu.f > xu.s50 : null, btcUst = bf != null ? bf > 0 : null, erken = (RD.L || []).filter(x => x.tur === "erken" && rdMidasD(x.b).d !== "yok").length;
+    const kart = (sn, ust, b, alt, on) => `<button class="pzSinK ${sn}" onclick="${on}"><small>${ust}</small><b>${b}</b><span>${alt}</span></button>`;
+    return `<div class="pzSinSerit">${kart(nB ? "gir" : "bekle", "🏛️ BIST", nB ? `${nB} kırılım` : "kırılım yok", `${L ? new Date(L.gun + "T12:00:00Z").toLocaleDateString("tr-TR", { day:"numeric", month:"short" }) + " listesi · yarın açılışta" : "liste 18:25'ten sonra"} · XU100 ${xuUst == null ? "—" : xuUst ? "50g ort. üstünde" : "50g ort. altında"}${KR?.B?.n ? ` · B karnesi ${pc(KR.B.gun)} (rastgele ${pc(KR.B.kon)})` : ""}`, "rdYaz('rdPiyasa','bist');v62Sek('radar')")}
+      ${kart(btcUst ? (erken ? "gir" : "haz") : "bekle", "🪙 Kripto", erken ? `${erken} erken sinyal` : "sinyal yok", `BTC ${btcUst == null ? "—" : btcUst ? "yükseliş rejiminde" : "düşüş rejiminde"}${bf != null ? ` (%${(+bf).toFixed(1).replace(".", ",")})` : ""} · radar ${er.gun ? pc(er.v) + " vs rastgele " + pc(ko.v) + ` (${er.gun} gün)` : "karnesi birikiyor"}`, "rdYaz('rdPiyasa','kripto');v62Sek('radar')")}
+      ${kart("bekle", "🇺🇸 NASDAQ", "kural yok", "test edilmiş aktif kural yok · sadece takip", "v62Sek('nasdaq')")}</div>`; }catch(e){ return ""; } };
+pzSinyallerHtml = function(d){ return d ? pzSinSeritHtml(d) : ""; };
 /* ---------- v6.22 PIYASA DUZENI: Arsa ve Piyasa ayri dunya; sol serit = BOLUM, ust menu = o bolumun ALT SEKMELERI; eski "Oneriler" kalkti ---------- */
 { const at = id => { const i = PZ_SEKMELER.findIndex(x => x[0] === id); if(i >= 0) PZ_SEKMELER.splice(i, 1); }; at("oneri");
   const ren = (id, ad) => { const x = PZ_SEKMELER.find(y => y[0] === id); if(x) x[1] = ad; };
@@ -30131,7 +30139,7 @@ function v62Sek(t){ if(PC_SIMDI?.r === "piyasa" && document.getElementById("pzSe
 body.pc .pzV4G,body.pc #pzV4SK,body.pc #pzV4Nav{display:none!important}
 #pcMenuCubuk .pcMenuler .v62Gor2{margin-left:2px}
 .v62Arsiv{margin:12px 0;padding:10px 14px;border-radius:12px;border:1px dashed rgba(255,255,255,.15)}.v62Arsiv summary{cursor:pointer;font-weight:700;color:#A9A7AC}.v62Arsiv[open] summary{margin-bottom:8px}.v62Arsiv .b59Kasalar{opacity:.75}.v62Nasil{margin-top:4px}.v62Nasil summary{cursor:pointer;font-size:12.5px;color:#9A98A0;font-weight:700;list-style:none}.v62Nasil summary::before{content:"ℹ️ "}.v62Nasil[open] summary{margin-bottom:6px}
-.v63Bas{display:flex!important;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:12px 4px 14px;margin:0 0 14px;border-bottom:1px solid rgba(255,255,255,.08);position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#0E0E12 70%,rgba(14,14,18,.85))}
+.pzSinSerit{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0}.pzSinSerit .pzSinK{width:100%;min-width:0;text-align:left}@media(max-width:800px){.pzSinSerit{grid-template-columns:1fr}}.v63Bas{display:flex!important;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:12px 4px 14px;margin:0 0 14px;border-bottom:1px solid rgba(255,255,255,.08);position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#0E0E12 70%,rgba(14,14,18,.85))}
 .v63Bas .v63G{font-size:20px;font-weight:800;color:#fff;padding-right:14px;border-right:2px solid var(--r);white-space:nowrap}
 .v63S{display:flex;flex-wrap:wrap;gap:8px}.v63S button{padding:9px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#C9C7CE;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .v63S button:hover{color:#fff;border-color:rgba(255,255,255,.25)}.v63S button.on{color:#fff;background:color-mix(in srgb,var(--r) 18%,transparent);border-color:var(--r);box-shadow:0 0 0 1px var(--r) inset}
