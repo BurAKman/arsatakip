@@ -121,6 +121,12 @@ async function haberYukle(eski){ const H = { t:Date.now(), listing:[], dex:[], u
   const krw = Array.isArray(UM) ? UM.filter(m => /^KRW-/.test(m.market)).map(m => m.market.slice(4)) : null; H.kaynak.upbitPazar = UM?._hata ? "hata " + UM._hata : krw?.length;
   if(krw){ H.upbitSet = krw; if(eski?.upbitSet?.length){ const once = new Set(eski.upbitSet); krw.filter(c => !once.has(c)).forEach(c => H.listing.push({ borsa:"Upbit", baslik:`Upbit KRW pazarı açıldı: ${c}`, coin:[c], t:Date.now() })); } }
   else if(eski?.upbitSet) H.upbitSet = eski.upbitSet;
+  // v6.19 KORE IZI: yeni KRW pazari ilk goruldugu an kalici kaydedilir (Upbit + Bithumb). Test: pazar listede DUYURUDA mi ACILISTA mi beliriyor?
+  //   (geriye donuk: Binance fiyati Kore acilisindan onceki 3 saatte ort. +%32; acilistan 60 dk once girmek +%13/1sa, acilista girmek -%8/12sa)
+  try{ const BM = await J("https://api.bithumb.com/v1/market/all?isDetails=false"), bk = Array.isArray(BM) ? BM.filter(m => /^KRW-/.test(m.market)).map(m => m.market.slice(4)) : null; H.kaynak.bithumbPazar = BM?._hata ? "hata " + BM._hata : bk?.length;
+    if(bk){ H.bithumbSet = bk; if(eski?.bithumbSet?.length){ const once = new Set(eski.bithumbSet); bk.filter(c => !once.has(c)).forEach(c => H.listing.push({ borsa:"Bithumb", baslik:`Bithumb KRW pazarı açıldı: ${c}`, coin:[c], t:Date.now() })); } } else if(eski?.bithumbSet) H.bithumbSet = eski.bithumbSet;
+    const yeniK = H.listing.filter(l => /KRW pazarı açıldı/.test(l.baslik) && Date.now() - l.t < 30*60000);
+    if(yeniK.length) await sb("piyasa_analiz", "POST", yeniK.map(l => ({ user_id:UID, sembol:"KORE:" + l.coin[0], kaynak:"koreYeniPazar", veri:{ borsa:l.borsa, c:l.coin[0], gor:l.t } }))); }catch(e){ console.log("kore izi:", e.message); }
   (UPC || []).flatMap(x => x.veri?.L || []).forEach(o => { if(o?.coin?.length && !H.listing.some(l => l.borsa === "Upbit" && l.coin.join() === o.coin.join())) H.listing.push({ borsa:"Upbit", baslik:o.baslik, coin:o.coin, t:o.t }); });
   (eski?.listing || []).forEach(o => { if(Date.now() - o.t < 7*86400000 && !H.listing.some(l => l.borsa === o.borsa && l.coin.join() === o.coin.join())) H.listing.push(o); });
   const bnL = BN1?.data?.catalogs?.[0]?.articles || BN1?.data?.articles || []; H.kaynak.binance = BN1?._hata ? "hata " + BN1._hata : bnL.length;
