@@ -9,14 +9,15 @@ let tohum = 8; const rnd = () => (tohum = (tohum*1103515245 + 12345) % 214748364
 async function j(u, d = 4, b0 = 1500){ for(let i = 0; i < d; i++){ try{ const r = await fetch(u, { headers:{ accept:"application/json" } }); if(r.status === 429 || r.status === 418){ await bekle(20000); continue; } if(!r.ok) throw new Error(r.status); return await r.json(); }catch(e){ if(i === d - 1) throw e; await bekle(b0); } } }
 (async () => { const t0 = Date.now();
   const tr = await (await fetch(`${SB}/rest/v1/piyasa_analiz?kaynak=eq.trEvren&order=created_at.desc&limit=1&select=veri`, { headers:{ apikey:KEY, Authorization:`Bearer ${KEY}` } })).json(), TR = new Set(tr[0].veri.L.filter(b => !/^(USDT|USDC|FDUSD|TUSD|DAI|USD1|USDE|PAXG|XAUT|EUR|EURI|TRY|BUSD|AEUR)$/.test(b)));
-  // sembol -> CoinGecko id (piyasa degerine gore ilk 1000 icinde en buyuk)
-  const id = {}; for(let p = 1; p <= 4; p++){ try{ const r = await j(`${CG}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${p}`); for(const c of r || []){ const s = String(c.symbol).toUpperCase(); if(TR.has(s) && !id[s]) id[s] = c.id; } }catch(e){ console.log("markets", p, e.message); } await bekle(2500); }
-  console.log(`CoinGecko eslesen ${Object.keys(id).length}/${TR.size} · ${((Date.now() - t0)/1000).toFixed(0)} sn`);
-  const KAT = {}; let say = 0; for(const [s, cid] of Object.entries(id)){ try{ const r = await j(`${CG}/coins/${cid}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`, 3, 3000); KAT[s] = (r?.categories || []).filter(Boolean); say++; }catch(e){} await bekle(2300); }
-  console.log(`kategori alinan ${say} · ${((Date.now() - t0)/1000).toFixed(0)} sn`);
-  const uye = {}; for(const [s, L] of Object.entries(KAT)) for(const k of L) (uye[k] = uye[k] || []).push(s);
-  const dar = Object.fromEntries(Object.entries(uye).filter(([k, L]) => L.length >= 3 && L.length <= 40 && !/ecosystem|portfolio|launchpool|launchpad|holdings|binance|coinbase|alleged|fan token|made in|world liberty|smart contract platform|layer 1|proof of|exchange-based|centralized/i.test(k) || /trump|politi|meme|ai|agent|gaming|defi|rwa|depin|privacy|layer 2|dog|cat|frog|solana meme|base meme/i.test(k) && L.length >= 3 && L.length <= 60));
-  console.log(`dar kategori ${Object.keys(dar).length}: ${Object.entries(dar).sort((a, b) => b[1].length - a[1].length).slice(0, 25).map(([k, L]) => `${k}(${L.length})`).join(", ")}`);
+  // v2: coin basina istek yerine kategori basina tek istek (CoinGecko bedava kota)
+  const CL = await j(`${CG}/coins/categories/list`); await bekle(2500);
+  const ilgi = /meme|dog|cat-|frog|politi|trump|maga|ai|agent|artificial|gaming|game|metaverse|rwa|real-world|depin|layer-2|layer 2|zero-knowledge|privacy|defi|decentralized-exchange|lending|liquid-staking|oracle|storage|sports|fan-token|pump|solana-meme|base-meme|elon|desci|socialfi|restaking|bitcoin-ecosystem|modular|interoperab|launchpad|move-to-earn|nft/i;
+  const kats = (CL || []).filter(c => ilgi.test(c.category_id) && !/ecosystem$|portfolio|holdings|alleged|launchpool|made-in/i.test(c.category_id)).slice(0, 70);
+  console.log(`incelenecek kategori ${kats.length}`);
+  const uye = {}; for(const c of kats){ try{ const r = await j(`${CG}/coins/markets?vs_currency=usd&category=${c.category_id}&order=market_cap_desc&per_page=250&page=1`, 4, 30000); const L = [...new Set((r || []).map(x => String(x.symbol).toUpperCase()).filter(s => TR.has(s)))]; if(L.length) uye[c.name] = L; }catch(e){ console.log("kat", c.category_id, e.message); } await bekle(2600); }
+  console.log(`kategori alinan ${Object.keys(uye).length} · ${((Date.now() - t0)/1000).toFixed(0)} sn`);
+  const dar = Object.fromEntries(Object.entries(uye).filter(([k, L]) => L.length >= 3 && L.length <= 60));
+  console.log(`dar kategori ${Object.keys(dar).length}: ${Object.entries(dar).sort((a, b) => b[1].length - a[1].length).slice(0, 30).map(([k, L]) => `${k}(${L.length})`).join(", ")}`);
   const ktg = {}; for(const [k, L] of Object.entries(dar)) for(const s of L) (ktg[s] = ktg[s] || new Set()).add(k);
   // fiyat
   const S = Object.keys(ktg), D = {}, q = [...S], son = Math.floor(Date.now()/H1)*H1;
