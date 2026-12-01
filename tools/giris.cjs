@@ -38,11 +38,11 @@ function exitD(K, e, p0, sl, ayniBarStop){ const n = K.t.length; if(e + 241 >= n
   for(let k = hk + 1; r == null && k <= e + 240; k++){ if(K.l[k] <= iz){ r = (Math.min(iz, K.o[k])/p0 - 1)*100; bit = k; } else iz = Math.max(iz, iki4(k)); } if(r == null){ r = (K.c[e + 240]/p0 - 1)*100; bit = e + 240; }
   return { r:.5*7 + .5*r - .75, bit, stop:0, hedef:1 }; }
 function girisVaryant(K, i){ const out = {}; const p0 = K.o[i + 1];
-  for(const sl of [.07, .15]){ const a = exitD(K, i + 1, p0, sl, false); if(!a) return null; out["hemen" + sl*100] = { ...a, dolum:1, bas:i + 1 };
+  for(const sl of [.07, .15]){ const a = exitD(K, i + 1, p0, sl, false); if(!a) return null; out["hemen" + Math.round(sl*100)] = { ...a, dolum:1, bas:i + 1 };
     // sabirli: sinyal anindaki fiyatin %3 alti limit, 12 saat gecerli
     const lim = p0*.97; let f = null, fk = null; for(let k = i + 1; k <= i + 12; k++){ if(K.l[k] <= lim){ f = Math.min(lim, K.o[k]); fk = k; break; } }
-    if(f == null) out["sabir" + sl*100] = { r:0, bit:i + 12, stop:0, hedef:0, dolum:0, bas:i + 1 };
-    else { const b = exitD(K, fk, f, sl, true); if(!b) return null; out["sabir" + sl*100] = { ...b, dolum:1, bas:i + 1 }; } }
+    if(f == null) out["sabir" + Math.round(sl*100)] = { r:0, bit:i + 12, stop:0, hedef:0, dolum:0, bas:i + 1 };
+    else { const b = exitD(K, fk, f, sl, true); if(!b) return null; out["sabir" + Math.round(sl*100)] = { ...b, dolum:1, bas:i + 1 }; } }
   return out; }
 (async () => { const t0 = Date.now(), SON = Math.floor(Date.now()/H1)*H1, BAS = SON - GUN*864e5;
   const TR = await BOT.binanceTrSet(); const T = await j(`${BN}/api/v3/ticker/24hr`);
