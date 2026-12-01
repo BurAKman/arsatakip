@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.34";
+const SURUM_MORDOR = "v 6.35";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29776,7 +29776,7 @@ const rdTakip = () => rdOku("rdTakip", []);
 async function rdAldim(b, s){ const x = RD.tum.find(o => o.b === b) || RD.L.find(o => o.b === b), f = x?.f; if(!f) return toast("Fiyat alınamadı, biraz sonra dene");
   const tl = sayiCoz(prompt(`${b} için kaç TL aldın?`, "1000") || "") || 1000, fT = x.ftl || await rdTL(b) || f, gT = rdFiyatMakul(b, sayiCoz(prompt(`Midas'taki alış fiyatın (TL)? Boş bırakırsan Binance TR fiyatı: ${String(+(+fT).toPrecision(6)).replace(".", ",")}`, "") || ""), fT) || fT, oran = gT/f;
   const L = rdTakip().filter(o => o.b !== b);
-  const xs = RD.L.find(o => o.b === b) || x; L.unshift({ b, s:s || x.s, giris:gT, tepe:Math.max(gT, fT), tl, t:Date.now(), durum:"TUT", birim:"TL", madde:Array.isArray(xs.neden) ? xs.neden.length : null, skor:xs.skor ?? null, tur:xs.tur || null, hedef:(x.hedef || []).map(h => ({ ad:h.ad, f:h.f*oran, y:h.y, not:h.not })) }); rdYaz("rdTakip", L); toast(`🟢 ${b} takipte: SAT ışığı yanınca bildirim gelecek`); rdTakipKontrol(true); }
+  const xs = RD.L.find(o => o.b === b) || (() => { const g = rdOku("rdDusen", {})[b]; return g ? { ...x, neden:g.neden, skor:g.skor, tur:g.tur, hedef:g.hedef } : x; })(); L.unshift({ b, s:s || x.s, giris:gT, tepe:Math.max(gT, fT), tl, t:Date.now(), durum:"TUT", birim:"TL", madde:Array.isArray(xs.neden) ? xs.neden.length : null, skor:xs.skor ?? null, tur:xs.tur || null, hedef:(x.hedef || []).map(h => ({ ad:h.ad, f:h.f*oran, y:h.y, not:h.not })) }); rdYaz("rdTakip", L); toast(`🟢 ${b} takipte: SAT ışığı yanınca bildirim gelecek`); rdTakipKontrol(true); }
 // radarda o an sinyali olmayan bir coini de elle takibe al (alis fiyati = su anki Binance TR fiyati, ayni birim)
 async function rdElleEkle(){ const b = String(prompt("Hangi coin? (ör. BEAMX)", "") || "").trim().toUpperCase().replace(/(USDT|TRY)$/, ""); if(!b) return;
   let x = RD.tum.find(o => o.b === b); if(!x){ for(const q of ["USDT", "TRY"]){ try{ const j = await rdJ(`/api/v3/ticker/price?symbol=${b}${q}`); if(+j?.price > 0){ x = { b, s:b + q, f:+j.price }; break; } }catch(e){} } }
@@ -29799,6 +29799,21 @@ try{ const L = rdOku("rdTakip", []); let d = false; for(const o of L){ const ref
   if(d){ rdYaz("rdTakip", L); setTimeout(() => { try{ toast("🛠️ Yanlış girilmiş alış fiyatı düzeltildi (ör. 0,830 → 830 okunmuştu)"); }catch(e){} }, 3000); } }catch(e){}
 // v6.34 bir kerelik: 1 Ara'da madde sayisi kaydi yokken alinan 3 coin (kart ekran goruntusunden: TRUMP 6, WLFI 5, BLUR 2 madde)
 try{ const M0 = { TRUMP:6, WLFI:5, BLUR:2 }, L = rdOku("rdTakip", []); let d = false; for(const o of L) if(o.madde == null && M0[o.b] != null && o.t >= Date.parse("2026-12-01T00:00:00+03:00") && o.t < Date.parse("2026-12-02T00:00:00+03:00")){ o.madde = M0[o.b]; d = true; } if(d) rdYaz("rdTakip", L); }catch(e){}
+/* v6.35 SON 24 SAATTE YANIP DUSENLER: kart radardan dusunce iz kaybolmasin. Ilk yandigi an/fiyat saklanir, neden dustugu o anki tarama verisinden yazilir. */
+function rdGecmisGuncelle(){ try{ const G = rdOku("rdDusen", {}), t = Date.now();
+    for(const x of RD.L || []){ const g = G[x.b]; if(!g || t - g.son > 6*3600e3) G[x.b] = { b:x.b, s:x.s, ilkT:t, ilkF:x.ftl || null, tur:x.tur, skor:x.skor ?? null, madde:Array.isArray(x.neden) ? x.neden.length : null, neden:(x.neden || []).slice(0, 6), son:t, hedef:x.hedef || [] }; else { g.son = t; g.tur = x.tur; if((x.skor ?? -1) > (g.skor ?? -1)) g.skor = x.skor; if(Array.isArray(x.neden) && x.neden.length > (g.madde || 0)){ g.madde = x.neden.length; g.neden = x.neden.slice(0, 6); } } }
+    for(const k of Object.keys(G)) if(t - G[k].ilkT > 24*3600e3) delete G[k]; rdYaz("rdDusen", G); }catch(e){} }
+{ const eski = rdTara; rdTara = async function(){ const r = await eski.apply(this, arguments); rdGecmisGuncelle(); return r; }; }
+function rdDusmeNedeni(b){ const x = (RD.tum || []).find(o => o.b === b); if(!x) return "tarama verisi yok"; const hk = +x.hk || 0, m4 = +x.m4 || 0;
+  if(m4 > 40) return `uçtu: 4 saatte +%${Math.round(m4)} (geç evre)`; if(hk < 2.5) return `hacim söndü (normalin ${hk.toFixed(1).replace(".", ",")} katı)`; if(m4 > 6 && hk < 4) return `fiyat 4 saatte +%${m4.toFixed(1).replace(".", ",")}: "çok erken" eşiği (+%6) aşıldı, "erken" için hacim 4x gerekiyor (${hk.toFixed(1).replace(".", ",")}x)`;
+  if(m4 < 2) return `fiyat geri çekildi (4 saatte ${m4 >= 0 ? "+" : ""}%${m4.toFixed(1).replace(".", ",")})`; return "alıcı payı ya da dipten uzaklık şartı bozuldu"; }
+function rdDusenlerHtml(){ const G = rdOku("rdDusen", {}), aktif = new Set((RD.L || []).map(x => x.b)), L = Object.values(G).filter(g => !aktif.has(g.b)).sort((a, b) => b.ilkT - a.ilkT); if(!L.length) return "";
+  const sa = t => new Date(t).toLocaleString("tr-TR", { hour:"2-digit", minute:"2-digit" }), tl = v => (+v).toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 5 : 2 }) + " ₺", tk = new Set(rdTakip().map(o => o.b)), TUR = { ilk:"Çok erken", erken:"Erken", gec:"Uçmuş" };
+  return `<details class="rdDus" open><summary><b>🕘 Son 24 saatte yanıp düşenler (${L.length})</b> <small class="soluk">Kartın düşmesi SAT sinyali değil; aldıysan karar ışıktan.</small></summary><div class="pzTabloSar"><table class="pzT"><thead><tr><th>Coin</th><th>İlk yandı</th><th class="sag">O anki fiyat</th><th class="sag">Şimdi</th><th>Neden düştü</th><th></th></tr></thead><tbody>${L.map(g => { const x = (RD.tum || []).find(o => o.b === g.b), f = x?.ftl, y = f && g.ilkF ? f/g.ilkF - 1 : null;
+    return `<tr><td>${rdCoin(g.b)}<br><small class="soluk">${TUR[g.tur] || g.tur} · skor ${g.skor ?? "—"} · ${g.madde ?? "?"} madde</small></td><td><small>${sa(g.ilkT)} → son ${sa(g.son)}</small></td><td class="sag mono">${g.ilkF ? tl(g.ilkF) : "—"}</td><td class="sag mono">${f ? tl(f) : "—"}${y != null ? `<br><b class="${y >= 0 ? "art" : "az"}">${y >= 0 ? "+" : "−"}%${Math.abs(y*100).toFixed(1).replace(".", ",")}</b>` : ""}</td><td><small>${esc(rdDusmeNedeni(g.b))}</small></td>
+      <td style="white-space:nowrap">${tk.has(g.b) ? `<small class="soluk">✔ takipte</small>` : `<button class="pill sade mini" onclick="rdAldim('${esc(g.b)}','${esc(g.s || g.b + "USDT")}')">🟢 Aldım</button> <button class="pill sade mini" onclick="rdEmirVer('${esc(g.b)}','${esc(g.s || g.b + "USDT")}')">⏳ Emir</button>`}</td></tr>`; }).join("")}</tbody></table></div></details>`; }
+setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ eski(k); try{ const kutu = document.getElementById("rdKutu"); if(!kutu || kutu.querySelector(".rdDus")) return; const h = rdDusenlerHtml(); if(!h) return; const kk = kutu.querySelector(".rdKartlar"); const e = document.createElement("div"); e.innerHTML = h; (kk ? kk.parentElement.insertBefore(e.firstElementChild, kk.nextSibling) : kutu.appendChild(e.firstElementChild)); }catch(e){} }; }, 0);
+{ const st = document.createElement("style"); st.textContent = `.rdDus{margin:12px 0;padding:10px 14px;border-radius:12px;background:#0F1319;border:1px solid rgba(255,255,255,.1)}.rdDus summary{cursor:pointer}.rdDus[open] summary{margin-bottom:8px}`; document.head.appendChild(st); }
 /* v6.27 BEKLEYEN EMIRLER: Midas'ta limit emir verilen coin radardan dusse de kaybolmaz. Kart bilgisi (hedefler) emir aninda saklanir; "✅ Doldu" ile takibe gecer. */
 const rdEmir = () => rdOku("rdEmir", []);
 async function rdEmirVer(b, s, elle){ let x = RD.tum.find(o => o.b === b) || RD.L.find(o => o.b === b) || null;
