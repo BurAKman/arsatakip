@@ -221,7 +221,9 @@ function sim(D, P, T, masraf, tBol, kay){ const out = { tr:{ n:0, kaz:0, top:0 }
       let sk = st; const esik = c + .6*(hed - c), bb = c*(1 + (T.masraf ?? (T.pazar === "bist" ? MASRAF_BIST : masraf))/100);
       for(let j = i + 1; j <= son; j++){ if(d.l[j] <= sk){ cik = sk; bos = j; break; } if(d.h[j] >= hed){ cik = hed; bos = j; break; } if(d.h[j] >= esik) sk = Math.max(sk, bb); }
       if(cik == null){ cik = d.c[son]; bos = son; }
-      const net = (cik/c - 1)*100 - (T.masraf ?? (T.pazar === "bist" ? MASRAF_BIST : masraf)), k = d.t[i] < tBol ? out.tr : out.te; k.n++; k.top += net; if(net > 0) k.kaz++; if(kay) kay.push({ d, i, net, t:d.t[i] }); } }
+      const net = (cik/c - 1)*100 - (T.masraf ?? (T.pazar === "bist" ? MASRAF_BIST : masraf));
+      if(d.t[i] < tBol && d.t[bos] >= tBol) continue;   // v6.8 sizinti onlemi: egitim doneminde acilip sonucu test donemine tasan islem hicbir tarafa sayilmaz
+      const k = d.t[i] < tBol ? out.tr : out.te; k.n++; k.top += net; if(net > 0) k.kaz++; if(kay) kay.push({ d, i, net, t:d.t[i], te:d.t[bos] }); } }
   return out; }
 function sinyal(d, P, T){ if(!d || d.n < 100 || !P) return null; const i = d.n - 1, c = d.c[i], ok = giris(d, i, P, T), { hed, st } = seviye(c, d.sd[i], P, T), L = Math.round(T.Lb*(P.L || 1));
   return { ok, c, sd:d.sd[i], rsi:d.rsi[i], hk:d.v3[i]/(d.vo[L]?.[i] || 1e-12), rj:d.rj[i], hed, st }; }
@@ -404,10 +406,10 @@ async function kumarEgit(mk, M, ctx){ if(M.pazar === "bist" && !ctx.B?.length) t
   let en = null;
   for(const CK of CIKIS){ const Mx = { ...M, ...CK }, S = [];
     for(const z of X){ const d = V[z.di], s = sonucBul(d.R, z.i, { ...Mx, atr:z.atr }, my); if(s) S.push({ ...z, y:s.net > 0 ? 1 : 0, net:s.net, j:s.j }); }
-    S.sort((a, b) => a.t - b.t); const TR = S.filter(s => s.t < tBol), TE = S.filter(s => s.t >= tBol); if(TR.length < 500 || TE.length < 200) continue;
+    S.sort((a, b) => a.t - b.t); const bitT = s => V[s.di].R.t[Math.min(s.j ?? s.i, V[s.di].R.t.length - 1)], TR = S.filter(s => s.t < tBol && bitT(s) < tBol), TE = S.filter(s => s.t >= tBol);   // v6.8: etiketi test donemine tasan ornek egitime girmez if(TR.length < 500 || TE.length < 200) continue;
     const m = TR[0].x.length, mu = Array(m).fill(0), sd = Array(m).fill(0); TR.forEach(s => s.x.forEach((v, f) => mu[f] += v/TR.length)); TR.forEach(s => s.x.forEach((v, f) => sd[f] += (v - mu[f])**2/TR.length)); for(let f = 0; f < m; f++) sd[f] = Math.sqrt(sd[f]) || 1;
     // iki aday model; egitim doneminin son %25'i dogrulama: hangisi orada daha iyi secim yapiyorsa o (ileri teste bakilmaz)
-    const vb = Math.floor(TR.length*.75), TRa = TR.slice(0, vb), VA = TR.slice(vb), Z = r => r.map((v, f) => (v - mu[f])/sd[f]);
+    const vb = Math.floor(TR.length*.75), VA = TR.slice(vb), TRa = TR.slice(0, vb).filter(s => bitT(s) < (VA[0]?.t ?? Infinity)), Z = r => r.map((v, f) => (v - mu[f])/sd[f]);
     const adayM = []; try{ adayM.push({ tip:"lojistik", f:A0 => ({ ...lojistik(A0.map(s => Z(s.x)), A0.map(s => s.y)), mu, sd }) }); }catch(e){}
     adayM.push({ tip:"karar ağaçları", f:A0 => gbEgit(A0.map(s => s.x), A0.map(s => s.y), { T:A0.length > 30000 ? 80 : 110, minY:Math.max(40, Math.round(A0.length/400)) }) });
     const vSkor = Mo => { const P0 = VA.map(s => tahmin(Mo, s.x)), Q = [...P0].sort((a, b) => b - a); let en0 = -Infinity; for(const q of [.05, .1, .15, .2]){ const e = Q[Math.floor(Q.length*q)]; const S0 = VA.filter((s, k) => P0[k] >= e); if(S0.length >= 15){ const o = S0.reduce((t, s) => t + s.net, 0)/S0.length; if(o > en0) en0 = o; } } return en0; };
@@ -430,7 +432,7 @@ async function kumarTara(A, ctx, var_, mumVar){ const yeni = [];
     for(const d of V){ const i = d.R.c.length - 1, x = kumarOz(M, d.I, d.R, i, BM, d.rj[i]); if(!x) continue; if(x.length !== Mo.w.length) continue; const p = tahmin(Mo, x); if(!isFinite(p) || p < Mo.esik) continue;
       const k = ONEK[M.pazar] + d.x.kod, tG = d.R.kap[i], an = `${k}|${mk}|0`; if(M.pazar === "kripto" && Date.now() - tG > (M.iv === "1d" ? 90 : BAYAT_DK)*60000) continue; if(var_.has(an) || mumVar.has(`${an}|${tG}`)) continue; var_.add(an); mumVar.add(`${an}|${tG}`);
       const c = d.R.c[i], a = d.I.atr[i], uzat = M.pazar !== "kripto" ? 1.45 : 1, yz = !!M.yH;
-      const iz = Mo.cikis?.iz ? (yz ? { m:1, atr:c*M.yS*1.2 } : { m:Mo.cikis.izM, atr:a }) : null;
+      const iz = Mo.cikis?.iz ? (yz ? { m:1, atr:c*M.yS*1.2, y:M.yS*1.2 } : { m:Mo.cikis.izM, atr:a }) : null;   // v6.8: yuzde iz egitimdeki gibi tepenin yuzdesi (y)
       const hd = yz ? c*(1 + M.yH*(iz ? 2.5 : 1)) : iz ? c + Mo.cikis.izTavan*a : c + Mo.kH*a, sp = yz ? c*(1 - M.yS) : c - Mo.kS*a;
       if(!seviyeOk(c, hd, sp, M.pazar !== "kripto" ? .2 : .25)) continue;   // v2.4: negatif/asiri genis stop -> girme
       yeni.push({ user_id:UID, k, alt:mk, ai:0, algo:A.surum, giris:c, hedef:hd, stop:sp, t:new Date(tG).toISOString(), son:new Date(tG + M.H*M.ms*uzat).toISOString(),
@@ -441,7 +443,7 @@ async function kumarTara(A, ctx, var_, mumVar){ const yeni = [];
    Egitim doneminin sinyalleriyle ogrenilir, ileri testte "suzulmus sinyaller hepsinden iyi mi" diye sinanir; iyiyse devreye girer. */
 function metaTF(V, P, T, masraf, tBol, tf){ const E = []; sim(V, P, T, masraf, tBol, E); if(E.length < 100) return { aktif:false, not:`${E.length} sinyal (en az 100)` };
   for(const e of E){ const d = e.d; d._I = d._I || indikatorler(d); e.x = ozellik(d._I, d, e.i, null, d.rj?.[e.i] || 0); } const L = E.filter(e => e.x).sort((a, b) => a.t - b.t);
-  const TR = L.filter(e => e.t < tBol), TE = L.filter(e => e.t >= tBol); if(TR.length < 80 || TE.length < 20) return { aktif:false, not:`egitim ${TR.length} / test ${TE.length} sinyal` };
+  const TR = L.filter(e => e.t < tBol && (e.te ?? e.t) < tBol), TE = L.filter(e => e.t >= tBol); if(TR.length < 80 || TE.length < 20) return { aktif:false, not:`egitim ${TR.length} / test ${TE.length} sinyal` };
   const m = TR[0].x.length, mu = Array(m).fill(0), sd = Array(m).fill(0); TR.forEach(e => e.x.forEach((v, f) => mu[f] += v/TR.length)); TR.forEach(e => e.x.forEach((v, f) => sd[f] += (v - mu[f])**2/TR.length)); for(let f = 0; f < m; f++) sd[f] = Math.sqrt(sd[f]) || 1;
   const Mo = { ...lojistik(TR.map(e => e.x.map((v, f) => (v - mu[f])/sd[f])), TR.map(e => e.net > 0 ? 1 : 0), 60), mu, sd };
   const ort = A => A.length ? A.reduce((t, e) => t + e.net, 0)/A.length : 0, ptr = TR.map(e => tahmin(Mo, e.x)).sort((a, b) => a - b);
@@ -623,7 +625,7 @@ async function otoTakip(eskiDurum, bulutS){ const O = { acik:[], kapali:[], gor:
   return O; }
 /* ---------- egitim ---------- */
 async function egit(eski, masraf, RJ, RJB, RJN){
-  const C = await coinler(EGITIM_COIN), CK = (await coinler(TARAMA_COIN)).slice(40), B = RJB ? await bistListe() : [], N = RJN ? await nasdaqListe() : [], yeni = { surum:(eski?.surum || 0) + 1, ozSurum:61, t:Date.now(), kaynak:"bot", gecmis:eski?.gecmis || [], masraf, rejim:RJ.simdi }, onb = {};
+  const C = await coinler(EGITIM_COIN), CK = (await coinler(TARAMA_COIN)).slice(40), B = RJB ? await bistListe() : [], N = RJN ? await nasdaqListe() : [], yeni = { surum:(eski?.surum || 0) + 1, ozSurum:62, t:Date.now(), kaynak:"bot", gecmis:eski?.gecmis || [], masraf, rejim:RJ.simdi }, onb = {};
   for(const tf of Object.keys(TF)){ const T = TF[tf];
     const pz = pazarOf(T), LP = pz === "bist" ? B : pz === "nasdaq" ? N : null;
     if(LP && !LP.length){ yeni[tf] = { tip:T.tip, ad:T.ad, P:null, ilk5:[], aktif:false, coin:0, hata:pz.toUpperCase() + " verisi alinamadi" }; console.log(`egitim ${tf}: ${pz.toUpperCase()} verisi yok, atlandi`); continue; }
@@ -681,7 +683,7 @@ async function sonuclandir(masraf){
     let st = +o.stop, tepe = +o.giris, kilit = false; const iz = o.oz?.iz, guv = !(st > 0) || st >= +o.giris; if(guv) st = +o.giris*.75;   // v2.4: bozuk (negatif) stoplu eski islemler icin %25 guvenlik stopu
     if(o.alt === "rd" || o.oz?.cikis === "isik"){ const S = isikBas(+o.giris); for(const m of (r || [])){ const t = +m[0]; if(t >= son) break; const c = isikAdim(S, m); if(c){ s = { ...c, ct:t }; break; } } }   // v6.8 tek cikis motoru (PC isigi ve oto takiple ayni)
     else for(const m of (r || [])){ const t = +m[0]; if(t >= son) break; if(+m[3] <= st){ s = { cikis:st, neden:kilit ? "kâr kilidi (başa baş)" : iz && st > +o.giris ? "iz süren stop (kârda)" : iz && st > +o.stop ? "iz süren stop" : guv ? "zarar kes (güvenlik stopu)" : "zarar kes", ct:t }; break; } if(+m[2] >= +o.hedef){ s = { cikis:+o.hedef, neden:"hedef", ct:t }; break; }
-      if(iz){ tepe = Math.max(tepe, +m[2]); st = Math.max(st, tepe - iz.m*iz.atr); }
+      if(iz){ tepe = Math.max(tepe, +m[2]); st = Math.max(st, iz.y ? tepe*(1 - iz.y) : tepe - iz.m*iz.atr); }
       else if(TF[o.alt] && !guv && +m[2] >= +o.giris + .6*(+o.hedef - +o.giris)){ const bb = +o.giris*(1 + (o.oz?.masraf ?? (bist ? MASRAF_BIST : masraf))/100); if(bb > st){ st = bb; kilit = true; } } }
     if(!s && Date.now() > son && r?.length){ const z = r.filter(m => +m[0] < son).pop() || r[r.length - 1]; s = { cikis:+z[4], neden:"süre doldu", ct:son }; }
     if(!s){ const z = (r || []).filter(m => +m[0] < Date.now()).pop(); if(z) anlik[o.id] = { f:+z[4], pnl:+((+z[4]/o.giris - 1)*100).toFixed(2), son:new Date(o.son).getTime() }; return; } const brut = (s.cikis/o.giris - 1)*100;
@@ -1567,7 +1569,7 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   const PETROL = await petrolRadar(satir?.durum?.petrol).catch(e => { console.log("petrol:", e.message); return satir?.durum?.petrol || null; });
   const HABER = await haberYukle(satir?.durum?.haber).catch(e => { console.log("haber:", e.message); return satir?.durum?.haber || null; }), SIK = await sikismaYukle();
   if(Object.keys(SIK).length) console.log(`sikisma adaylari: ${Object.entries(SIK).filter(([, v]) => v.sk >= 2).sort((a, b) => b[1].sk - a[1].sk).slice(0, 8).map(([b, v]) => b + " " + v.sk).join(", ") || "yok"}`);
-  if(!A?.surum || !A.t || !A.d1 || !A.p4 || !A.pd || !A.bd || !A.t1 || !A.tb || !A.tn || !A.tc || !A.k4 || !A.nk || !A.np || !A.kn || !A.ck || !A.cp || !A.kg || !A.pp || !A.kp || (A.ozSurum || 0) < 61 || Object.keys(KUMAR).some(mk => A[mk]?.w && A[mk].w.length !== kumarAdlari(KUMAR[mk]).length) || Date.now() - A.t > EGITIM_SAAT*3600000 || process.env.ZORLA_EGIT === "1"){ A = await egit(A, masraf, RJ, RJB, RJN); egitildi = true; }
+  if(!A?.surum || !A.t || !A.d1 || !A.p4 || !A.pd || !A.bd || !A.t1 || !A.tb || !A.tn || !A.tc || !A.k4 || !A.nk || !A.np || !A.kn || !A.ck || !A.cp || !A.kg || !A.pp || !A.kp || (A.ozSurum || 0) < 62 || Object.keys(KUMAR).some(mk => A[mk]?.w && A[mk].w.length !== kumarAdlari(KUMAR[mk]).length) || Date.now() - A.t > EGITIM_SAAT*3600000 || process.env.ZORLA_EGIT === "1"){ A = await egit(A, masraf, RJ, RJB, RJN); egitildi = true; }
   ctx.C = await coinler(80); ctx.CK = [];
   const T1 = await tara(A, masraf, RJ, RJB, ctx), S1 = await sonuclandir(masraf);
   // sanal kasalar
