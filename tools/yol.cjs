@@ -1,0 +1,44 @@
+// GECICI: (1) GPT'nin B cikisi: yarisi +%7'de, kalan yarisi "tamamlanmis son iki 4 saatlik mumun dibi" iz suren stopla (yalniz yukari), en gec 10 gun.
+// A = tamami +%7 / -%7 / 96 saat. Ayni girisler, ayni maliyet (%0,75). (2) Buyuk sicrama (96 saatte +%20 ve +%50 gorme) onceden tahmin edilebilir mi?
+const fs = require("fs"); let src = fs.readFileSync("bot/piyasa-bot.js", "utf8"); src = src.slice(0, src.indexOf("async function buyukGun("));
+const BOT = new Function("require", "process", src + "\nreturn { gbEgit, gbTahmin, bgOz, bgKl, binanceTrSet };")(require, process);
+const BN = "https://data-api.binance.vision", H1 = 36e5, GUN = 240, bekle = ms => new Promise(r => setTimeout(r, ms));
+const ort = A => A.length ? A.reduce((s, x) => s + x, 0)/A.length : NaN, f2 = v => isFinite(v) ? (v >= 0 ? "+" : "") + v.toFixed(2) + "%" : "-";
+let tohum = 5; const rnd = () => (tohum = (tohum*1103515245 + 12345) % 2147483648)/2147483648; Math.random = rnd;
+async function j(u, d = 4){ for(let i = 0; i < d; i++){ try{ const r = await fetch(u); if(r.status === 429 || r.status === 418){ await bekle(5000); continue; } if(!r.ok) throw new Error(r.status); return await r.json(); }catch(e){ if(i === d - 1) throw e; await bekle(800); } } }
+async function kl(sem, bas, son){ const R = []; let s = bas; while(s < son){ const r = await j(`${BN}/api/v3/klines?symbol=${sem}&interval=1h&startTime=${s}&limit=1000`); if(!Array.isArray(r) || !r.length) break; for(const m of r) if(+m[6] < Date.now()) R.push(m); s = +r[r.length - 1][0] + H1; if(r.length < 1000) break; } return R; }
+function cikis(K, i, BT, bix){ const n = K.t.length; if(i + 241 >= n) return null; const p0 = K.o[i + 1], T = p0*1.07, ST = p0*.93;
+  const iki4 = k => { const sb = Math.floor((K.t[k] + H1)/(4*H1))*4*H1; let lo = Infinity; for(let q = k; q >= Math.max(0, k - 12); q--){ if(K.t[q] >= sb) continue; if(K.t[q] < sb - 8*H1) break; lo = Math.min(lo, K.l[q]); } return lo; };
+  // ortak on kisim: +%7'ye kadar -%7 stop / 96 saat
+  let hk = null, tip = "zaman", Aon = null; for(let k = i + 1; k <= i + 96; k++){ if(K.l[k] <= ST){ tip = "stop"; Aon = -7; break; } if(K.h[k] >= T){ tip = "hedef"; hk = k; break; } } if(tip === "zaman") Aon = (K.c[i + 96]/p0 - 1)*100;
+  let k20 = null, ks = null; for(let k = i + 1; k <= i + 96; k++){ if(ks == null && K.l[k] <= ST) ks = k; if(k20 == null && K.h[k] >= p0*1.2) k20 = k; }
+  const r = { k20, ks, j20:k20 != null ? 1 : 0, jOnce:k20 != null && (ks == null || k20 < ks) ? 1 : 0, dAcik:0, tip, A:null, B:null, C:null, D:null, sa7:null, btcRel:null, y14:null, bitA:i + 96, bitB:i + 96, bitC:i + 96, bitD:i + 240 };
+  if(tip !== "hedef"){ for(const k of "ABCD") r[k] = Aon - .75; r.bitA = r.bitB = r.bitC = r.bitD = i + 96; return r; }
+  r.A = 7 - .75; r.bitA = hk; r.sa7 = hk - i; const b0 = bix.get(K.t[i]), b1 = bix.get(K.t[hk]); if(b0 != null && b1 != null) r.btcRel = (T/p0 - 1) - (BT.c[b1]/BT.c[b0] - 1);
+  // ikinci karar etiketi: +%7 anindan sonra 96 saat icinde once +%14 mu, once giris fiyati mi
+  for(let k = hk + 1; k <= Math.min(n - 1, hk + 96); k++){ if(K.l[k] <= p0){ r.y14 = 0; break; } if(K.h[k] >= p0*1.14){ r.y14 = 1; break; } }
+  const kalan = (son, izli) => { let st = ST, iz = izli ? Math.max(ST, iki4(hk)) : ST; if(izli && K.l[hk] <= iz && iz > ST) return { r:(iz/p0 - 1)*100, k:hk };
+    for(let k = hk + 1; k <= son; k++){ const stop = izli ? iz : st; if(K.l[k] <= stop) return { r:(Math.min(stop, K.o[k])/p0 - 1)*100, k }; if(izli) iz = Math.max(iz, iki4(k)); }
+    return { r:(K.c[son]/p0 - 1)*100, k:son }; };
+  const Bk = kalan(i + 96, false), Ck = kalan(i + 96, true), Dk = kalan(i + 240, true); if(k20 != null && (k20 === hk || Dk.k >= k20)) r.dAcik = 1;
+  r.B = .5*7 + .5*Bk.r - .75; r.bitB = Bk.k; r.C = .5*7 + .5*Ck.r - .75; r.bitC = Ck.k; r.D = .5*7 + .5*Dk.r - .75; r.bitD = Dk.k; return r; }
+(async () => { const t0 = Date.now(), SON = Math.floor(Date.now()/H1)*H1, BAS = SON - GUN*864e5;
+  const TR = await BOT.binanceTrSet(); const T = await j(`${BN}/api/v3/ticker/24hr`);
+  const SY = T.filter(x => /USDT$/.test(x.symbol) && TR.has(x.symbol.slice(0, -4)) && +x.quoteVolume >= 3e5 && !/^(USDC|FDUSD|TUSD|DAI|USD1|USDE|PAXG|XAUT|EUR|EURI|TRY|BUSD|AEUR|BFUSD|XUSD)USDT$/.test(x.symbol)).map(x => x.symbol);
+  const BT = BOT.bgKl(await kl("BTCUSDT", BAS - 60*864e5, SON)), bix = new Map(BT.t.map((t, i) => [t, i])), S = [];
+  await Promise.all(Array.from({ length:6 }, async () => { while(SY.length){ const s = SY.shift(); let K; try{ K = BOT.bgKl(await kl(s, BAS, SON)); }catch(e){ continue; } const n = K.t.length;
+      for(let i = 199; i + 241 < n; i += 3){ const bi = bix.get(K.t[i]); if(bi == null) continue; const x = BOT.bgOz(K, i, BT, bi); if(!x) continue; const c = cikis(K, i, BT, bix); if(!c) continue;
+        S.push({ t:K.t[i], bt:K.t, g:new Date(K.t[i] + 3*H1).toISOString().slice(0, 10), b:s.slice(0, -4), x, ...c, bitAt:K.t[c.bitA], bitBt:K.t[c.bitB], bitCt:K.t[c.bitC], bitDt:K.t[c.bitD] }); } } }));
+  S.sort((a, b) => a.t - b.t); console.log(`ornek ${S.length} · ${S[0].g} → ${S[S.length - 1].g} · ${((Date.now() - t0)/1000).toFixed(0)} sn`);
+  for(const z of S) delete z.bt;
+  const tA = S[0].t, tZ = S[S.length - 1].t, dil = q => tA + (tZ - tA)*q, yz = v => (v*100).toFixed(1) + "%";
+  console.log("\n== SICRAMA MODELI EN UST %1: YOL TABLOSU (esik egitimde donduruldu; tekrar = ayni coin 96 saat icinde yeniden sayilmaz) ==");
+  const HEP = [];
+  for(const [q0, q1] of [[.5, .667], [.667, .833], [.833, 1.001]]){ const Tr = S.filter(s => s.t < dil(q0) - 4*864e5), Te = S.filter(s => s.t >= dil(q0) && s.t < dil(q1)); const sub = Tr.length > 180000 ? Tr.filter(() => rnd() < 180000/Tr.length) : Tr;
+    const M = BOT.gbEgit(sub.map(s => s.x), sub.map(s => s.j20), { T:150, d:3, lr:.06, minY:200 }); const pt = sub.map(s => BOT.gbTahmin(M, s.x)).sort((a, b) => a - b), e = pt[Math.floor(pt.length*.99)];
+    const X = Te.filter(s => BOT.gbTahmin(M, s.x) >= e).sort((a, b) => a.t - b.t), son = {}, U = []; for(const z of X){ if(son[z.b] && z.t - son[z.b] < 96*H1) continue; son[z.b] = z.t; U.push(z); } HEP.push(...U);
+    const sat = (ad, A) => `${ad}: n${A.length} · ${new Set(A.map(z => z.b)).size} coin · ${new Set(A.map(z => z.g)).size} gun · +%20 gordu ${A.filter(z => z.j20).length} (${yz(ort(A.map(z => z.j20)))}) · -%7'den ONCE +%20 ${A.filter(z => z.jOnce).length} (${yz(ort(A.map(z => z.jOnce)))}) · +%20 aninda D'nin kalan yarisi acik ${A.filter(z => z.dAcik).length} · net A ${f2(ort(A.map(z => z.A)))} D ${f2(ort(A.map(z => z.D)))} · kaybedenlerin ort. ${f2(ort(A.filter(z => z.D < 0).map(z => z.D)))}`;
+    console.log(`  kat ${Te[0].g}→${Te[Te.length - 1].g} · taban +%20 ${yz(ort(Te.map(z => z.j20)))}\n    ham (tekrarli)   ${sat("", X)}\n    tekrarsiz        ${sat("", U)}`); }
+  const H = HEP; console.log(`  3 KAT TEKRARSIZ  n${H.length} · ${new Set(H.map(z => z.b)).size} coin · +%20 ${yz(ort(H.map(z => z.j20)))} · stoptan once +%20 ${yz(ort(H.map(z => z.jOnce)))} · D kalan yari acikken +%20 ${yz(ort(H.map(z => z.dAcik)))} · net A ${f2(ort(H.map(z => z.A)))} D ${f2(ort(H.map(z => z.D)))}`);
+  console.log("  coin dagilimi: " + Object.entries(H.reduce((m, z) => (m[z.b] = (m[z.b] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([b, n]) => `${b} ${n}`).join(", "));
+  console.log(`\nsure ${((Date.now() - t0)/1000).toFixed(0)} sn`); })().catch(e => console.log("HATA", e.stack));
