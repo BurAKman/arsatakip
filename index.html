@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.38";
+const SURUM_MORDOR = "v 6.39";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29817,10 +29817,26 @@ function rdDusenlerHtml(){ const G = rdOku("rdDusen", {}), aktif = new Set((RD.L
 setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ eski(k); try{ const kutu = document.getElementById("rdKutu"); if(!kutu || kutu.querySelector(".rdDus")) return; const h = rdDusenlerHtml(); if(!h) return; const kk = kutu.querySelector(".rdKartlar"); const e = document.createElement("div"); e.innerHTML = h; (kk ? kk.parentElement.insertBefore(e.firstElementChild, kk.nextSibling) : kutu.appendChild(e.firstElementChild)); }catch(e){} }; }, 0);
 { const st = document.createElement("style"); st.textContent = `.rdDus{margin:12px 0;padding:10px 14px;border-radius:12px;background:#0F1319;border:1px solid rgba(255,255,255,.1)}.rdDus summary{cursor:pointer}.rdDus[open] summary{margin-bottom:8px}`; document.head.appendChild(st); }
 /* v6.38 listelerde test edilmemis "Gorus" (eski gosterge oylamasi) ve "Tahmin 1A-1Y" sutunlari gizlenir: testlerde ise yaramadi, yukselen coinlere "GUCLU SAT" diyerek yanlis yonlendiriyordu */
-function v638Gizle(){ try{ document.querySelectorAll("table.pzT").forEach(T => { if(T.dataset.v638 === "1") return; const hr = T.querySelector("thead tr"); if(!hr) return; const ix = [...hr.children].map((th, i) => /^(görüş|tahmin)/i.test(th.textContent.trim()) ? i : -1).filter(i => i >= 0); if(!ix.length) return;
+function v638Gizle(){ try{ document.querySelectorAll("table.pzT").forEach(T => { if(T.dataset.v638 === "1") return; const hr = T.querySelector("thead tr"); if(!hr) return; const ix = [...hr.children].map((th, i) => /^(görüş|tahmin|ne yapmalı)/i.test(th.textContent.trim()) ? i : -1).filter(i => i >= 0); if(!ix.length) return;
       T.dataset.v638 = "1"; T.querySelectorAll("tr").forEach(tr => ix.forEach(i => { const c = tr.children[i]; if(c) c.style.display = "none"; }));
-      if(!T.parentElement.querySelector(".v638Not")) T.insertAdjacentHTML("beforebegin", `<div class="v638Not soluk" style="font-size:11.5px;margin:4px 0">ℹ️ "Görüş" ve "Tahmin" sütunları kaldırıldı: eski gösterge oylaması 1 Ara 2026 testlerinde rastgeleden iyi çıkmadı.</div>`); }); }catch(e){} }
+      if(!T.parentElement.querySelector(".v638Not")) T.insertAdjacentHTML("beforebegin", `<div class="v638Not soluk" style="font-size:11.5px;margin:4px 0">ℹ️ Bay Pipo'nun "Görüş / Tahmin / Ne yapmalı" sütunları kaldırıldı: 1 Ara 2026 testlerinde rastgeleden iyi çıkmadı.</div>`); }); }catch(e){} }
 { let z = null; new MutationObserver(() => { clearTimeout(z); z = setTimeout(v638Gizle, 120); }).observe(document.documentElement, { childList:true, subtree:true }); }
+/* v6.39 TEMIZLIK (1 Ara 2026): testte rastgeleden iyi cikmayan her sey kaldirildi.
+   Kalan: fiyat grafigi + ortalamalar + hacim, Firsat radari (+%7/-%7 cikisi testli), pozisyon kutusu, emirler, defter/karne, pompa olaylari, trend listesi, bilanco verisi.
+   Kaldirilan: Bay Pipo AL/SAT/NE YAPMALI karari, al-sat bolgeleri, destek-direnc, analist cizimi (bolge, trend cizgisi, Fib hedefleri), vade hedefleri, senaryolar,
+   dip/tepe ve 1A-1Y tahmin bantlari, konsey, Monte Carlo hedef ihtimali, portfoy doktoru tavsiyeleri, BIST derin tepki botu karti (genis evren testinde islem basi -%0,57). */
+const V639_KATMAN = { ort:true, bb:false, sev:false, isaret:false, claude:false, gpt:false, pipo:false, oto:false, hp:false, sc:false };
+try{ pzdVadeHedef = async () => null; }catch(e){}
+try{ bdKartHtml = () => ""; }catch(e){}
+function v639Masa(){ const k = document.getElementById("pzdMasa"); if(!k) return;
+  k.querySelectorAll(".pzMini").forEach(m => { if(/neden bu karar|seviyeler/i.test(m.textContent)) m.remove(); });
+  const ts = k.querySelector(".pzdTs"); if(ts && !ts.dataset.v639){ ts.dataset.v639 = 1; ts.innerHTML = `🧹 <b>Bay Pipo'nun AL/SAT kararı, al-sat bölgeleri ve hedefleri kaldırıldı</b>: 1 Ara 2026 testlerinde rastgeleden iyi çıkmadı. Aşağıda kalanlar sadece bilgi (ortalamalar, hacim, oynaklık); karar ${k.querySelector(".pzdIs:not(.bek)") ? "yukarıdaki +%7 / −%7 kuralında" : "Fırsat radarı + +%7 / −%7 kuralında"}.`; }
+  k.querySelectorAll(".pzdIs small.soluk").forEach(x => { x.textContent = x.textContent.replace(" Aşağıdaki Bay Pipo hedefleri bu kararı değiştirmez.", ""); });
+  const lej = document.getElementById("pzdLejant"); if(lej && !lej.dataset.v639){ lej.dataset.v639 = 1; lej.innerHTML = `<span class="soluk">Grafik: fiyat mumları, hareketli ortalamalar ve hacim. Hedef, senaryo ve destek/direnç çizimleri kaldırıldı (test edilmiş bir avantajı yok).</span>`; } }
+{ const eski = pzdGrafikCiz; pzdGrafikCiz = async function(){ try{ Object.assign(PZD.katman, V639_KATMAN); PZD.senaryo = null; }catch(e){} const r = await eski.apply(this, arguments); try{ document.getElementById("pzdLejant")?.removeAttribute("data-v639"); v639Masa(); }catch(e){} return r; }; }
+{ const eski = pzdMasaCiz; pzdMasaCiz = function(){ const r = eski.apply(this, arguments); try{ v639Masa(); }catch(e){} return r; }; }
+{ const st = document.createElement("style"); st.textContent = `#pzdMasa .pzNe,#pzdMasa .pzOy,#pzdMasa [class^="pzCetvel"],#pzdMasa .pzSev2,#pzdMasa .pzKararBuyuk,#pzdMasa .pzGauge,#pzdMasa .pzRejim,#pzdMasa .pzNeden,#pzdMasa .pzSev,#pzdMasa .pzSevL,
+#v48,section.pzdTahmin,#pzdTahmin,#kzP,.v3Monte,#v3HdfK,.v3HdfK#v3HdfK,.v43Sc,#v3Ciz,.bdK,#pzDoktor,#pzdKatman,.scK{display:none!important}`; document.head.appendChild(st); }
 /* v6.27 BEKLEYEN EMIRLER: Midas'ta limit emir verilen coin radardan dusse de kaybolmaz. Kart bilgisi (hedefler) emir aninda saklanir; "✅ Doldu" ile takibe gecer. */
 const rdEmir = () => rdOku("rdEmir", []);
 async function rdEmirVer(b, s, elle){ let x = RD.tum.find(o => o.b === b) || RD.L.find(o => o.b === b) || null;
