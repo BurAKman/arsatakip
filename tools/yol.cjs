@@ -22,13 +22,19 @@ function cikis(K, i, BT, bix){ const n = K.t.length; if(i + 241 >= n) return nul
     return { r:(K.c[son]/p0 - 1)*100, k:son }; };
   const Bk = kalan(i + 96, false), Ck = kalan(i + 96, true), Dk = kalan(i + 240, true); if(k20 != null && (k20 === hk || Dk.k >= k20)) r.dAcik = 1;
   r.B = .5*7 + .5*Bk.r - .75; r.bitB = Bk.k; r.C = .5*7 + .5*Ck.r - .75; r.bitC = Ck.k; r.D = .5*7 + .5*Dk.r - .75; r.bitD = Dk.k; return r; }
+function cikisD(K, i, sl){ const n = K.t.length; if(i + 241 >= n) return null; const p0 = K.o[i + 1], T = p0*1.07, ST = p0*(1 - sl);
+  const iki4 = k => { const sb = Math.floor((K.t[k] + H1)/(4*H1))*4*H1; let lo = Infinity; for(let q = k; q >= Math.max(0, k - 12); q--){ if(K.t[q] >= sb) continue; if(K.t[q] < sb - 8*H1) break; lo = Math.min(lo, K.l[q]); } return lo; };
+  let hk = null, ks = null; for(let k = i + 1; k <= i + 96; k++){ if(K.l[k] <= ST){ ks = k; break; } if(K.h[k] >= T){ hk = k; break; } }
+  if(hk == null) return { D:(ks != null ? -sl*100 : (K.c[i + 96]/p0 - 1)*100) - .75, A:(ks != null ? -sl*100 : (K.c[i + 96]/p0 - 1)*100) - .75 };
+  let iz = Math.max(ST, iki4(hk)), r = null; if(K.l[hk] <= iz && iz > ST) r = (iz/p0 - 1)*100; for(let k = hk + 1; r == null && k <= i + 240; k++){ if(K.l[k] <= iz) r = (Math.min(iz, K.o[k])/p0 - 1)*100; else iz = Math.max(iz, iki4(k)); } if(r == null) r = (K.c[i + 240]/p0 - 1)*100;
+  return { D:.5*7 + .5*r - .75, A:7 - .75 }; }
 (async () => { const t0 = Date.now(), SON = Math.floor(Date.now()/H1)*H1, BAS = SON - GUN*864e5;
   const TR = await BOT.binanceTrSet(); const T = await j(`${BN}/api/v3/ticker/24hr`);
   const SY = T.filter(x => /USDT$/.test(x.symbol) && TR.has(x.symbol.slice(0, -4)) && +x.quoteVolume >= 3e5 && !/^(USDC|FDUSD|TUSD|DAI|USD1|USDE|PAXG|XAUT|EUR|EURI|TRY|BUSD|AEUR|BFUSD|XUSD)USDT$/.test(x.symbol)).map(x => x.symbol);
   const BT = BOT.bgKl(await kl("BTCUSDT", BAS - 60*864e5, SON)), bix = new Map(BT.t.map((t, i) => [t, i])), S = [];
   await Promise.all(Array.from({ length:6 }, async () => { while(SY.length){ const s = SY.shift(); let K; try{ K = BOT.bgKl(await kl(s, BAS, SON)); }catch(e){ continue; } const n = K.t.length;
-      for(let i = 199; i + 241 < n; i += 3){ const bi = bix.get(K.t[i]); if(bi == null) continue; const x = BOT.bgOz(K, i, BT, bi); if(!x) continue; const c = cikis(K, i, BT, bix); if(!c) continue;
-        S.push({ t:K.t[i], bt:K.t, g:new Date(K.t[i] + 3*H1).toISOString().slice(0, 10), b:s.slice(0, -4), x, ...c, bitAt:K.t[c.bitA], bitBt:K.t[c.bitB], bitCt:K.t[c.bitC], bitDt:K.t[c.bitD] }); } } }));
+      for(let i = 199; i + 241 < n; i += 3){ const bi = bix.get(K.t[i]); if(bi == null) continue; const x = BOT.bgOz(K, i, BT, bi); if(!x) continue; const c = cikis(K, i, BT, bix); if(!c) continue; const SV = {}; for(const sl of [.07, .10, .15, .20, .30]){ const d = cikisD(K, i, sl); if(!d) { SV.x = 1; break; } SV['D' + Math.round(sl*100)] = d.D; SV['A' + Math.round(sl*100)] = d.A; } if(SV.x) continue;
+        S.push({ ...SV, t:K.t[i], bt:K.t, g:new Date(K.t[i] + 3*H1).toISOString().slice(0, 10), b:s.slice(0, -4), x, ...c, bitAt:K.t[c.bitA], bitBt:K.t[c.bitB], bitCt:K.t[c.bitC], bitDt:K.t[c.bitD] }); } } }));
   S.sort((a, b) => a.t - b.t); console.log(`ornek ${S.length} · ${S[0].g} → ${S[S.length - 1].g} · ${((Date.now() - t0)/1000).toFixed(0)} sn`);
   for(const z of S) delete z.bt;
   const tA = S[0].t, tZ = S[S.length - 1].t, dil = q => tA + (tZ - tA)*q, yz = v => (v*100).toFixed(1) + "%";
@@ -40,5 +46,7 @@ function cikis(K, i, BT, bix){ const n = K.t.length; if(i + 241 >= n) return nul
     const sat = (ad, A) => `${ad}: n${A.length} · ${new Set(A.map(z => z.b)).size} coin · ${new Set(A.map(z => z.g)).size} gun · +%20 gordu ${A.filter(z => z.j20).length} (${yz(ort(A.map(z => z.j20)))}) · -%7'den ONCE +%20 ${A.filter(z => z.jOnce).length} (${yz(ort(A.map(z => z.jOnce)))}) · +%20 aninda D'nin kalan yarisi acik ${A.filter(z => z.dAcik).length} · net A ${f2(ort(A.map(z => z.A)))} D ${f2(ort(A.map(z => z.D)))} · kaybedenlerin ort. ${f2(ort(A.filter(z => z.D < 0).map(z => z.D)))}`;
     console.log(`  kat ${Te[0].g}→${Te[Te.length - 1].g} · taban +%20 ${yz(ort(Te.map(z => z.j20)))}\n    ham (tekrarli)   ${sat("", X)}\n    tekrarsiz        ${sat("", U)}`); }
   const H = HEP; console.log(`  3 KAT TEKRARSIZ  n${H.length} · ${new Set(H.map(z => z.b)).size} coin · +%20 ${yz(ort(H.map(z => z.j20)))} · stoptan once +%20 ${yz(ort(H.map(z => z.jOnce)))} · D kalan yari acikken +%20 ${yz(ort(H.map(z => z.dAcik)))} · net A ${f2(ort(H.map(z => z.A)))} D ${f2(ort(H.map(z => z.D)))}`);
+  console.log("  STOP GENISLIGI (3 kat tekrarsiz, ayni sinyaller): " + [7, 10, 15, 20, 30].map(q => `-%${q}: A ${f2(ort(H.map(z => z['A' + q])))} D ${f2(ort(H.map(z => z['D' + q])))}`).join(" · "));
+  console.log("  ayni stoplar TUM ANLARDA (kiyas): " + [7, 10, 15, 20, 30].map(q => `-%${q}: D ${f2(ort(S.map(z => z['D' + q])))}`).join(" · "));
   console.log("  coin dagilimi: " + Object.entries(H.reduce((m, z) => (m[z.b] = (m[z.b] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([b, n]) => `${b} ${n}`).join(", "));
   console.log(`\nsure ${((Date.now() - t0)/1000).toFixed(0)} sn`); })().catch(e => console.log("HATA", e.stack));

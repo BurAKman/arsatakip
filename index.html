@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.42";
+const SURUM_MORDOR = "v 6.43";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29906,16 +29906,18 @@ setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ co
 .v641P{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.v641P>div{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22)}.v641P small{font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#E8B661}.v641P b{font-size:15px}.v641P em{font-size:11px;color:#8E8C93;font-style:normal}`; document.head.appendChild(st); }
 /* v6.42 SICRAMA MODELI: bot her 15 dk her coin icin "96 saatte +%20 gorme" olasiligini da hesaplar (bulut.buyuk.pj). 2 Ara 2026 testi (250 bin an, 3 kat yuruyen pencere):
    en ust %1 = %42 (normal %11), +%50 gorme %19 (normal %2). Radar kartlarina rozet + esik ustune ayri "Sicrama adayi" karti. */
-function v642Rozet(b){ const G = v3Dur()?.bulut?.buyuk, pj = G?.pj?.[b]; if(pj == null) return ""; const ta = G.sicrama?.taban || 11, es = G.sicrama?.esik || 1, kat = pj*100/ta;
-  return `<div class="v642R ${pj >= es ? "ust" : kat >= 2 ? "orta" : ""}">🚀 96 saatte +%20 görme olasılığı <b>%${Math.round(pj*100)}</b> <small>(normal coinde %${ta}${kat >= 1.5 ? ` · ${kat.toFixed(1).replace(".", ",")} kat` : ""})</small></div>`; }
+function v642Grup(pj){ const S = v3Dur()?.bulut?.buyuk?.sicrama; if(pj == null || !S) return null; const D = S.dogrulama || {}, K = S.kova || {}, taban = D.taban ?? S.taban;
+  if(pj >= S.esik) return { ad:"en yüksek %1", sinif:"ust", oran:D.ust1?.oran ?? K.ust1?.oran, taban }; if(S.p95 && pj >= S.p95) return { ad:"üst %1–5", sinif:"orta", oran:K.ust5?.oran, taban }; if(S.p80 && pj >= S.p80) return { ad:"üst %5–20", sinif:"", oran:K.ust20?.oran, taban }; return null; }
+function v642Rozet(b){ const G = v3Dur()?.bulut?.buyuk, g = v642Grup(G?.pj?.[b]); if(!g || g.oran == null) return "";
+  return `<div class="v642R ${g.sinif}">🚀 Sıçrama puanı: <b>${g.ad}</b> grubunda · geçmiş testte bu grubun <b>%${g.oran}</b>'i 96 saatte +%20 gördü <small>(normal coinde %${g.taban})</small></div>`; }
 { const eski = rdKart; rdKart = function(x){ let h = eski.apply(this, arguments); try{ const r = v642Rozet(x.b); if(r) h = h.replace('<p class="rdKN">', r + '<p class="rdKN">'); }catch(e){} return h; }; }
 function v642SicramaHtml(){ const S = v3Dur()?.bulut?.buyuk?.sicrama; if(!S?.L?.length) return ""; const kur = RD.kur || PZ.usd || 0; const L = S.L.filter(x => Date.now() - x.t < 6*3600000).sort((a, b) => b.pj - a.pj); if(!L.length) return "";
+  const U = S.dogrulama?.ust1 || {}, taban = S.dogrulama?.taban ?? S.taban, kanit = U.n ? `Son 30 günün testinde (model görmeden, aynı coinin 96 saat içindeki tekrarları sayılmadan) bu gruptan <b>${U.n}</b> sinyal (${U.coin} coin, ${U.gun} gün): <b>%${U.oran}</b>'i 96 saatte +%20 gördü (normal %${taban}). İlk stopa (−%7) uğramadan +%20'ye varan: <b>${U.jOnce}/${U.n}</b>. +%20 anında kalan yarısı hâlâ açık olan: <b>${U.dAcik}/${U.n}</b>. İşlem başı net: tamamı +%7 ${U.netA >= 0 ? "+" : ""}${String(U.netA).replace(".", ",")}%, yarısını koşturunca ${U.netD >= 0 ? "+" : ""}${String(U.netD).replace(".", ",")}%.` : "Doğrulama verisi bekleniyor.";
   return L.map(x => { const r = (RD.tum || []).find(o => o.b === x.b), s = r?.s || x.s, f0 = r?.ftl && r?.f ? x.f*r.ftl/r.f : x.f*kur, tl = v => v ? v.toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 6 : 4 }) + " ₺" : "—", takipte = rdTakip().some(o => o.b === x.b);
-    return `<div class="v641K v642K"><div class="v641U"><span class="v641T v642T">🚀 SIÇRAMA ADAYI</span>${rdCoin(x.b, true)}<small class="soluk">${Math.round((Date.now() - x.t)/60000)} dk önce</small></div>
-      <div class="v641O"><b style="color:#FF9A5A">%${Math.round(x.pj*100)}</b><span>ihtimalle 96 saat içinde +%20 görür (model) · normal coinde %${S.taban} · eşik %${Math.round(S.esik*100)}</span></div>
-      <div class="v641P"><div><small>🛒 AL</small><b>~${tl(f0)}</b><em>sinyal anı</em></div><div><small>💰 ÇIKIŞ</small><b class="art">+%7'de yarısı: ${tl(f0*1.07)}</b><em>kalan yarı koşsun (radar çıkış kuralı)</em></div><div><small>🛑 ZARAR KES</small><b class="az">${tl(f0*.93)}</b><em>−%7</em></div></div>
+    return `<div class="v641K v642K"><div class="v641U"><span class="v641T v642T">🚀 SIÇRAMA ADAYI</span>${rdCoin(x.b, true)}<small class="soluk">${Math.round((Date.now() - x.t)/60000)} dk önce · model puanı en üst %1'lik grupta (eşik eğitimde donduruldu)</small></div>
+      <div class="v641P"><div><small>🛒 AL</small><b>~${tl(f0)}</b><em>sinyal anı</em></div><div><small>💰 ÇIKIŞ</small><b class="art">+%7'de yarısı: ${tl(f0*1.07)}</b><em>kalan yarı iz süren stopla 10 güne kadar (500 TL+)</em></div><div><small>🛑 ZARAR KES</small><b class="az">${tl(f0*.93)}</b><em>−%7</em></div></div>
       <div class="rdMBtn">${takipte ? `<span class="soluk" style="font-size:12px">✔ takipte</span>` : `<button class="pill sade" onclick="rdAldim('${esc(x.b)}','${esc(s)}')">🟢 Aldım</button><button class="pill sade" onclick="rdEmirVer('${esc(x.b)}','${esc(s)}')">⏳ Emir verdim</button>`}</div>
-      <small class="soluk">Sıçrama ihtimali yüksek coin aynı zamanda sert düşebilen coindir: testte bu sinyaller tamamını +%7'de satınca ≈ başa baş, yarısını koşturunca işlem başı +%0,6; son 2 ayın düşüşünde ise eksi. Sanal ileri testte ("sicrama" türü).</small></div>`; }).join(""); }
+      <small class="soluk">${kanit} Bu bir grup istatistiği, bu coinin kişisel tahmini değil. Sanal ileri testte ("sicrama" türü).</small></div>`; }).join(""); }
 { const eskiA = v641AltinHtml; v641AltinHtml = function(){ return v642SicramaHtml() + eskiA(); }; }
 { const st = document.createElement("style"); st.textContent = `.v642R{font-size:12.5px;padding:6px 10px;border-radius:10px;background:rgba(255,154,90,.06);border:1px solid rgba(255,154,90,.22);margin:6px 0;color:#E9D7CB}.v642R.orta{border-color:rgba(255,154,90,.5);background:rgba(255,154,90,.1)}.v642R.ust{border-color:#FF9A5A;background:rgba(255,154,90,.18)}.v642R b{color:#FFB487}
 .v642K{border-color:#FF9A5A!important;background:linear-gradient(135deg,rgba(255,154,90,.16),rgba(255,154,90,.04))!important;box-shadow:0 0 22px rgba(255,154,90,.18)!important}.v642T{background:#FF9A5A!important}`; document.head.appendChild(st); }
