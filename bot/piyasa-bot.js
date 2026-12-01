@@ -559,12 +559,14 @@ async function bistAksam(eski){ const A = { gecmis:[], ...(eski || {}) }, simdi 
               let dip10 = Infinity; for(let i = n - 9; i < n; i++) dip10 = Math.min(dip10, Y.l[i]);
               if(x.f > hh && va >= 2e7 && x.bugunTl > 1.5*va) K.push({ kod:x.kod, ad:x.ad, f:x.f, deg:+x.deg.toFixed(2), seviye:+hh.toFixed(2), hk:+(x.bugunTl/va).toFixed(1), zirveUstu:+((x.f/hh - 1)*100).toFixed(1) }); }catch(e){} await bekle(120); } }));
         K.sort((a, b) => b.hk - a.hk); const isg = (g, n) => { let d = new Date(g + "T12:00:00Z"), k = 0; while(k < n){ d = new Date(d.getTime() + 86400000); if(d.getUTCDay() % 6) k++; } return d.toISOString().slice(0, 10); };
-        A.son = { gun, t:simdi, on:on.length, kartlar:K.slice(0, 12).map(x => ({ ...x, lot175:Math.floor(175/x.f), lot350:Math.floor(350/x.f), hedefA:+(x.f*1.08).toFixed(2), satGunA:isg(gun, 20), alGun:isg(gun, 1) })), fazla:Math.max(0, K.length - 12) };
+        const kirS = new Set(K.map(x => x.kod)), kh = H.filter(x => x.f <= 350 && x.bugunTl >= 3e7 && x.deg < 9.5 && !kirS.has(x.kod)), kontrol = [];   // v6.17 kontrol: ayni gun, likit, kirilim olmayan 3 rastgele hisse; ayni A/B kurallariyla izlenir
+        while(kontrol.length < 3 && kh.length){ const x = kh.splice(Math.floor(Math.random()*kh.length), 1)[0]; kontrol.push({ kod:x.kod, ad:x.ad, f:x.f, seviye:x.f }); }
+        A.son = { gun, t:simdi, on:on.length, kontrol, kartlar:K.slice(0, 12).map(x => ({ ...x, lot175:Math.floor(175/x.f), lot350:Math.floor(350/x.f), hedefA:+(x.f*1.08).toFixed(2), satGunA:isg(gun, 20), alGun:isg(gun, 1) })), fazla:Math.max(0, K.length - 12) };
         A.gecmis = [{ ...A.son, poz:{} }, ...A.gecmis].slice(0, 160); console.log(`BIST aksam listesi ${gun}: ${on.length} on aday, ${K.length} kirilim: ${K.map(x => `${x.kod} (hacim ${x.hk}x)`).join(", ") || "yok"}`); }
       else console.log(`BIST aksam listesi: veri yetersiz ya da seans yok (${H.length} hisse)`); }catch(e){ console.log("BIST aksam listesi:", e.message); } }
   // 2) takip + karne: her listenin her hissesi icin plan A ve B, 3 saatte bir, kapanana kadar
   for(const L of A.gecmis){ if(L.bitti || simdi - (L.denemeT || 0) < 3*3600000 || simdi - L.t < 12*3600000) continue; L.denemeT = simdi; let acik = 0;
-    for(const k of L.kartlar){ const P = L.poz[k.kod] || (L.poz[k.kod] = {}); if(P.bitti) continue; try{
+    for(const k of [...L.kartlar, ...(L.kontrol || []).map(x => ({ ...x, _k:true }))]){ const pk = (k._k ? "K:" : "") + k.kod, P = L.poz[pk] || (L.poz[pk] = {}); if(P.bitti) continue; try{
         const Y = await yahoo(k.kod + ".IS", "1d", null, Date.parse(L.gun) - 40*86400000), g = Y.t.map(tg), i0 = g.findIndex(d => d > L.gun); if(i0 < 11){ acik++; continue; }
         const n = Y.t.length, al = Y.o[i0]; P.al = +al.toFixed(2); P.alG = g[i0];
         if(al >= k.f*1.095){ P.dolmadi = true; P.bitti = true; continue; }
@@ -577,13 +579,18 @@ async function bistAksam(eski){ const A = { gecmis:[], ...(eski || {}) }, simdi 
           if(s.durum === "acik"){ s.r = Y.c[n - 1]/al - 1 - M; let dip = Infinity; for(let q = n - 10; q < n; q++) dip = Math.min(dip, Y.l[q]); s.stop = +(n - 1 < i0 + 2 ? k.seviye : dip).toFixed(2); s.son = +Y.c[n - 1].toFixed(2); s.sonG = g[n - 1]; }
           s.r = +(s.r*100).toFixed(2); s.tepe = +(tepe*100).toFixed(1); P.B = s; }
         P.bitti = P.A.durum !== "acik" && P.B.durum === "kapandi"; if(!P.bitti) acik++; }catch(e){ acik++; console.log("BIST takip:", k.kod, e.message); } await bekle(120); }
-    if(!acik && L.kartlar.length) L.bitti = true; }
-  // 3) karne
-  const T = A.gecmis.flatMap(L => L.kartlar.map(k => ({ gun:L.gun, kod:k.kod, ...(L.poz?.[k.kod] || {}) }))).filter(x => x.al && !x.dolmadi), ort = a => a.length ? +(a.reduce((t, v) => t + v, 0)/a.length).toFixed(2) : null;
-  const kA = T.filter(x => x.A && x.A.durum !== "acik"), kB = T.filter(x => x.B?.durum === "kapandi"), aks = A.gecmis.filter(L => L.kartlar.length && L.kartlar.every(k => { const p = L.poz?.[k.kod]; return p?.dolmadi || (p?.A && p.A.durum !== "acik"); }));
-  A.karne = { A:{ n:kA.length, isabet:kA.length ? Math.round(kA.filter(x => x.A.durum === "hedef").length/kA.length*100) : null, ort:ort(kA.map(x => x.A.r)), aksam:aks.length, aksamTuttu:aks.filter(L => { const p = L.kartlar.map(k => L.poz[k.kod]).filter(p => p && !p.dolmadi); return p.length && p.filter(p => p.A.durum === "hedef").length/p.length >= .6; }).length, acik:T.filter(x => x.A?.durum === "acik").length },
-    B:{ n:kB.length, ort:ort(kB.map(x => x.B.r)), artida:kB.length ? Math.round(kB.filter(x => x.B.r > 0).length/kB.length*100) : null, enIyi:kB.length ? Math.max(...kB.map(x => x.B.r)) : null, y50:kB.filter(x => x.B.r >= 50).length, y100:kB.filter(x => x.B.r >= 100).length, acik:T.filter(x => x.B && x.B.durum !== "kapandi").length },
-    dolmadi:A.gecmis.flatMap(L => Object.values(L.poz || {})).filter(p => p.dolmadi).length };
+    if(!acik && (L.kartlar.length || L.kontrol?.length)) L.bitti = true; }
+  // 3) karne (v6.17): kirilim ve kontrol ayri; ortalamalar GUN AGIRLIKLI (ayni gun 6 hisse = 1 oy); aylik tablo
+  const satir = (L, k, kon) => ({ gun:L.gun, ay:L.gun.slice(0, 7), kod:k.kod, kon, ...(L.poz?.[(kon ? "K:" : "") + k.kod] || {}) }), ort = a => a.length ? +(a.reduce((t, v) => t + v, 0)/a.length).toFixed(2) : null;
+  const T = A.gecmis.flatMap(L => [...L.kartlar.map(k => satir(L, k, false)), ...(L.kontrol || []).map(k => satir(L, k, true))]).filter(x => x.al && !x.dolmadi);
+  const gunOrt = (X, f) => { const G = {}; X.forEach(x => (G[x.gun] ||= []).push(f(x))); return ort(Object.values(G).map(a => a.reduce((t, v) => t + v, 0)/a.length)); };
+  const kap = (X, p) => X.filter(x => p === "A" ? x.A && x.A.durum !== "acik" : x.B?.durum === "kapandi"), Kr = T.filter(x => !x.kon), Ko = T.filter(x => x.kon);
+  const kA = kap(Kr, "A"), kB = kap(Kr, "B"), aks = A.gecmis.filter(L => L.kartlar.length && L.kartlar.every(k => { const p = L.poz?.[k.kod]; return p?.dolmadi || (p?.A && p.A.durum !== "acik"); }));
+  const aylar = [...new Set(T.map(x => x.ay))].sort().reverse();
+  A.karne = { A:{ n:kA.length, isabet:kA.length ? Math.round(kA.filter(x => x.A.durum === "hedef").length/kA.length*100) : null, ort:ort(kA.map(x => x.A.r)), gun:gunOrt(kA, x => x.A.r), kon:gunOrt(kap(Ko, "A"), x => x.A.r), konN:kap(Ko, "A").length, aksam:aks.length, aksamTuttu:aks.filter(L => { const p = L.kartlar.map(k => L.poz[k.kod]).filter(p => p && !p.dolmadi); return p.length && p.filter(p => p.A.durum === "hedef").length/p.length >= .6; }).length, acik:Kr.filter(x => x.A?.durum === "acik").length },
+    B:{ n:kB.length, ort:ort(kB.map(x => x.B.r)), gun:gunOrt(kB, x => x.B.r), kon:gunOrt(kap(Ko, "B"), x => x.B.r), konN:kap(Ko, "B").length, artida:kB.length ? Math.round(kB.filter(x => x.B.r > 0).length/kB.length*100) : null, enIyi:kB.length ? Math.max(...kB.map(x => x.B.r)) : null, y50:kB.filter(x => x.B.r >= 50).length, y100:kB.filter(x => x.B.r >= 100).length, acik:Kr.filter(x => x.B && x.B.durum !== "kapandi").length },
+    ay:aylar.map(m => { const a = Kr.filter(x => x.ay === m), b = Ko.filter(x => x.ay === m); return { ay:m, nA:kap(a, "A").length, A:gunOrt(kap(a, "A"), x => x.A.r), kA:gunOrt(kap(b, "A"), x => x.A.r), nB:kap(a, "B").length, B:gunOrt(kap(a, "B"), x => x.B.r), kB:gunOrt(kap(b, "B"), x => x.B.r), tlA:+kap(a, "A").reduce((t, x) => t + 1.75*x.A.r, 0).toFixed(0), tlB:+kap(a, "B").reduce((t, x) => t + 1.75*x.B.r, 0).toFixed(0) }; }),
+    dolmadi:A.gecmis.flatMap(L => L.kartlar.map(k => L.poz?.[k.kod])).filter(p => p?.dolmadi).length };
   A.t = simdi; return A; }
 let BULUT = null;
 // v6.8 ikinci aday listesi (PC'deki rdIvme ile ayni): 15 dk hacim ve islem sayisi, kendi 24 saatlik normaline gore
@@ -648,13 +655,22 @@ async function otoTakip(eskiDurum, bulutS, pushOk = {}){ const O = { acik:[], ka
     for(const row of r || []) for(const o of row.veri?.L || []) yeni.push({ ...o, kaynak:row.veri?.bulut ? "bulut" : "pc" }); }catch(e){ console.log("oto takip okuma:", e.message); }
   for(const o of bulutS || []) yeni.push({ ...o, kaynak:"bulut" });
   let eklenen = 0, gecis = 0; for(const o of yeni){ if(!o?.b || !o.tur) continue; const key = o.b + "|" + o.tur; if(O.gor[key] && simdi - O.gor[key] < 12*3600000) continue;
-    const ac = O.acik.find(a => a.b === o.b); if(ac){ if(ac.tur !== o.tur){ (ac.gecis = ac.gecis || []).push({ tur:o.tur, t:o.t || simdi, skor:o.skor ?? null, hk:o.hk ?? null, kaynak:o.kaynak }); gecis++; } O.gor[key] = simdi; continue; }   // ayni olayin ilk -> erken -> ucmus gecisi ayni gozleme yazilir
+    const ac = O.acik.find(a => a.b === o.b && a.tur !== "kontrol"); if(ac){ if(ac.tur !== o.tur){ (ac.gecis = ac.gecis || []).push({ tur:o.tur, t:o.t || simdi, skor:o.skor ?? null, hk:o.hk ?? null, kaynak:o.kaynak }); gecis++; } O.gor[key] = simdi; continue; }   // ayni olayin ilk -> erken -> ucmus gecisi ayni gozleme yazilir
     // fiyat: sinyal USDT paritesindeyse sinyal anindaki fiyat ve saat; degilse (TRY paritesi) botun simdi aldigi fiyat ve SIMDIKI saat (gecmis tarihli giris yok)
     let f = String(o.s || "").endsWith("USDT") ? +o.f : null, tf = f > 0 ? (o.t || simdi) : simdi;
     if(!(f > 0)){ try{ const K = await klines(o.b + "USDT", "5m", 1); f = +K?.c?.[K.c.length - 1]; tf = Date.now(); }catch(e){} }   // v6.9: giris saati fiyatin GELDIGI an
     if(!(f > 0)){ atla.push(o.b + " (Binance küresel USDT paritesi yok)"); O.gor[key] = simdi; continue; }
     O.gor[key] = simdi; O.acik.push({ id:`${o.b}-${tf}`, b:o.b, tur:o.tur, skor:o.skor ?? null, hk:o.hk ?? null, m4:o.m4 ?? null, dd7:o.dd7 ?? null, fon:o.fon ?? null, oi:o.oi ?? null, alici:o.alici ?? null, kaynak:o.kaynak, aday:o.aday || null, iv15:o.iv15 ?? null, ic15:o.ic15 ?? null, m15:o.m15 ?? null, q15:o.q15 ?? null, n15:o.n15 ?? null, top60:o.top60 ?? null, ivmeGecti:o.ivmeGecti ?? null, kv:3,
       sT:o.t || simdi, g:f, t:tf, tepe:f, tepeT:tf, dip:f, son:tf, A:isikBas(f), B:{ ...isikBas(f), kalan:1, real:0, p15:false }, C:{ ...isikBas(f), kalan:1, real:0, yarim:false, n:0, qv:0, v:0, zay:0 }, e60:undefined }); eklenen++; }
+  // v6.17 KONTROL (GPT + uzman testi dersi): her yeni sinyalle AYNI ANDA, 24 saatlik hacmi benzer (1/3x-3x) rastgele bir Binance TR coini ayni kurallarla takibe alinir.
+  // Karne "radar tuttu mu" degil "radar rastgele alimdan iyi mi" sorusunu cevaplar. Kontrol kayitlari tur:"kontrol", es = eslendigi sinyalin id'si.
+  let kontrol = 0; const yeniGoz = eklenen ? O.acik.slice(-eklenen) : [];
+  if(yeniGoz.length){ try{ const T = await jget(`${BN}/api/v3/ticker/24hr`), BT = await binanceTrSet().catch(() => null), Q = {};
+      for(const x of T || []){ const m = String(x.symbol).match(/^(.+?)USDT$/); if(m) Q[m[1]] = +x.quoteVolume || 0; }
+      const havuz = Object.keys(Q).filter(b => Q[b] >= 5e5 && (!BT || BT.has(b)) && !/^(USDC|FDUSD|TUSD|USD1|EUR|EURI|DAI|BFUSD|USDE|USDP|PAXG|XAUT|AEUR)$/.test(b));
+      for(const a of yeniGoz){ const q = Q[a.b] || 0, bos = havuz.filter(b => b !== a.b && !O.acik.some(x => x.b === b)), yak = q ? bos.filter(b => Q[b] >= q/3 && Q[b] <= q*3) : [], L = yak.length >= 5 ? yak : bos; if(!L.length) continue; const b = L[Math.floor(Math.random()*L.length)];
+        const K = await jget(`${BN}/api/v3/klines?symbol=${b}USDT&interval=5m&startTime=${a.t - 300000}&limit=3`), bar = (K || []).find(k => +k[0] <= a.t && +k[0] + 300000 > a.t) || K?.[0], f = +bar?.[4]; if(!(f > 0)) continue;
+        O.acik.push({ id:`K:${b}-${a.t}`, b, tur:"kontrol", es:a.id, esTur:a.tur, kaynak:"kontrol", kv:3, sT:a.t, g:f, t:a.t, tepe:f, tepeT:a.t, dip:f, son:a.t, A:isikBas(f), B:{ ...isikBas(f), kalan:1, real:0, p15:false }, C:{ ...isikBas(f), kalan:1, real:0, yarim:false, n:0, qv:0, v:0, zay:0 }, e60:undefined }); kontrol++; } }catch(e){ console.log("oto takip kontrol:", e.message); } }
   // 2) acik takipleri 5 dakikalik mumla isle (kesintide en fazla 1000 mum = ~3,5 gun geriye sayfalar)
   const kapanan = [], M = .2;   // masraf % (gidis-donus)
   for(let i = 0; i < O.acik.length; i += 8) await Promise.all(O.acik.slice(i, i + 8).map(async a => { try{
@@ -687,7 +703,7 @@ async function otoTakip(eskiDurum, bulutS, pushOk = {}){ const O = { acik:[], ka
         if(a.A.bitti && a.B.bitti && a.C.bitti){ kapanan.push(a); return; } }
       a.f = +(+K[K.length - 1]?.[4] || a.f || 0).toPrecision(6); }catch(e){} }));
   O.acik = O.acik.filter(a => !kapanan.includes(a));
-  for(const a of kapanan){ O.kapali.unshift({ id:a.id || `${a.b}-${a.t}`, e60Bas:a.e60Bas || null, e60T:a.e60T || null, e60KapsamDk:a.e60Bas ? Math.round((a.e60Bas - a.t)/60000) : null, b:a.b, tur:a.tur, skor:a.skor, hk:a.hk, m4:a.m4, dd7:a.dd7, fon:a.fon, oi:a.oi, alici:a.alici, kaynak:a.kaynak, aday:a.aday, gecis:a.gecis || null, g:a.g, sT:a.sT, t:a.t, cik:a.A.cik, ct:a.A.ct, net:a.A.net, neden:a.A.neden,
+  for(const a of kapanan){ O.kapali.unshift({ id:a.id || `${a.b}-${a.t}`, es:a.es || null, esTur:a.esTur || null, e60Bas:a.e60Bas || null, e60T:a.e60T || null, e60KapsamDk:a.e60Bas ? Math.round((a.e60Bas - a.t)/60000) : null, b:a.b, tur:a.tur, skor:a.skor, hk:a.hk, m4:a.m4, dd7:a.dd7, fon:a.fon, oi:a.oi, alici:a.alici, kaynak:a.kaynak, aday:a.aday, gecis:a.gecis || null, g:a.g, sT:a.sT, t:a.t, cik:a.A.cik, ct:a.A.ct, net:a.A.net, neden:a.A.neden,
       netB:a.eski ? null : a.B.net, netC:a.eski ? null : a.C.net, e60:a.eski ? null : (a.e60 ?? null), e60Neden:a.e60Neden || null, eski:a.eski || false, iv15:a.iv15 ?? null, ic15:a.ic15 ?? null, m15:a.m15 ?? null, q15:a.q15 ?? null, n15:a.n15 ?? null, top60:a.top60 ?? null, ivmeGecti:a.ivmeGecti ?? null, kv:a.kv || null, tepeY:+((a.tepe/a.g - 1)*100).toFixed(1), tepeDk:Math.round((a.tepeT - a.t)/60000), dipY:+((a.dip/a.g - 1)*100).toFixed(1) }); }
   // v6.11 kalici olay gunlugu: gozlem basina tek satir (sembol = OTO:<id>); once var mi bakilir (tekrar yazilmaz), yazilamayan "bekleyen"de kalir ve sonraki turda denenir
   { const yaz = [...(O.bekleyen || []), ...O.kapali.slice(0, kapanan.length)]; O.bekleyen = [];
@@ -701,7 +717,7 @@ async function otoTakip(eskiDurum, bulutS, pushOk = {}){ const O = { acik:[], ka
     for(const p of BULUT?.pompa || []){ if(O.kacan.some(k => k.b === p.b && simdi - k.t < 6*3600000)) continue; let tHit = null;
       try{ const K5 = await jget(`${BN}/api/v3/klines?symbol=${p.b}USDT&interval=5m&startTime=${p.bas}&limit=14`); for(const m of K5 || []){ if(+m[2] >= p.f0*1.2){ tHit = +m[0]; break; } } }catch(e){}
       if(!tHit){ O.kacan.unshift({ b:p.b, t:simdi, bas:p.bas, tHit:null, y:p.y, durum:"ölçülemedi", trKaynak:BULUT?.trKaynak || null }); continue; }   // v6.11: +%20 dakikasi bulunamadiysa basari da basarisizlik da yazilmaz
-      const hedefT = tHit, G = [...O.acik, ...O.kapali].filter(x => x.b === p.b && (x.sT || x.t) >= p.bas - 3600000 && (x.sT || x.t) <= hedefT + 3600000);
+      const hedefT = tHit, G = [...O.acik, ...O.kapali].filter(x => x.tur !== "kontrol" && x.b === p.b && (x.sT || x.t) >= p.bas - 3600000 && (x.sT || x.t) <= hedefT + 3600000);
       const erkenT = G.flatMap(x => [...(x.tur === "erken" ? [x.sT || x.t] : []), ...(x.gecis || []).filter(g => g.tur === "erken").map(g => g.t)]), ilkErken = erkenT.length ? Math.min(...erkenT) : null, hv = BULUT?.hg?.[p.b];
       const durum = ilkErken != null ? (ilkErken <= hedefT - 5*60000 ? "zamanında" : "geç") : G.length ? "izlemede, bildirilmedi" : Array.isArray(hv) && hv[0] <= hedefT ? "havuzdaydı, sınıflanmadı" : "havuza giremedi";
       const pT = pushOk[p.b] && pushOk[p.b] >= p.bas - 3600000 ? pushOk[p.b] : null, bildirim = pT == null ? "gitmedi" : pT <= hedefT - 5*60000 ? "zamanında" : "geç";   // telefona GERCEKTEN giden radar bildirimi (kabul edilen push)
@@ -710,7 +726,7 @@ async function otoTakip(eskiDurum, bulutS, pushOk = {}){ const O = { acik:[], ka
   for(const a of O.acik){ a.tepeY = +((a.tepe/a.g - 1)*100).toFixed(1); a.tepeDk = Math.round((a.tepeT - a.t)/60000); a.kz = a.f ? +((a.f/a.g - 1)*100).toFixed(1) : null; a.aDurum = a.A.bitti ? `A kapandı ${a.A.net}%` : null; }
   const n = O.kapali.length, ort = k => { const Y = O.kapali.filter(x => x[k] != null && !x.eski); return Y.length ? Y.reduce((s, x) => s + x[k], 0)/Y.length : 0; };
   console.log(`oto takip gelen: ${yeni.map(o => `${o.b}/${o.tur}/${o.kaynak}`).join(", ") || "-"}${atla.length ? " · atlanan: " + atla.join(", ") : ""}`); O.atla = atla.slice(0, 20);
-  console.log(`oto takip: +${eklenen} yeni · ${gecis} geçiş · ${O.acik.length} açık · ${kapanan.length} kapandı${kapanan.length ? " (" + kapanan.map(x => `${x.b} A${x.A.net}/B${x.B.net}/C${x.C.net}`).join(", ") + ")" : ""} · toplam ${n} kapalı, ort A ${ort("net").toFixed(1)}% B ${ort("netB").toFixed(1)}% C ${ort("netC").toFixed(1)}%`);
+  console.log(`oto takip: +${eklenen} yeni (+${kontrol} kontrol) · ${gecis} geçiş · ${O.acik.length} açık · ${kapanan.length} kapandı${kapanan.length ? " (" + kapanan.map(x => `${x.b} A${x.A.net}/B${x.B.net}/C${x.C.net}`).join(", ") + ")" : ""} · toplam ${n} kapalı, ort A ${ort("net").toFixed(1)}% B ${ort("netB").toFixed(1)}% C ${ort("netC").toFixed(1)}%`);
   return O; }
 /* ---------- egitim ---------- */
 async function egit(eski, masraf, RJ, RJB, RJN){
