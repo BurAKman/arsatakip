@@ -25,6 +25,13 @@ function gbEgit(X, y, o = {}){ const T = o.T || 120, D = o.d || 3, lr = o.lr || 
   return { agac, F0:+F0.toFixed(5), onemG:[...kaz].map(v => +v.toFixed(2)) }; }
 const gbAgac = (a, x) => { let n = 0; for(let q = 0; q < 12; q++){ const d = a[n]; if(d[0] === -1) return d[1]; n = x[d[0]] <= d[1] ? d[2] : d[3]; } return 0; };
 const gbTahmin = (Mo, x) => { let z = Mo.F0; for(const a of Mo.agac) z += gbAgac(a, x); return sigm(z); };
+function lojistik(X, y, ep = 120){ const m = X[0].length, w = new Float64Array(m), mw = new Float64Array(m), vw = new Float64Array(m); let b = 0, mb = 0, vb = 0, t = 0; const lr = .03, l2 = 1e-3, bs = 256, N = X.length, idx = [...Array(N).keys()];
+  for(let e = 0; e < ep; e++){ for(let i = N - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    for(let s = 0; s < N; s += bs){ const gw = new Float64Array(m); let gb = 0; const E = Math.min(N, s + bs);
+      for(let q = s; q < E; q++){ const k = idx[q], x = X[k]; let z = b; for(let f = 0; f < m; f++) z += w[f]*x[f]; const d = sigm(z) - y[k]; for(let f = 0; f < m; f++) gw[f] += d*x[f]; gb += d; }
+      t++; const nb = E - s; for(let f = 0; f < m; f++){ const g = gw[f]/nb + l2*w[f]; mw[f] = .9*mw[f] + .1*g; vw[f] = .999*vw[f] + .001*g*g; w[f] -= lr*(mw[f]/(1 - .9**t))/(Math.sqrt(vw[f]/(1 - .999**t)) + 1e-8); }
+      const g = gb/nb; mb = .9*mb + .1*g; vb = .999*vb + .001*g*g; b -= lr*(mb/(1 - .9**t))/(Math.sqrt(vb/(1 - .999**t)) + 1e-8); } }
+  return { w:[...w], b }; }
 const AD = ["m1", "m4", "m24", "m72", "m168", "hacim2s", "hacim24s", "oyn24", "oyn168", "tepedenDusus7g", "diptenYuk7g", "konum30g", "aliciPay6s", "log24sHacim", "btc4s", "btc24s", "btcOrt50g", "yasGun", "saat", "gun", "kendiIsabet", "radarErken", "btcGoreli24", "aralik24", "islemSayisi2s"];
 function dayBoot(R, B = 1500){ const G = {}; for(const x of R){ (G[x.g] ||= []).push(x.n); } const K = Object.keys(G), M = K.map(k => ort(G[k])), W = K.map(k => G[k].length); const m0 = ort(M); const S = []; for(let b = 0; b < B; b++){ let s = 0; for(let k = 0; k < K.length; k++) s += M[Math.floor(rnd()*K.length)]; S.push(s/K.length); } S.sort((a, b) => a - b); return { m:m0, lo:S[Math.floor(B*.025)], hi:S[Math.floor(B*.975)], gun:K.length }; }
 (async () => { const t0 = Date.now(), SON = Math.floor(Date.now()/H1)*H1, BAS = SON - GUN*864e5;
@@ -33,16 +40,16 @@ function dayBoot(R, B = 1500){ const G = {}; for(const x of R){ (G[x.g] ||= []).
   await Promise.all(Array.from({ length:6 }, async () => { while(q.length){ const b = q.shift(), K = { t:[], o:[], h:[], l:[], c:[], v:[], n:[], tb:[] }; let s = BAS;
       try{ const f = await j(`${BN}/api/v3/klines?symbol=${b}USDT&interval=1d&startTime=0&limit=1`); K.ilk = +f?.[0]?.[0] || BAS;
         while(s < SON){ const r = await j(`${BN}/api/v3/klines?symbol=${b}USDT&interval=1h&startTime=${s}&limit=1000`); if(!Array.isArray(r) || !r.length) break; for(const m of r){ if(+m[6] >= Date.now()) break; K.t.push(+m[0]); K.o.push(+m[1]); K.h.push(+m[2]); K.l.push(+m[3]); K.c.push(+m[4]); K.v.push(+m[7]); K.n.push(+m[8]); K.tb.push(+m[10]); } s = +r[r.length - 1][0] + H1; if(r.length < 1000) break; await bekle(30); } }catch(e){ continue; }
-      if(K.t.length > 900) D[b] = K; } }));
+      if(K.t.length > 300) D[b] = K; } }));
   const BT = D.BTC; if(!BT){ console.log("BTC yok"); return; } const bix = new Map(BT.t.map((t, i) => [t, i])); console.log(`veri ${Object.keys(D).length} coin · ${((Date.now() - t0)/1000).toFixed(0)} sn`);
   const S = [];   // ornekler
   for(const [b, K] of Object.entries(D)){ if(b === "BTC") continue; const n = K.t.length, c = K.c, lr = [0]; for(let i = 1; i < n; i++) lr.push(Math.log(c[i]/c[i - 1]));
     const sd = (a, z) => { let m = 0; for(let k = a; k < z; k++) m += lr[k]; m /= (z - a); let v = 0; for(let k = a; k < z; k++) v += (lr[k] - m)**2; return Math.sqrt(v/(z - a)); };
     const gecmis = [];   // [bitisZamani, y]
-    for(let i = 720; i + 97 < n; i += 3){ const t = K.t[i]; if(K.t[i] - K.t[i - 720] !== 720*H1) continue; const bi = bix.get(t); if(bi == null || bi < 1200) continue;
+    for(let i = 170; i + 97 < n; i += 3){ const t = K.t[i]; const w0 = Math.max(0, i - 719); if(K.t[i] - K.t[i - 168] !== 168*H1) continue; const bi = bix.get(t); if(bi == null || bi < 1200) continue;
       let qv = 0, tb = 0, n2 = 0, n24 = 0; for(let k = i - 23; k <= i; k++){ qv += K.v[k]; n24 += K.n[k]; } for(let k = i - 5; k <= i; k++) tb += K.tb[k]; const q6 = K.v.slice(i - 5, i + 1).reduce((a, x) => a + x, 0); n2 = K.n[i] + K.n[i - 1];
       if(qv < 1e6) continue; const yas = (t - K.ilk)/864e5; if(yas < 2) continue;
-      let hh = 0, ll = Infinity, h30 = 0, l30 = Infinity, h24 = 0, l24 = Infinity; for(let k = i - 167; k <= i; k++){ hh = Math.max(hh, K.h[k]); ll = Math.min(ll, K.l[k]); } for(let k = i - 719; k <= i; k++){ h30 = Math.max(h30, K.h[k]); l30 = Math.min(l30, K.l[k]); } for(let k = i - 23; k <= i; k++){ h24 = Math.max(h24, K.h[k]); l24 = Math.min(l24, K.l[k]); }
+      let hh = 0, ll = Infinity, h30 = 0, l30 = Infinity, h24 = 0, l24 = Infinity; for(let k = i - 167; k <= i; k++){ hh = Math.max(hh, K.h[k]); ll = Math.min(ll, K.l[k]); } for(let k = w0; k <= i; k++){ h30 = Math.max(h30, K.h[k]); l30 = Math.min(l30, K.l[k]); } for(let k = i - 23; k <= i; k++){ h24 = Math.max(h24, K.h[k]); l24 = Math.min(l24, K.l[k]); }
       let v168 = 0; for(let k = i - 167; k <= i; k++) v168 += K.v[k]; const tab = (K.v.slice(i - 25, i - 1).reduce((a, x) => a + x, 0)/24)*2, hk = tab > 0 ? (K.v[i] + K.v[i - 1])/tab : 0;
       let bm = 0; for(let k = bi - 1199; k <= bi; k++) bm += BT.c[k]; bm /= 1200;
       const m4 = c[i]/c[i - 4] - 1, dipten = c[i]/l24 - 1, m24 = c[i]/c[i - 24] - 1, b24 = BT.c[bi]/BT.c[bi - 24] - 1;
@@ -58,9 +65,9 @@ function dayBoot(R, B = 1500){ const G = {}; for(const x of R){ (G[x.g] ||= []).
   console.log("TABAN  egitim: " + oz(TR, "") + "\nTABAN  test:   " + oz(TE, ""));
   // tek tek ozellikler (egitim): onde gelen dilimler
   console.log("\n== TEK OZELLIK (egitim donemi, 5 dilim: +%7 once orani) ==");
-  for(let f = 0; f < AD.length; f++){ const v = TR.map(s => s.x[f]).sort((a, b) => a - b), e = [.2, .4, .6, .8].map(p => v[Math.floor(v.length*p)]); const B = [[], [], [], [], []]; for(const s of TR){ let k = 0; while(k < 4 && s.x[f] > e[k]) k++; B[k].push(s.y); } console.log(`  ${AD[f].padEnd(15)} ${B.map(A => A.length ? (ort(A)*100).toFixed(1) : "-").join(" | ")}   (esikler ${e.map(z => +z.toPrecision(3)).join(", ")})`); }
+  for(let f = 0; f < AD.length; f++){ const v = TR.map(s => s.x[f]).sort((a, b) => a - b), e = [.2, .4, .6, .8].map(p => v[Math.floor(v.length*p)]); const B = [[], [], [], [], []]; for(const s of TR){ let k = 0; while(k < 4 && s.x[f] > e[k]) k++; B[k].push(s); } console.log(`  ${AD[f].padEnd(15)} ${B.map(A => A.length ? (ort(A.map(z => z.y))*100).toFixed(1) + "/" + ort(A.map(z => z.n)).toFixed(2) : "-").join(" | ")}   (esikler ${e.map(z => +z.toPrecision(3)).join(", ")})`); }
   // yas ve saat ozel
-  { const Y = [[0, 30, "<30 gun"], [30, 90, "30-90"], [90, 365, "90-365"], [365, 1e9, "1 yil+"]]; console.log("\n== LISTELEME YASI (tum donem) ==\n  " + Y.map(([a, b, ad]) => { const A = S.filter(s => s.x[17] >= a && s.x[17] < b); return A.length ? `${ad}: n${A.length} +%7 once %${(ort(A.map(s => s.y))*100).toFixed(1)} net ${f2(ort(A.map(s => s.n)))}` : `${ad}: -`; }).join(" | "));
+  { const Y = [[0, 7, "<7 gun"], [7, 30, "7-30 gun"], [30, 90, "30-90"], [90, 365, "90-365"], [365, 1e9, "1 yil+"]]; console.log("\n== LISTELEME YASI (tum donem) ==\n  " + Y.map(([a, b, ad]) => { const A = S.filter(s => s.x[17] >= a && s.x[17] < b); return A.length ? `${ad}: n${A.length} +%7 once %${(ort(A.map(s => s.y))*100).toFixed(1)} net ${f2(ort(A.map(s => s.n)))}` : `${ad}: -`; }).join(" | "));
     const Sa = Array.from({ length:8 }, () => []); for(const s of S) Sa[Math.floor(s.x[18]/3)].push(s); console.log("== SAAT (TR, 3 saatlik) ==\n  " + Sa.map((A, k) => `${k*3}-${k*3 + 3}: %${(ort(A.map(s => s.y))*100).toFixed(1)} net ${f2(ort(A.map(s => s.n)))}`).join(" | ")); }
   // modeller
   const sub = TR.length > 220000 ? TR.filter(() => rnd() < 220000/TR.length) : TR, X = sub.map(s => s.x), y = sub.map(s => s.y);
