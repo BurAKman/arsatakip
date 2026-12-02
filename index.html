@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.60";
+const SURUM_MORDOR = "v 6.61";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30065,6 +30065,12 @@ setTimeout(v658Tara, 300);
 { const st = document.createElement("style"); st.textContent = `.v658A{margin:6px 0 4px}.v658{display:flex;flex-direction:column;gap:3px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);font-size:11.5px;line-height:1.4}.v658>b{font-size:12px}.v658>span{color:#C9C7CE}.v658>small{color:#8E8C93;font-size:10.5px}.v658D{padding:10px 12px;border-radius:12px;background:rgba(255,200,90,.05);border:1px solid rgba(255,200,90,.28);margin-bottom:10px;display:flex;flex-direction:column;gap:6px}.v658D>small:first-child{font-size:11px;font-weight:800;letter-spacing:.04em;color:#F3CF86}`; document.head.appendChild(st); }
 /* v6.59 DETAY TEMIZLIK + SEVIYELER: test edilmemis konsey (eski Sah indikatoru) ve ona dayanan "Bay Pipo raporu" sekmeleri kaldirildi. Coin detayina emir defterinden gercek alis/satis duvarlari ve 24 saat / 7 gun en yuksek-en dusuk eklendi. */
 kzRaporYukle = async function(){};
+/* v6.61: genis ekranda Temel/Haber sekmeleri grafigin altindaki bosluga (sol sutun) tasinir */
+function v661Yerlestir(){ const K = document.getElementById("kzSekK"), sol = document.querySelector(".pzdIzgara .pzdSol"); if(!K || !sol) return; const genis = document.body.classList.contains("pc") && innerWidth > 1450;
+  if(genis && K.parentElement !== sol){ sol.appendChild(K); K.classList.add("v661"); } else if(!genis && K.parentElement === sol){ sol.closest(".pzdIzgara").insertAdjacentElement("afterend", K); K.classList.remove("v661"); } }
+{ const eski = kzSekmeKur; kzSekmeKur = function(){ const r = eski.apply(this, arguments); try{ v661Yerlestir(); }catch(e){} return r; }; }
+addEventListener("resize", () => { clearTimeout(window.__v661); window.__v661 = setTimeout(() => { try{ v661Yerlestir(); }catch(e){} }, 200); });
+{ const st = document.createElement("style"); st.textContent = `.kzSekK.v661{margin-top:0}.kzSekK.v661 .kzSekBar{position:static}`; document.head.appendChild(st); }
 { const eski = pzDetay; pzDetay = async function(k){ try{ if(["rapor", "konsey"].includes(pzLS.oku("kzSek", "rapor"))) pzLS.yaz("kzSek", "temel"); }catch(e){} return eski.apply(this, arguments); }; if(typeof ekranlar === "object") ekranlar.piyasaDetay = pzDetay; }
 const V659 = {};
 async function v659Veri(s){ const o = V659[s]; if(o?.t && Date.now() - o.t < 55000) return o; const B = "https://api.binance.com/api/v3", J = u => fetch(B + u).then(r => r.ok ? r.json() : null);
