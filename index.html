@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.56";
+const SURUM_MORDOR = "v 6.57";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30016,6 +30016,20 @@ function v656KirilimHtml(){ const K = v3Dur()?.bulut?.kirilim; if(!K?.gun) retur
     ${L || `<small class="soluk">Bugün kurala uyan kırılım yok.</small>`}
     <small class="soluk">Plan: günlük kapanıştan sonra al, <b>7 gün tut</b>, sonra sat. Geçmiş testte stop yoktu; kendi rahatın için −%15 felaket stopu koyabilirsin (bu kısım test edilmedi). 15 dk'lık radardan farklı: saatler değil günler oyunu.</small>${karne}</details>`; }
 { const eskiA = v641AltinHtml; v641AltinHtml = function(){ return v656KirilimHtml() + eskiA(); }; }
+/* v6.57 VURGUN MODU (2-5 Ara 2026, kisisel 3 gunluk deneme): bot her 15 dk'da sicrama/altin/erken kartlari + Gecko trend ilk 15'i suzer; ERKEN olanlar telefona (gece de). */
+function v657VurgunHtml(){ const V = v3Dur()?.bulut?.vurgun; if(!V?.bit) return ""; const simdi = Date.now(), aktif = simdi <= V.bit, kur = RD.kur || PZ.usd || 0;
+  const y = v => v == null || !isFinite(v) ? "—" : `<b class="${v >= 0 ? "art" : "az"}">${v >= 0 ? "+" : ""}${String(v).replace(".", ",")}%</b>`, tl = (b, f) => { const r = (RD.tum || []).find(q => q.b === b), v = r?.ftl && r?.f ? f*r.ftl/r.f : f*kur; return v ? v.toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 6 : 4 }) + " ₺" : "—"; };
+  const kalan = V.bit - simdi, ks = `${Math.floor(kalan/36e5)} sa ${Math.floor(kalan%36e5/6e4)} dk kaldı`;
+  const GR = [["erken", "🟢 Erken — binilebilir", "24 saatte +%20'den az, 3 günde +%30'dan az gitmiş, RSI 85 altı. Telefona bu gruptakiler gelir."], ["sicak", "🟡 Sıcak — geç kalmış olabilir", "Hareket başlamış. Girersen küçük gir."], ["ucmus", "🔴 Uçmuş — binme", "3 günde +%50 ya da 24 saatte +%40 üstü. Testte 7 gün sonra medyan −%19."], ["dusuyor", "⚫ Düşüyor", "24 saatte −%10'dan fazla düşmüş, tren kalkmamış."]];
+  const satir = x => `<div class="v657S"><b>${esc(x.b)}</b><span>24s ${y(x.r24)} · 3g ${y(x.r3)} · RSI <b>${x.rsi}</b>${x.kirmizi ? " · 🔻mum" : ""}</span><span class="soluk">${esc(tl(x.b, x.f))}</span><small class="soluk">${esc((x.kay || []).join(" + "))}</small></div>`;
+  const listeler = (V.L || []).length ? GR.map(([k, ad, ac]) => { const X = (V.L || []).filter(x => x.sinif === k); return X.length ? `<div class="v657G"><div><b>${ad}</b> <small class="soluk">${ac}</small></div>${X.map(satir).join("")}</div>` : ""; }).join("") : `<small class="soluk">İlk tarama bekleniyor (15 dk içinde).</small>`;
+  const A = [...(V.alarm || [])].reverse(), KP = A.filter(a => a.son), net = KP.reduce((t, a) => t + (+a.son.net || 0), 0);
+  const karne = A.length ? `<div class="v657G"><div><b>📋 Alarm karnesi</b> <small class="soluk">alarm anındaki fiyattan +%10 hedef / −%8 stop / en geç 72 saat · ${KP.length} sonuçlandı${KP.length ? ` · ${KP.filter(a => a.son.net > 0).length} kazandı · toplam ${y(+net.toFixed(1))} (işlem başı ${y(+(net/KP.length).toFixed(1))})` : ""}</small></div>
+    ${A.slice(0, 15).map(a => `<div class="v657S"><b>${esc(a.b)}</b><span>${new Date(a.t).toLocaleString("tr-TR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" })} · ${esc(tl(a.b, a.f))}</span><span>${a.son ? `${a.son.neden === "hedef" ? "✅" : a.son.neden === "stop" ? "❌" : "⏱️"} ${y(a.son.net)}` : `şimdi ${y(a.simdi)}`}</span><small class="soluk">en yüksek ${y(a.mx)} · en düşük ${y(a.mn)}</small></div>`).join("")}</div>` : "";
+  return `<details class="v657K" ${rdOku("v657Acik", true) ? "open" : ""} ontoggle="rdYaz('v657Acik', this.open)"><summary>🚂 <b>Vurgun modu</b> <small class="soluk">${aktif ? `${ks} · 15 dk'da bir tarar · son ${V.t ? Math.round((simdi - V.t)/6e4) + " dk önce" : "—"}` : "bitti · karne aşağıda"}</small></summary>
+    ${aktif ? `<small class="soluk v657Kural">Kurallar: işlem başı en fazla 1.000 TL · aynı anda en fazla 2 coin · dolunca stop −%8, satış +%10 (ya da yarısı +%7, yarısı +%15) · düşene ekleme yok · günlük −300 TL'de o gün biter · toplam −750 TL'de mod biter.</small>${listeler}` : ""}${karne}</details>`; }
+{ const eskiA = v641AltinHtml; v641AltinHtml = function(){ return v657VurgunHtml() + eskiA(); }; }
+{ const st = document.createElement("style"); st.textContent = `.v657K{padding:10px 13px;border-radius:14px;border:1px solid rgba(255,140,60,.55);background:rgba(255,140,60,.07);display:flex;flex-direction:column;gap:8px}.v657K summary{cursor:pointer;font-size:13.5px}.v657Kural{display:block;margin:6px 0 4px;font-size:11.5px;line-height:1.45}.v657G{margin-top:8px}.v657G>div:first-child{font-size:12.5px;margin-bottom:2px}.v657S{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;font-size:12.5px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}.v657S>small{grid-column:2 / -1;font-size:11px}`; document.head.appendChild(st); }
 { const st = document.createElement("style"); st.textContent = `.v656K{padding:10px 13px;border-radius:14px;border:1px solid rgba(110,160,255,.45);background:rgba(110,160,255,.06);display:flex;flex-direction:column;gap:8px}.v656K summary{cursor:pointer;font-size:13.5px}.v656K>small{display:block;margin-top:6px;font-size:11.5px;line-height:1.45}.v656S{display:grid;grid-template-columns:80px 1fr auto;gap:10px;align-items:center;font-size:12.5px;padding:7px 0;border-top:1px solid rgba(255,255,255,.06)}`; document.head.appendChild(st); }
 /* v6.27 BEKLEYEN EMIRLER: Midas'ta limit emir verilen coin radardan dusse de kaybolmaz. Kart bilgisi (hedefler) emir aninda saklanir; "✅ Doldu" ile takibe gecer. */
 const rdEmir = () => rdOku("rdEmir", []);
