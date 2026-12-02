@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.78";
+const SURUM_MORDOR = "v 6.79";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29780,9 +29780,9 @@ async function rdAldim(b, s){ const x = RD.tum.find(o => o.b === b) || RD.L.find
   const L = rdTakip().filter(o => o.b !== b);
   const xs = RD.L.find(o => o.b === b) || (() => { const g = rdOku("rdDusen", {})[b]; return g ? { ...x, neden:g.neden, skor:g.skor, tur:g.tur, hedef:g.hedef } : x; })(); L.unshift({ b, s:s || x.s, giris:gT, tepe:Math.max(gT, fT), tl, t:Date.now(), durum:"TUT", birim:"TL", madde:Array.isArray(xs.neden) ? xs.neden.length : null, skor:xs.skor ?? null, tur:xs.tur || null, hedef:(x.hedef || []).map(h => ({ ad:h.ad, f:h.f*oran, y:h.y, not:h.not })) }); rdYaz("rdTakip", L); toast(`🟢 ${b} takipte: SAT ışığı yanınca bildirim gelecek`); rdTakipKontrol(true); }
 // radarda o an sinyali olmayan bir coini de elle takibe al (alis fiyati = su anki Binance TR fiyati, ayni birim)
-async function rdElleEkle(){ const b = String(prompt("Hangi coin? (ör. BEAMX)", "") || "").trim().toUpperCase().replace(/(USDT|TRY)$/, ""); if(!b) return;
+async function rdElleEkle(b0){ const b = String(b0 || prompt("Hangi coin? (ör. BEAMX, RITUAL)", "") || "").trim().toUpperCase().replace(/(USDT|TRY)$/, ""); if(!b) return;
   let x = RD.tum.find(o => o.b === b); if(!x){ for(const q of ["USDT", "TRY"]){ try{ const j = await rdJ(`/api/v3/ticker/price?symbol=${b}${q}`); if(+j?.price > 0){ x = { b, s:b + q, f:+j.price }; break; } }catch(e){} } }
-  if(!x?.f) return toast(`${b} Binance TR'de bulunamadı`);
+  if(!x?.f) return v679DisEkle(b);   // v6.79: Binance'te yoksa Upbit / CoinGecko fiyatiyla takibe al
   try{ const K = await rdJ(`/api/v3/klines?symbol=${x.s}&interval=1h&limit=170`); if(Array.isArray(K) && K.length > 30){ const y = { ...x, hk:0 }; RD.tum = RD.tum.filter(o => o.b !== b).concat([x]); const H = K.map(k => +k[2]), c0 = +K[K.length - 1][4]; const t7 = Math.max(...H.slice(-168)); x.hedef = [{ ad:"1. hedef", f:c0*1.15, y:15, not:"" }, ...(t7 > c0*1.2 ? [{ ad:"7 günlük tepe", f:t7, y:+((t7/c0 - 1)*100).toFixed(1), not:"" }] : []), { ad:"vurgun", f:c0*1.75, y:75, not:"" }]; } }catch(e){}
   const fT = await rdTL(b) || x.f, oran = fT/x.f, gT = rdFiyatMakul(b, sayiCoz(prompt(`Midas'taki alış fiyatın (TL)? Boş bırakırsan Binance TR fiyatı: ${String(+(+fT).toPrecision(6)).replace(".", ",")}`, "") || ""), fT) || fT, o2 = gT/x.f;
   const L = rdTakip().filter(o => o.b !== b); L.unshift({ b, s:x.s, giris:gT, tepe:Math.max(gT, fT), tl:sayiCoz(prompt(`${b} için kaç TL aldın?`, "1000") || "") || 1000, t:Date.now(), durum:"TUT", birim:"TL", hedef:(x.hedef || []).map(h => ({ ...h, f:h.f*o2 })) }); rdYaz("rdTakip", L);
@@ -30080,6 +30080,21 @@ async function v676Upbit(b){ const U = "https://api.upbit.com/v1", J = u => fetc
   const f = u(Ms[Ms.length - 1].trade_price), f1 = u(Ms[0].opening_price), OB = O?.[0]?.orderbook_units || []; let dA = 0, dS = 0, wA = null, wS = null;
   for(const x of OB){ const bp = u(x.bid_price), bv = bp*x.bid_size, ap = u(x.ask_price), av = ap*x.ask_size; if(bp >= f*.98) dA += bv; if(bp >= f*.95 && (!wA || bv > wA.v)) wA = { p:bp, v:bv }; if(ap <= f*1.02) dS += av; if(ap <= f*1.05 && (!wS || av > wS.v)) wS = { p:ap, v:av }; }
   return { t:now, f, k:nor > 0 ? s1/nor : null, a1:pay(T1), a15:pay(T15), d1:f1 ? f/f1 - 1 : null, s1:u(s1), dA, dS, wA, wS, defter:OB.length > 0, kaynak:"Upbit (KRW)", up:{ H:Hs.map(c => ({ h:u(c.high_price), l:u(c.low_price) })), ku } }; }
+/* v6.79 BINANCE'TE OLMAYAN COINLER (RITUAL gibi): elle takip fiyati once Upbit KRW (USDT kuru ile TL), yoksa CoinGecko TRY. 30 sn onbellek.
+   Midas fiyati dis kaynaktan %3-6 farkli olabildigi icin eklerken "Midas'ta su an gordugun fiyat" sorulur, oran (kal) saklanir ve takipte her fiyata uygulanir. */
+const V679C = {};
+async function v679Dis(b){ const c = V679C[b]; if(c && Date.now() - c.t < 30000) return c;
+  try{ const r = await fetch(`https://api.upbit.com/v1/ticker?markets=KRW-USDT,KRW-${encodeURIComponent(b)}`); if(r.ok){ const j = await r.json(), ku = +j.find(x => x.market === "KRW-USDT")?.trade_price, p = +j.find(x => x.market === "KRW-" + b)?.trade_price, kur = RD.kur || PZ.usd;
+      if(ku > 0 && p > 0 && kur > 0) return V679C[b] = { t:Date.now(), f:p/ku*kur, k:"Upbit" }; } }catch(e){}
+  try{ const m = await pzCgBul(b); if(m?.id){ const j = await pzJson(`https://api.coingecko.com/api/v3/simple/price?ids=${m.id}&vs_currencies=try`, 10000), f = +j?.[m.id]?.try; if(f > 0) return V679C[b] = { t:Date.now(), f, k:"CoinGecko" }; } }catch(e){}
+  return null; }
+{ const eski = rdTL; rdTL = async function(b){ const v = await eski.apply(this, arguments); if(v > 0) return v; const d = await v679Dis(b); return d?.f || null; }; }
+async function v679DisEkle(b){ const d = await v679Dis(b); if(!d) return toast(`${b} bulunamadı (Binance, Upbit ve CoinGecko'da yok). Sembolü kontrol et.`);
+  const sy = v => String(+(+v).toPrecision(6)).replace(".", ","), fT = d.f;
+  const sim = rdFiyatMakul(b, sayiCoz(prompt(`${b} Binance'te yok, fiyat ${d.k}'dan geliyor: ${sy(fT)} ₺.\nMidas'ta ŞU AN gördüğün fiyat? (Midas farklı borsadan fiyatlıyor, oranı ayarlarım. Boş = aynı kabul)`, "") || ""), fT), kal = sim > 0 ? sim/fT : 1;
+  const gT = rdFiyatMakul(b, sayiCoz(prompt(`${b} · Midas'taki alış fiyatın (TL)?`, sy(fT*kal)) || ""), fT*kal) || fT*kal, tl = sayiCoz(prompt(`${b} için kaç TL aldın?`, "250") || "") || 250;
+  const L = rdTakip().filter(o => o.b !== b); L.unshift({ b, s:b + "USDT", giris:gT, tepe:Math.max(gT, fT*kal), tl, t:Date.now(), durum:"TUT", birim:"TL", dis:d.k, kal, hedef:[] }); rdYaz("rdTakip", L);
+  toast(`🟢 ${b} takipte (alış ${sy(gT)} ₺ · fiyat kaynağı ${d.k}${kal !== 1 ? `, Midas farkı ${kal > 1 ? "+" : "−"}%${Math.abs((kal - 1)*100).toFixed(1).replace(".", ",")}` : ""})`); rdTakipKontrol(true); }
 function v658Durum(r){ const k = r.k, a1 = r.a1 ?? .5, a15 = r.a15 ?? .5, d = r.d1 ?? 0;
   if(k == null) return ["⚪", "veri az"];
   if(k >= 3 && a1 >= .55 && d > 0) return ["🔥", "Büyük giriş: hacim yüksek, alıcılar önde"];
@@ -30235,7 +30250,7 @@ function rdTLGoc(o){ if(o.birim === "TL") return o; const kur = RD.kur || PZ.usd
 function rdAlisDuzelt(b){ const L = rdTakip(), o = L.find(q => q.b === b); if(!o) return; rdTLGoc(o); const v = rdFiyatMakul(b, sayiCoz(prompt(`${b} · Midas'taki alış fiyatın (TL)?`, String(+(+o.giris).toPrecision(6)).replace(".", ",")) || ""), o.f);
   if(!(v > 0)) return; const oran = v/o.giris; if(o.durum === "SAT"){ o.durum = "TUT"; delete o.neden; delete o.satT; delete o.satF; } delete o.kl; (o.hedef || []).forEach(h => h.f *= oran); o.giris = v; o.tepe = Math.max(v, o.f || v); const tl = sayiCoz(prompt("Kaç TL aldın?", String(o.tl)) || ""); if(tl > 0) o.tl = tl; rdYaz("rdTakip", L); rdTakipKontrol(true); }
 async function rdTakipKontrol(ciz){ const L = rdTakip(); if(!L.length) return; let degisti = false; const yeniSat = [];
-  for(const o of L){ try{ rdTLGoc(o); const f = await rdTL(o.b); if(!(f > 0)) continue;
+  for(const o of L){ try{ rdTLGoc(o); const f = (await rdTL(o.b))*(o.kal || 1); if(!(f > 0)) continue;   // v6.79 kal: Midas/dis kaynak fiyat farki
       o.f = f; o.tepe = Math.max(o.tepe || o.giris, f); const kz = f/o.giris - 1, tepeK = o.tepe/o.giris - 1; let neden = null;
       (o.hedef || []).forEach(h => { if(f >= h.f && !h.ok){ h.ok = Date.now(); try{ toast(`🎯 ${o.b}: ${h.ad} geldi (+%${h.y}) · ${h.not}. İstersen bir kısmını sat, kalanı ışığa bırak`); }catch(e){} try{ if(window.Notification && Notification.permission === "granted") new Notification(`🎯 ${o.b}: ${h.ad} geldi (+%${h.y})`, { body:"İstersen bir kısmını sat, kalanını SAT ışığına bırak." }); }catch(e){} } });
       // v6.1 geriye donuk test (MEXC, 75 coin, ~40 gun): siki stop ve erken cikis pompalarin silkelemesinde zarar yazdiriyor; genis stop + tepeden %30 iz + 96 saat en iyisi
