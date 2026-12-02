@@ -1,0 +1,15 @@
+// GECICI: "1 koy 3 al" ihtimali: (a) 1 saatte +%40 pompa sonrasi (2 saat sonra giris), (b) 2 gunde +%50 ustu yukselmis coin (gun kapanisinda giris). Sonraki 7 ve 30 gunde 2x / 3x gorme ve -%50 gorme.
+const BN = "https://data-api.binance.vision", bekle = ms => new Promise(r => setTimeout(r, ms)), H1 = 36e5;
+const j = async u => { for(let i = 0; i < 4; i++){ try{ const r = await fetch(u); if(r.status === 429){ await bekle(4000); continue; } if(!r.ok) throw new Error(r.status); return await r.json(); }catch(e){ if(i === 3) throw e; await bekle(700); } } };
+(async () => { const EI = await j(`${BN}/api/v3/exchangeInfo`), S = EI.symbols.filter(x => x.quoteAsset === "USDT" && !/^(USDC|FDUSD|TUSD|BUSD|DAI|USDP|EUR|AEUR|PAX|USD1|XUSD|BFUSD)$/.test(x.baseAsset) && !/(UP|DOWN|BULL|BEAR)$/.test(x.baseAsset)).map(x => x.symbol), A = [], B = [], q = [...S];
+  await Promise.all(Array.from({ length:8 }, async () => { while(q.length){ const s = q.shift(); let K = []; try{ let st = Date.UTC(2021, 0, 1); while(true){ const r = await j(`${BN}/api/v3/klines?symbol=${s}&interval=4h&startTime=${st}&limit=1000`); if(!r.length) break; K.push(...r); st = +r[r.length - 1][0] + 4*H1; if(r.length < 1000) break; } }catch(e){ continue; }
+      const o = K.map(k => +k[1]), h = K.map(k => +k[2]), l = K.map(k => +k[3]), c = K.map(k => +k[4]), v = K.map(k => +k[7]), n = K.length;
+      const ileri = (e, gun) => { const p0 = c[e]; let mx = 0, mn = 0; const son = Math.min(n - 1, e + gun*6); if(son - e < gun*6) return null; for(let k = e + 1; k <= son; k++){ mx = Math.max(mx, h[k]/p0); mn = Math.min(mn, l[k]/p0 - 1); } return { mx, mn, r:c[son]/p0 - 1 }; };
+      let sa = -99, sb = -99;
+      for(let i = 13; i < n - 1; i++){ // (a) 4 saatlik mumda +%40 ve hacim 5x (pompa) -> giris sonraki mumun kapanisi
+        const med = [...v.slice(i - 12, i)].sort((x, y) => x - y)[6]; if(i - sa > 42 && c[i]/o[i] - 1 >= .4 && v[i] >= 5*Math.max(med, 1) && v[i] > 3e5){ sa = i; const a7 = ileri(i + 1, 7), a30 = ileri(i + 1, 30); if(a7 && a30) A.push({ a7, a30 }); }
+        // (b) son 2 gunde (12 mum) +%50 ustu, gun sonu kapanisinda giris
+        if(i >= 12 && i - sb > 42 && c[i]/c[i - 12] - 1 >= .5 && v.slice(i - 12, i).reduce((t, x) => t + x, 0) > 2e6){ sb = i; const b7 = ileri(i, 7), b30 = ileri(i, 30); if(b7 && b30) B.push({ a7:b7, a30:b30 }); } } } }));
+  const yz = (X, f) => (X.filter(f).length/X.length*100).toFixed(1) + "%";
+  for(const [ad, X] of [["(a) tek mumda +%40 pompa sonrasi", A], ["(b) 2 gunde +%50 ustu yukselmis", B]]){ console.log(`${ad}: ${X.length} olay (2021+)`);
+    for(const g of ["a7", "a30"]) console.log(`  ${g === "a7" ? "7 gun" : "30 gun"}: 2x gorme ${yz(X, x => x[g].mx >= 2)} · 3x gorme ${yz(X, x => x[g].mx >= 3)} · 1,5x gorme ${yz(X, x => x[g].mx >= 1.5)} · -%50 gorme ${yz(X, x => x[g].mn <= -.5)} · -%30 gorme ${yz(X, x => x[g].mn <= -.3)} · sonunda artida ${yz(X, x => x[g].r > 0)} · sonunda medyan ${((v => v[Math.floor(v.length/2)])(X.map(x => x[g].r).sort((p, q2) => p - q2))*100).toFixed(1)}%`); } })().catch(e => console.log("HATA", e.message));
