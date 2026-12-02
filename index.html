@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.49";
+const SURUM_MORDOR = "v 6.50";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29944,6 +29944,12 @@ function rdEmirGuncelle(b){ const L = rdEmir(), o = L.find(x => x.b === b); if(!
   const c2 = prompt(`${b}: emrin tutarı (TL)?`, String(o.tl)); if(c2 === null) return; const tl = sayiCoz(c2 || "") || o.tl;
   (o.gecmis = o.gecmis || []).push({ t:Date.now(), lim:o.lim, tl:o.tl }); o.lim = lim; o.tl = tl; o.dokundu = null; rdYaz("rdEmir", L);
   toast(`✏️ ${b} emri güncellendi: limit ${fmt(lim)} ₺ · ${Math.round(tl)} TL`); rdEmirYenile(true); }
+// v6.50 kartin ilk yandigi an: kart her taramada guncel veriyle yeniden cizilir; ilk yandigi saat ve TL fiyati saklanir, "o zamandan beri" farki gosterilir (karar kurali degil, bilgi)
+function rdIlk(x){ let M = {}; try{ M = rdOku("rdIlk", {}) || {}; }catch(e){} const n = Date.now(); for(const k of Object.keys(M)) if(n - M[k].t > 24*3600000) delete M[k];
+  const f = x.ftl || (x.f && RD.kur ? x.f*RD.kur : null); if(!M[x.b] && f > 0 && x.tur === "erken"){ M[x.b] = { t:n, f }; } try{ rdYaz("rdIlk", M); }catch(e){} return M[x.b] ? { ...M[x.b], simdi:f } : null; }
+{ const eski = rdKart; rdKart = function(x){ let h = eski.apply(this, arguments); try{ const I = rdIlk(x); if(I && I.simdi){ const fark = (I.simdi/I.f - 1)*100, dk = Math.round((Date.now() - I.t)/60000), sa = dk >= 60 ? `${Math.floor(dk/60)} sa ${dk % 60} dk` : `${dk} dk`, fm = v => (+v).toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 6 : v < 100 ? 4 : 2 });
+      const satir = `<div class="v650I">⏱️ İlk yandı <b>${sa} önce</b> · ${fm(I.f)} ₺ → şimdi ${fm(I.simdi)} ₺ <b class="${fark >= 0 ? "art" : "az"}">${fark >= 0 ? "+" : ""}${fark.toFixed(1).replace(".", ",")}%</b>${fark >= 7 ? " · <small>ilk fiyattan +%7 zaten görülmüş</small>" : ""}</div>`; h = h.replace('<p class="rdKN">', satir + '<p class="rdKN">'); } }catch(e){} return h; }; }
+{ const st = document.createElement("style"); st.textContent = `.v650I{font-size:12.5px;color:#C9C7CE;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.04);margin:6px 0}`; document.head.appendChild(st); }
 { const eskiA = v641AltinHtml; v641AltinHtml = function(){ return v642SicramaHtml() + eskiA(); }; }
 { const st = document.createElement("style"); st.textContent = `.v642R{font-size:12.5px;padding:6px 10px;border-radius:10px;background:rgba(255,154,90,.06);border:1px solid rgba(255,154,90,.22);margin:6px 0;color:#E9D7CB}.v642R.orta{border-color:rgba(255,154,90,.5);background:rgba(255,154,90,.1)}.v642R.ust{border-color:#FF9A5A;background:rgba(255,154,90,.18)}.v642R b{color:#FFB487}
 .v642K{border-color:#FF9A5A!important;background:linear-gradient(135deg,rgba(255,154,90,.16),rgba(255,154,90,.04))!important;box-shadow:0 0 22px rgba(255,154,90,.18)!important}.v642T{background:#FF9A5A!important}`; document.head.appendChild(st); }
