@@ -119,7 +119,9 @@ async function haberYukle(eski){ const H = { t:Date.now(), listing:[], dex:[], u
     sb("piyasa_analiz?kaynak=eq.upbitDuyuru&order=created_at.desc&limit=3&select=veri").catch(() => [])]);
   // Upbit (Kore): yeni KRW pazari acilmasi = listeleme (en guclu pompa tetiklerinden). Market listesini onceki turla karsilastir; uygulamanin Turkiye'den okudugu duyurular da eklenir
   const krw = Array.isArray(UM) ? UM.filter(m => /^KRW-/.test(m.market)).map(m => m.market.slice(4)) : null; H.kaynak.upbitPazar = UM?._hata ? "hata " + UM._hata : krw?.length;
-  if(krw){ H.upbitSet = krw; if(eski?.upbitSet?.length){ const once = new Set(eski.upbitSet); krw.filter(c => !once.has(c)).forEach(c => H.listing.push({ borsa:"Upbit", baslik:`Upbit KRW pazarı açıldı: ${c}`, coin:[c], t:Date.now() })); } }
+  // v6.65 "ilk erisim": KRW'den once Upbit'te BTC/USDT pazari yoksa Koreli alici bu coine ilk kez erisiyor (2 Ara testi, 13 olay: ort +%8,8, medyan -%0,7; varsa 18 olay ort -%0,5)
+  const upTum = Array.isArray(UM) ? UM.map(m => m.market) : null; if(upTum) H.upbitTum = upTum; else if(eski?.upbitTum) H.upbitTum = eski.upbitTum; const eskiTum = eski?.upbitTum?.length ? new Set(eski.upbitTum) : null, simdiTum = new Set(H.upbitTum || []);
+  if(krw){ H.upbitSet = krw; if(eski?.upbitSet?.length){ const once = new Set(eski.upbitSet); krw.filter(c => !once.has(c)).forEach(c => H.listing.push({ borsa:"Upbit", baslik:`Upbit KRW pazarı açıldı: ${c}`, coin:[c], t:Date.now(), ilk:eskiTum ? !(eskiTum.has("BTC-" + c) || eskiTum.has("USDT-" + c)) : null })); } }
   else if(eski?.upbitSet) H.upbitSet = eski.upbitSet;
   // v6.19 KORE IZI: yeni KRW pazari ilk goruldugu an kalici kaydedilir (Upbit + Bithumb). Test: pazar listede DUYURUDA mi ACILISTA mi beliriyor?
   //   (geriye donuk: Binance fiyati Kore acilisindan onceki 3 saatte ort. +%32; acilistan 60 dk once girmek +%13/1sa, acilista girmek -%8/12sa)
@@ -133,8 +135,8 @@ async function haberYukle(eski){ const H = { t:Date.now(), listing:[], dex:[], u
     for(const l of yeniK){ try{ const c0 = l.coin[0]; for(const c of [...new Set([c0, c0.replace(/\d+$/, "")])].filter(Boolean)){ const p = await J(`${BN}/api/v3/ticker/24hr?symbol=${c}USDT`); if(!(+p?.lastPrice > 0)) continue;
         l.bn = c; l.f = +p.lastPrice; l.ch24 = p.priceChangePercent != null ? +(+p.priceChangePercent).toFixed(1) : null; l.ftl = kurK ? +(l.f*kurK).toPrecision(4) : null;
         const k = await J(`${BN}/api/v3/klines?symbol=${c}USDT&interval=1h&limit=3`); if(Array.isArray(k) && k.length === 3) l.ch2 = +((l.f/+k[0][1] - 1)*100).toFixed(1); break; } }catch(e){} }
-    if(yeniK.length) await sb("piyasa_analiz", "POST", yeniK.map(l => ({ user_id:UID, sembol:"KORE:" + l.coin[0], kaynak:"koreYeniPazar", veri:{ borsa:l.borsa, c:l.coin[0], bn:l.bn ?? null, ch2:l.ch2 ?? null, tur:/KRW pazarı açıldı/.test(l.baslik) ? "pazar" : "duyuru", baslik:String(l.baslik).slice(0, 140), gor:l.t, botGor:Date.now(), f:l.f ?? null, ch24:l.ch24 ?? null } }))); }catch(e){ console.log("kore izi:", e.message); }
-  (UPC || []).flatMap(x => x.veri?.L || []).forEach(o => { if(o?.coin?.length && !H.listing.some(l => l.borsa === "Upbit" && l.coin.join() === o.coin.join())) H.listing.push({ borsa:"Upbit", baslik:o.baslik, coin:o.coin, t:o.t }); });
+    if(yeniK.length) await sb("piyasa_analiz", "POST", yeniK.map(l => ({ user_id:UID, sembol:"KORE:" + l.coin[0], kaynak:"koreYeniPazar", veri:{ borsa:l.borsa, c:l.coin[0], bn:l.bn ?? null, ch2:l.ch2 ?? null, ilk:l.ilk ?? null, tur:/KRW pazarı açıldı/.test(l.baslik) ? "pazar" : "duyuru", baslik:String(l.baslik).slice(0, 140), gor:l.t, botGor:Date.now(), f:l.f ?? null, ch24:l.ch24 ?? null } }))); }catch(e){ console.log("kore izi:", e.message); }
+  (UPC || []).flatMap(x => x.veri?.L || []).forEach(o => { if(o?.coin?.length && !H.listing.some(l => l.borsa === "Upbit" && l.coin.join() === o.coin.join())) H.listing.push({ borsa:"Upbit", baslik:o.baslik, coin:o.coin, t:o.t, ilk:simdiTum.size ? !(simdiTum.has("BTC-" + o.coin[0]) || simdiTum.has("USDT-" + o.coin[0])) : null }); });
   (eski?.listing || []).forEach(o => { if(Date.now() - o.t < 7*86400000 && !H.listing.some(l => l.borsa === o.borsa && l.coin.join() === o.coin.join())) H.listing.push(o); });
   const bnL = BN1?.data?.catalogs?.[0]?.articles || BN1?.data?.articles || []; H.kaynak.binance = BN1?._hata ? "hata " + BN1._hata : bnL.length;
   bnL.forEach(a => { const c = coinAl(a.title); if(c.length && !/delist|remov|deprecat|cease|suspend|halt|terminat|monitoring tag/i.test(a.title) && /\bwill list\b|\blisting\b|will add|launchpool|hodler|will open trading/i.test(a.title) && +a.releaseDate > 0) H.listing.push({ borsa:"Binance", baslik:a.title, coin:c, t:+a.releaseDate }); });   // v6.8: "delist" de "list" iceriyordu; tarihsiz duyuru otomatik giris yapmaz
@@ -1907,7 +1909,7 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
     if(!V){ V = WP.vapidUret(); await sb("bildirim_anahtar", "POST", { id:1, pub:V.pub, jwk:V.jwk }, { Prefer:"return=minimal" }); console.log("bildirim: yeni anahtar cifti uretildi"); } }
   catch(e){ if(!eski.kurulumYok) console.log("bildirim kapali (Supabase'de bildirim-kurulum.sql calistirilmamis):", e.message.slice(0, 120)); return { ...eski, kurulumYok:true, t:now }; }
   const A = (await sb("bildirim_abone?select=*").catch(() => [])) || [], U = [...new Set(A.map(a => a.user_id))];
-  if(!A.length) return { pub:V.pub, gonderilen:gon, t:now, abone:0 };
+  if(!A.length) return { pub:V.pub, gonderilen:gon, t:now, abone:0, gecmis:eski.gecmis || [] };
   const ay = {}; try{ (await sb(`piyasa_ayar?user_id=in.(${U.join(",")})&select=user_id,veri`) || []).forEach(r => ay[r.user_id] = r.veri?.bildirim || {}); }catch(e){}
   const olay = [];   // { kim:null|uid, kat, key, baslik, govde, git, acil }
   // --- herkes icin: piyasa havasi
@@ -1928,7 +1930,7 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   // --- v6.19 Kore listelemesi: Upbit/Bithumb'da yeni KRW pazari (en guclu pompa tetikleyicisi; gecmiste Binance fiyati Kore acilisindan onceki 3 saatte ort. +%32)
   { const MYk = new Set(x.midasYok || []); (x.yeniD?.haber?.listing || []).filter(o => /Upbit|Bithumb/.test(o.borsa) && now - o.t < 40*60000).forEach(o => { const pz = /KRW pazarı açıldı/.test(o.baslik), bn = o.bn || null, f = v => (v >= 0 ? "+" : "") + String(v).replace(".", ",") + "%";
       olay.push({ kat:"radar", key:`kore|${o.borsa}|${o.coin[0]}`, baslik:`🇰🇷 ${o.borsa} ${pz ? "yeni KRW pazarı" : "listeleme duyurusu"}: ${o.coin.join(", ")}${bn && bn !== o.coin[0] ? ` (Binance/Midas'ta: ${bn})` : ""}`,
-        govde:[bn ? `${bn}: son 2 saatte ${o.ch2 != null ? f(o.ch2) : "?"}${o.ftl ? ` · şimdi ~${String(o.ftl).replace(".", ",")} ₺` : ""}${MYk.has(bn) ? " · Midas'ta yok işaretli" : ""}` : "Binance'te yok (Midas'ta da muhtemelen yok)", pz ? "Pazar listede göründü, işlemler yakında başlar" : "Açılış saati duyuruda yazar", "Test (31 Upbit listelemesi): duyurudan 15 dk sonra girip açılışta satan medyan −%0,9, kazanan %42; kazancı 3 şanslı olay taşıyor. Kovalama."].join(" · "), git:"piyasa:radar" }); }); }
+        govde:[bn ? `${bn}: son 2 saatte ${o.ch2 != null ? f(o.ch2) : "?"}${o.ftl ? ` · şimdi ~${String(o.ftl).replace(".", ",")} ₺` : ""}${MYk.has(bn) ? " · Midas'ta yok işaretli" : ""}` : "Binance'te yok (Midas'ta da muhtemelen yok)", pz ? "Pazar listede göründü, işlemler yakında başlar" : "Açılış saati duyuruda yazar", o.borsa === "Upbit" && o.ilk === true ? "🆕 Upbit'te ilk kez erişim (geçmişte 13 olay: duyuru+5 dk al, açılışta sat ort +%8,8 ama medyan −%0,7)" : o.borsa === "Upbit" && o.ilk === false ? "Upbit'te BTC/USDT pazarı zaten vardı (geçmişte 18 olay: ort −%0,5)" : "", "Açılışta alma (geçmişte hep eksi). Kovalama."].filter(Boolean).join(" · "), git:"piyasa:radar" }); }); }
   // --- v6.57 vurgun modu: erken aday alarmi (gece de gelir)
   { const Vg = x.yeniD?.vurgun; if(Vg?.yeni?.length && now - (Vg.yeniT || 0) < 40*60000) olay.push({ kat:"radar", gece:true, key:`vurgun|${Vg.yeni.map(o => o.b).join(",")}|${Vg.yeniT}`, baslik:`🚂 Vurgun adayı: ${Vg.yeni.map(o => o.b).join(", ")}`, govde:Vg.yeni.map(o => `${o.b} 24s ${o.r24 >= 0 ? "+" : ""}${o.r24}% · 3g ${o.r3 >= 0 ? "+" : ""}${o.r3}% · RSI ${o.rsi} · ${o.kay.join(" + ")}`).join(" | ") + " · Plan: dolunca stop −%8, satış +%10", git:"piyasa:radar" }); }
   // --- Petrol radari: yeni USO/BNO sinyali (gun sonu kapanisla)
@@ -1973,8 +1975,10 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   let n = 0, sil = 0; const sessiz = (a) => { const [b, s] = a.sessiz || [23, 8]; return b > s ? (T.h >= b || T.h < s) : (T.h >= b && T.h < s); };
   // v6.11: anahtar ancak en az bir cihaz kabul edince (ya da hedef cihaz yoksa) "gonderildi" sayilir; gecici hata (5xx/ag) sonraki turda tekrar denenir (olay tazeyse)
   const radarOk = { ...(eski.radarOk || {}) }, hataS = { ...(eski.hata || {}) };
+  const gecmis = (eski.gecmis || []).filter(g => now - g.t < 48*3600e3);   // v6.65: gonderilen bildirimlerin metni (uygulamada "Son bildirimler" kutusu)
   for(const o of olay){ if(gon[o.key]) continue; const hedef = A.filter(a => (!o.kim || a.user_id === o.kim)).filter(a => { const s = ay[a.user_id] || {}; if(s.acik === false || s[o.kat] === false) return false; return o.kat === "alarm" || o.gece || !sessiz(s); });
     let ok = 0, gecici = 0; for(const a of hedef){ try{ const st = await WP.gonder(a, { baslik:o.baslik, govde:o.govde, git:o.git, tag:o.key.split("|")[0], acil:o.acil }, V); if(st === 404 || st === 410){ await sb(`bildirim_abone?id=eq.${a.id}`, "DELETE").catch(() => {}); sil++; } else if(st >= 200 && st < 300){ n++; ok++; } else { gecici++; console.log("bildirim cevap", st); } }catch(e){ gecici++; console.log("bildirim gonderilemedi:", e.message); } }
+    if(ok) gecmis.push({ t:now, kat:o.kat, baslik:String(o.baslik).slice(0, 160), govde:String(o.govde || "").slice(0, 400), git:o.git || null });
     if(ok || !gecici){ gon[o.key] = now; delete hataS[o.key]; if(ok && /^radar\|/.test(o.key)) o.key.split("|")[1].split(",").forEach(b => radarOk[b] = now); }
     else { hataS[o.key] = (hataS[o.key] || 0) + 1; if(hataS[o.key] >= 4){ gon[o.key] = now; console.log("bildirim 4 denemede gitmedi, birakildi:", o.key); } } }
   Object.keys(radarOk).forEach(k => { if(now - radarOk[k] > 2*86400000) delete radarOk[k]; }); Object.keys(hataS).forEach(k => { if(!olay.some(o => o.key === k)) delete hataS[k]; });
@@ -1982,7 +1986,7 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   for(const a of A.filter(a => a.test)){ try{ await WP.gonder(a, { baslik:"✅ Bildirimler çalışıyor", govde:"Bay Pipo seni buradan haberdar edecek.", git:"ayarlar" }, V); await sb(`bildirim_abone?id=eq.${a.id}`, "PATCH", { test:false }, { Prefer:"return=minimal" }); n++; }catch(e){} }
   Object.keys(gon).forEach(k => { if(now - gon[k] > 4*86400000) delete gon[k]; });
   if(olay.length || n) console.log(`bildirim: ${olay.length} olay, ${n} gonderim, ${A.length} cihaz${sil ? `, ${sil} eski cihaz silindi` : ""}`);
-  return { pub:V.pub, gonderilen:gon, t:now, abone:A.length, son:n, radarOk, hata:hataS }; }
+  return { pub:V.pub, gonderilen:gon, t:now, abone:A.length, son:n, radarOk, hata:hataS, gecmis:gecmis.slice(-60) }; }
 /* ---------- ana akis ---------- */
 (async () => {
   if(process.env.BG_EGIT){ await bgEgit(); return; }
