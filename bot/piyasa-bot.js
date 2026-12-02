@@ -858,7 +858,7 @@ async function vurgunTara(){ const B = BULUT; if(!B) return; const simdi = Date.
       const c = r.map(m => +m[4]), n = c.length, f = c[n - 1], q = r.slice(-6).reduce((t, m) => t + +m[7], 0); if(q < 3e5) return;
       const r24 = f/c[n - 7] - 1, r3 = f/c[n - 19] - 1, rs = rsi(c, 14)[n - 1], kirmizi = f < +r[n - 1][1];
       let r15 = null, r1 = null; try{ const m = await jget(`${BN}/api/v3/klines?symbol=${s}&interval=5m&limit=13`); if(Array.isArray(m) && m.length === 13){ const z = +m[12][4]; r15 = z/+m[9][1] - 1; r1 = z/+m[0][1] - 1; } }catch(e){}
-      const dusuyor = (r15 != null && r15 < -.005) || (r1 != null && r1 < -.01);   // v6.73: alarm ani fiyat son 15 dk / 1 sa dusuyorsa alarm yok (kirmizi mumda alarm gelmesin)
+      const dusuyor = r15 != null && r15 < -.01 && r1 != null && r1 < 0;   // v6.73: alarm ani fiyat son 15 dk / 1 sa dusuyorsa alarm yok (kirmizi mumda alarm gelmesin)
       const sinif = r3 >= .5 || r24 >= .4 ? "ucmus" : r24 <= -.1 ? "dusuyor" : rs >= 85 || r3 >= .3 || r24 >= .2 ? "sicak" : "erken";
       const gr = o.kay.map(k => /^Gecko #(\d+)/.exec(k)).filter(Boolean).map(m => +m[1])[0], guclu = o.kay.some(k => k === "sıçrama" || k === "altın" || k === "erken kart") || (gr <= 10 && r24 > .02);
       const cift = o.kay.some(k => /^sıçrama/.test(k)) && o.kay.some(k => /erken kart|^altın/.test(k));   // v6.70 cifte sinyal: radar (hacim patlamasi) + sicrama modeli ayni anda
