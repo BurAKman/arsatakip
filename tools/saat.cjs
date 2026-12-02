@@ -1,7 +1,0 @@
-const BN = "https://data-api.binance.vision", J = async u => (await fetch(u)).json();
-(async () => { const T = await J(`${BN}/api/v3/ticker/24hr`), S = T.filter(x => /USDT$/.test(x.symbol) && !/^(USDC|FDUSD|TUSD|BTC|ETH)USDT$/.test(x.symbol)).sort((a, b) => +b.quoteVolume - +a.quoteVolume).slice(10, 110).map(x => x.symbol);
-  const ag = (sem, A) => async () => { let st = Date.now() - 60*864e5; const K = []; while(st < Date.now()){ const r = await J(`${BN}/api/v3/klines?symbol=${sem}&interval=1h&startTime=${st}&limit=1000`); if(!r.length) break; K.push(...r); st = +r[r.length - 1][0] + 36e5; if(r.length < 1000) break; } for(const k of K){ const h = (new Date(+k[0]).getUTCHours() + 3) % 24, d = Math.abs(+k[4]/+k[1] - 1); A[h].q += +k[7]; A[h].d += d; A[h].n++; } };
-  const B = Array.from({ length:24 }, () => ({ q:0, d:0, n:0 })), AL = Array.from({ length:24 }, () => ({ q:0, d:0, n:0 }));
-  await ag("BTCUSDT", B)(); for(let i = 0; i < S.length; i += 10) await Promise.all(S.slice(i, i + 10).map(s => ag(s, AL)()));
-  const nb = B.reduce((t, x) => t + x.q, 0)/24, na = AL.reduce((t, x) => t + x.q, 0)/24, da = AL.reduce((t, x) => t + x.d/x.n, 0)/24;
-  for(let h = 0; h < 24; h++) console.log(`SAAT ${String(h).padStart(2, "0")}:00 TR · BTC hacim ${(B[h].q/nb*100).toFixed(0)}% · altcoin hacim ${(AL[h].q/na*100).toFixed(0)}% · altcoin ort. saatlik hareket ${(AL[h].d/AL[h].n/da*100).toFixed(0)}%`); })();
