@@ -1,0 +1,10 @@
+const BN = "https://data-api.binance.vision", J = async u => (await fetch(u)).json();
+(async () => { const kur = +(await J(`${BN}/api/v3/ticker/price?symbol=USDTTRY`)).price;
+  for(const s of ["MEMEUSDT", "ATMUSDT", "VANAUSDT"]){ const T = await J(`${BN}/api/v3/ticker/24hr?symbol=${s}`); console.log(`\n### ${s} fiyatTL ${(+T.lastPrice*kur).toPrecision(5)} 24s %${(+T.priceChangePercent).toFixed(1)} 24sY ${(+T.highPrice*kur).toPrecision(5)} 24sD ${(+T.lowPrice*kur).toPrecision(5)} hacim24 ${(+T.quoteVolume/1e6).toFixed(2)}M$`);
+    const H = await J(`${BN}/api/v3/klines?symbol=${s}&interval=1h&limit=26`); console.log("1S " + H.map(k => `${new Date(+k[0] + 3*36e5).toISOString().slice(11, 13)}:${(+k[4]*kur).toPrecision(4)}(${(+k[7]/1e3).toFixed(0)}k,a%${(+k[10]/+k[7]*100).toFixed(0)})`).join(" "));
+    const M = await J(`${BN}/api/v3/klines?symbol=${s}&interval=5m&limit=12`); console.log("5D " + M.map(k => `${new Date(+k[0] + 3*36e5).toISOString().slice(11, 16)}:${(+k[4]*kur).toPrecision(4)}(${(+k[7]/1e3).toFixed(0)}k,a%${(+k[10]/+k[7]*100).toFixed(0)})`).join(" "));
+    const D = await J(`${BN}/api/v3/depth?symbol=${s}&limit=500`), f = +T.lastPrice, top = (L, a, b) => L.filter(([p]) => +p >= a && +p <= b).reduce((t, [p, q]) => t + +p*+q, 0);
+    console.log("DER " + [.01, .03, .05].map(y => `%${y*100}: alis ${(top(D.bids, f*(1 - y), f)/1e3).toFixed(0)}k satis ${(top(D.asks, f, f*(1 + y))/1e3).toFixed(0)}k`).join(" | "));
+    const big = (L) => [...L].sort((a, b) => +b[0]*+b[1] - +a[0]*+a[1]).slice(0, 4).map(([p, q]) => `${(+p*kur).toPrecision(4)}:${(+p*+q/1e3).toFixed(0)}k`).join(" ");
+    console.log("DUVAR alis " + big(D.bids.filter(([p]) => +p > f*.9)) + " || satis " + big(D.asks.filter(([p]) => +p < f*1.1)));
+    const K4 = await J(`${BN}/api/v3/klines?symbol=${s}&interval=4h&limit=40`), c = K4.map(k => +k[4]); let g = 0, l = 0; for(let i = c.length - 14; i < c.length; i++){ const d = c[i] - c[i - 1]; if(d > 0) g += d; else l -= d; } console.log(`RSI4s~${(100 - 100/(1 + g/(l || 1e-9))).toFixed(0)} 3g %${((c[c.length - 1]/c[c.length - 19] - 1)*100).toFixed(1)}`); } })();
