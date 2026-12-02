@@ -813,9 +813,9 @@ async function bulutRadar(eskiDurum){ const B = BULUT = { gor:{}, satGor:{}, tep
     const UT = +(T.find(x => x.symbol === "USDTTRY")?.lastPrice) || 0;   // v6.11: TL fiyat = coin/USDT x guncel USDT/TRY x (PC'nin olctugu TR primi); kur yoksa ya da eskiyse SAT uretilmez
     for(const o of V?.L || []){ if(o.durum === "SAT" || B.satGor[o.b + "|" + o.t]) continue; const y = FY[o.b]; if(!(y?.f > 0) || !(o.oran > 0)) continue;
       const prim = o.kur > 0 ? o.oran/o.kur : null, f = UT > 0 && prim ? y.f*UT*prim : (o.kurT && simdi - o.kurT < 2*3600000 ? y.f*o.oran : null); if(!(f > 0)) continue; const tepe = B.tepe[o.b + "|" + o.t] = Math.max(B.tepe[o.b + "|" + o.t] || 0, o.tepe || o.giris, f), kz = f/o.giris - 1, tepeK = tepe/o.giris - 1; let neden = null;
-      const bMod = (+o.tl || 0)/2*(1 - (+o.sl || .07)) >= 250, key = o.b + "|" + o.t; B.yarim = B.yarim || {};
-      if(bMod && (tepeK >= .07 || B.yarim[key])){   // v6.42 B cikisi: yarisi +%7'de, kalan yarisi son iki tamamlanmis 4 saatlik mumun dibi (yalniz yukari), en gec 10 gun
-        const Y = B.yarim[key] || (B.yarim[key] = { t:simdi, iz:0, bildirildi:false });
+      const bMod = !!o.yarim || (+o.tl || 0)/2*(1 - (+o.sl || .07)) >= 250, key = o.b + "|" + o.t; B.yarim = B.yarim || {};
+      if(bMod && (tepeK >= .07 || B.yarim[key] || o.yarim)){   // v6.42 B cikisi: yarisi +%7'de, kalan yarisi son iki tamamlanmis 4 saatlik mumun dibi (yalniz yukari), en gec 10 gun
+        const Y = B.yarim[key] || (B.yarim[key] = { t:simdi, iz:0, bildirildi:!!o.yarim }); if(o.yarim && +o.iz > 0) Y.iz = Math.max(Y.iz || 0, +o.iz);   // v6.48: elle yarisi satildiysa 'yarisini sat' bildirimi gitmez, stop uygulamadakinden asagi inmez
         try{ const K4 = await jget(`${BN}/api/v3/klines?symbol=${y.s}&interval=4h&limit=4`), tam = K4.filter(k => +k[6] < simdi).slice(-2); if(tam.length === 2){ const iz = Math.min(...tam.map(k => +k[3]))*(f/y.f); Y.iz = Math.max(Y.iz || 0, iz, o.giris*(1 - (+o.sl || .07))); } }catch(e){} if(!(Y.iz > 0)) Y.iz = o.giris*(1 - (+o.sl || .07));
         if(!Y.bildirildi){ Y.bildirildi = true; sat.push({ b:o.b, neden:`🟡 YARISINI SAT: +%7 geldi (tepe +%${(tepeK*100).toFixed(1)}) · kalan yarı iz süren stopla devam`, kz:+(kz*100).toFixed(1), tl:o.tl, bulut:1, yarim:1 }); }
         if(Y.iz > 0 && f <= Y.iz) neden = `kalan yarı: iz süren stop (${Y.iz.toPrecision(5)} ₺) kırıldı`; else if(simdi - o.t > 10*86400000) neden = "kalan yarı: 10 gün doldu"; }
