@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.57";
+const SURUM_MORDOR = "v 6.58";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30029,6 +30029,40 @@ function v657VurgunHtml(){ const V = v3Dur()?.bulut?.vurgun; if(!V?.bit) return 
   return `<details class="v657K" ${rdOku("v657Acik", true) ? "open" : ""} ontoggle="rdYaz('v657Acik', this.open)"><summary>🚂 <b>Vurgun modu</b> <small class="soluk">${aktif ? `${ks} · 15 dk'da bir tarar · son ${V.t ? Math.round((simdi - V.t)/6e4) + " dk önce" : "—"}` : "bitti · karne aşağıda"}</small></summary>
     ${aktif ? `<small class="soluk v657Kural">Kurallar: işlem başı en fazla 1.000 TL · aynı anda en fazla 2 coin · dolunca stop −%8, satış +%10 (ya da yarısı +%7, yarısı +%15) · düşene ekleme yok · günlük −300 TL'de o gün biter · toplam −750 TL'de mod biter.</small>${listeler}` : ""}${karne}</details>`; }
 { const eskiA = v641AltinHtml; v641AltinHtml = function(){ return v657VurgunHtml() + eskiA(); }; }
+/* v6.58 AKIS KUTUSU: radar kartlarinda ve coin detayinda canli alim-satim durumu (Binance spot, 60 sn onbellek). Gercek anlik veri; yon tahmini degil, ongorusu test edilmedi. */
+const V658 = {};
+async function v658Veri(s){ const o = V658[s]; if(o?.f && Date.now() - o.t < 55000) return o; if(o?.p) return o.p;
+  const p = (async () => { const B = "https://api.binance.com/api/v3", J = u => fetch(B + u).then(r => r.ok ? r.json() : null);
+    const [H, M, D] = await Promise.all([J(`/klines?symbol=${s}&interval=1h&limit=25`), J(`/klines?symbol=${s}&interval=5m&limit=12`), J(`/depth?symbol=${s}&limit=100`)]);
+    if(!Array.isArray(H) || H.length < 6 || !Array.isArray(M) || M.length < 4) throw new Error("veri yok");
+    const q = k => +k[7], tb = k => +k[10], once = H.slice(0, -1).map(q), nor = once.reduce((t, v) => t + v, 0)/once.length;
+    const s1 = M.reduce((t, k) => t + q(k), 0), a1 = M.reduce((t, k) => t + tb(k), 0), M3 = M.slice(-3), s15 = M3.reduce((t, k) => t + q(k), 0), a15 = M3.reduce((t, k) => t + tb(k), 0), f = +M[M.length - 1][4], f1 = +M[0][1];
+    let dA = 0, dS = 0, wA = null, wS = null;
+    for(const [pp, qq] of D?.bids || []){ const v = +pp*+qq; if(+pp >= f*.98) dA += v; if(+pp >= f*.95 && (!wA || v > wA.v)) wA = { p:+pp, v }; }
+    for(const [pp, qq] of D?.asks || []){ const v = +pp*+qq; if(+pp <= f*1.02) dS += v; if(+pp <= f*1.05 && (!wS || v > wS.v)) wS = { p:+pp, v }; }
+    const r = { t:Date.now(), f, k:nor > 0 ? s1/nor : null, a1:s1 ? a1/s1 : null, a15:s15 ? a15/s15 : null, d1:f1 ? f/f1 - 1 : null, s1, dA, dS, wA, wS, defter:!!D?.bids };
+    V658[s] = r; return r; })();
+  V658[s] = { ...(o || {}), p }; try{ return await p; }catch(e){ if(V658[s]) delete V658[s].p; throw e; } }
+function v658Durum(r){ const k = r.k, a1 = r.a1 ?? .5, a15 = r.a15 ?? .5, d = r.d1 ?? 0;
+  if(k == null) return ["⚪", "veri az"];
+  if(k >= 3 && a1 >= .55 && d > 0) return ["🔥", "Büyük giriş: hacim yüksek, alıcılar önde"];
+  if(k >= 1.5 && a15 <= .42 && d < 0) return ["🔻", "Satış baskısı: hacim yüksek, satıcılar önde"];
+  if(k >= 1.5 && a1 >= .55) return ["🟢", "Alıcılar önde, hacim artıyor"];
+  if(k >= 1.5) return ["🌪️", "Hareketli: hacim yüksek, taraflar dengeli"];
+  if(k < .7) return ["🧊", "Durgun: hacim normalin altında"];
+  return ["⚖️", "Dengeli"]; }
+function v658Html(r, o){ const [ik, mt] = v658Durum(r), d$ = v => v >= 1e6 ? (v/1e6).toFixed(1).replace(".", ",") + "M$" : Math.round(v/1e3) + "k$", tl = p => { const v = p*o; return v.toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 6 : v < 100 ? 4 : 2 }) + " ₺"; }, yz = v => v == null ? "—" : "%" + Math.round(v*100);
+  const d1 = r.d1 == null ? "—" : `<b class="${r.d1 >= 0 ? "art" : "az"}">${r.d1 >= 0 ? "+" : "−"}%${Math.abs(r.d1*100).toFixed(1).replace(".", ",")}</b>`, k = r.k == null ? "—" : (r.k >= 10 ? Math.round(r.k) : r.k.toFixed(1).replace(".", ",")) + "x";
+  const den = r.dA + r.dS > 0 ? Math.round(r.dA/(r.dA + r.dS)*100) : null;
+  return `<div class="v658"><b>${ik} ${mt}</b><span>Son 1 saat: hacim <b>${k}</b> normal · alıcı <b>${yz(r.a1)}</b> (son 15 dk ${yz(r.a15)}) · fiyat ${d1}</span>${r.defter ? `<span>Emir defteri ±%2: alış ${d$(r.dA)} / satış ${d$(r.dS)}${den != null ? ` (alış %${den})` : ""}${r.wA ? ` · alış duvarı ${tl(r.wA.p)} (${d$(r.wA.v)})` : ""}${r.wS ? ` · satış duvarı ${tl(r.wS.p)} (${d$(r.wS.v)})` : ""}</span>` : ""}<small>Anlık durum, tahmin değil · ${Math.max(0, Math.round((Date.now() - r.t)/1000))} sn önce</small></div>`; }
+async function v658Doldur(el){ const s = el.dataset.s, o = +el.dataset.o || RD.kur || PZ.usd || 1; try{ const r = await v658Veri(s); if(el.isConnected) el.innerHTML = v658Html(r, o); }catch(e){ if(el.isConnected && !el.querySelector(".v658")) el.innerHTML = `<small class="soluk">akış verisi alınamadı (Binance spot'ta yok olabilir)</small>`; } }
+function v658Tara(){ if(document.hidden) return; document.querySelectorAll(".v658A").forEach(el => { if(Date.now() - (+el.dataset.t || 0) > 58000){ el.dataset.t = Date.now(); v658Doldur(el); } }); }
+setInterval(v658Tara, 4000);
+const v658Yer = (s, o) => { const c = V658[s], taze = c?.f && Date.now() - c.t < 120000; return `<div class="v658A" data-s="${esc(s)}" data-o="${o}" data-t="${taze && Date.now() - c.t < 55000 ? c.t : 0}">${taze ? v658Html(c, o) : `<small class="soluk">📡 akış yükleniyor…</small>`}</div>`; };
+{ const eski = rdKart; rdKart = function(x){ let h = eski.apply(this, arguments); try{ const s = x.s || x.b + "USDT", o = x.ftl && x.f ? x.ftl/x.f : (RD.kur || PZ.usd || 1); if(h.includes('<p class="rdKN">')) h = h.replace('<p class="rdKN">', v658Yer(s, o) + '<p class="rdKN">'); }catch(e){} return h; }; }
+{ const eski = pzdMasaCiz; pzdMasaCiz = function(){ const r = eski.apply(this, arguments); try{ const k = document.getElementById("pzdMasa"), s = PZD.s; if(k && s && pzTur(s.k) === "KRIPTO" && !k.querySelector(".v658A")){ const h = `<div class="v658D"><small>📡 ŞU AN ALIM-SATIM · Binance, dakikada bir yenilenir</small>${v658Yer(s.bn || pzKod(s.k) + "USDT", RD.kur || PZ.usd || 1)}</div>`, is = k.querySelector(".pzdIs"); if(is) is.insertAdjacentHTML("afterend", h); else k.insertAdjacentHTML("afterbegin", h); setTimeout(v658Tara, 50); } }catch(e){} return r; }; }
+setTimeout(v658Tara, 300);
+{ const st = document.createElement("style"); st.textContent = `.v658A{margin:6px 0 4px}.v658{display:flex;flex-direction:column;gap:3px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);font-size:11.5px;line-height:1.4}.v658>b{font-size:12px}.v658>span{color:#C9C7CE}.v658>small{color:#8E8C93;font-size:10.5px}.v658D{padding:10px 12px;border-radius:12px;background:rgba(255,200,90,.05);border:1px solid rgba(255,200,90,.28);margin-bottom:10px;display:flex;flex-direction:column;gap:6px}.v658D>small:first-child{font-size:11px;font-weight:800;letter-spacing:.04em;color:#F3CF86}`; document.head.appendChild(st); }
 { const st = document.createElement("style"); st.textContent = `.v657K{padding:10px 13px;border-radius:14px;border:1px solid rgba(255,140,60,.55);background:rgba(255,140,60,.07);display:flex;flex-direction:column;gap:8px}.v657K summary{cursor:pointer;font-size:13.5px}.v657Kural{display:block;margin:6px 0 4px;font-size:11.5px;line-height:1.45}.v657G{margin-top:8px}.v657G>div:first-child{font-size:12.5px;margin-bottom:2px}.v657S{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;font-size:12.5px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}.v657S>small{grid-column:2 / -1;font-size:11px}`; document.head.appendChild(st); }
 { const st = document.createElement("style"); st.textContent = `.v656K{padding:10px 13px;border-radius:14px;border:1px solid rgba(110,160,255,.45);background:rgba(110,160,255,.06);display:flex;flex-direction:column;gap:8px}.v656K summary{cursor:pointer;font-size:13.5px}.v656K>small{display:block;margin-top:6px;font-size:11.5px;line-height:1.45}.v656S{display:grid;grid-template-columns:80px 1fr auto;gap:10px;align-items:center;font-size:12.5px;padding:7px 0;border-top:1px solid rgba(255,255,255,.06)}`; document.head.appendChild(st); }
 /* v6.27 BEKLEYEN EMIRLER: Midas'ta limit emir verilen coin radardan dusse de kaybolmaz. Kart bilgisi (hedefler) emir aninda saklanir; "✅ Doldu" ile takibe gecer. */
