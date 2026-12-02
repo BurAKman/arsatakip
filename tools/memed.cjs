@@ -1,0 +1,11 @@
+const BN = "https://data-api.binance.vision", J = async u => (await fetch(u)).json();
+(async () => { const kur = +(await J(`${BN}/api/v3/ticker/price?symbol=USDTTRY`)).price, t = x => (x*kur).toPrecision(4);
+  const M = await J(`${BN}/api/v3/klines?symbol=MEMEUSDT&interval=5m&limit=14`); console.log("5D " + M.map(k => `${new Date(+k[0] + 3*36e5).toISOString().slice(11, 16)} K${t(+k[4])} D${t(+k[3])} (${(+k[7]/1e3).toFixed(0)}k,a%${(+k[10]/+k[7]*100).toFixed(0)})`).join(" | "));
+  const D = await J(`${BN}/api/v3/depth?symbol=MEMEUSDT&limit=1000`), f = (+D.bids[0][0] + +D.asks[0][0])/2; console.log("FIYAT", t(f), "en iyi alis", t(+D.bids[0][0]), "en iyi satis", t(+D.asks[0][0]));
+  for(const y of [.01, .02, .03, .05, .08, .1, .15, .2]){ const a = D.bids.filter(([p]) => +p >= f*(1 - y)).reduce((s, [p, q]) => s + +p*+q, 0), b = D.asks.filter(([p]) => +p <= f*(1 + y)).reduce((s, [p, q]) => s + +p*+q, 0); console.log(`KUM %${y*100}: alis ${(a/1e3).toFixed(1)}k$ (${t(f*(1 - y))}'e kadar) | satis ${(b/1e3).toFixed(1)}k$ (${t(f*(1 + y))}'e kadar)`); }
+  const kova = (L, yon) => { const K = {}; for(const [p, q] of L){ const r = Math.round((+p/f - 1)*100); if(Math.abs(r) > 25) continue; K[r] = (K[r] || 0) + +p*+q; } return Object.entries(K).sort((a, b) => yon*(+a[0] - +b[0])).map(([r, v]) => `${r}%:${(v/1e3).toFixed(1)}k`).join(" "); };
+  console.log("KOVA alis", kova(D.bids, -1)); console.log("KOVA satis", kova(D.asks, 1));
+  const big = L => [...L].sort((a, b) => +b[0]*+b[1] - +a[0]*+a[1]).slice(0, 6).map(([p, q]) => `${t(+p)}(${((+p/f - 1)*100).toFixed(1)}%):${(+p*+q/1e3).toFixed(1)}k`).join(" ");
+  console.log("DUVAR alis", big(D.bids)); console.log("DUVAR satis", big(D.asks));
+  const T = await J(`${BN}/api/v3/aggTrades?symbol=MEMEUSDT&limit=1000`), b = T.filter(x => !x.m).reduce((s, x) => s + +x.p*+x.q, 0), s2 = T.filter(x => x.m).reduce((s, x) => s + +x.p*+x.q, 0), bg = T.filter(x => +x.p*+x.q > 2000);
+  console.log(`SON1000 ISLEM ${new Date(T[0].T + 3*36e5).toISOString().slice(11, 19)}-${new Date(T[T.length - 1].T + 3*36e5).toISOString().slice(11, 19)}: alim ${(b/1e3).toFixed(0)}k$ satim ${(s2/1e3).toFixed(0)}k$ · 2k$ ustu islem ${bg.length} (alim ${bg.filter(x => !x.m).length} / satim ${bg.filter(x => x.m).length})`); })();
