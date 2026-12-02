@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.59";
+const SURUM_MORDOR = "v 6.60";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29995,7 +29995,7 @@ function v645KarneHtml(){ try{ const O = v3Dur().oto; if(!O) return ""; const K 
 function v651Temizle(){ const k = document.getElementById("pzdMasa"); if(!k) return;
   k.querySelectorAll(".pzMini").forEach(m => { if(/programın görüşü|bay pipo puanı|piyasa havası|göstergeler \(sade\)|destek ve direnç|neden bu karar|seviyeler/i.test(m.textContent)) m.remove(); });
   k.querySelectorAll(".pzSade,.pzSaglama,.pzSevNot").forEach(e => e.remove());
-  const ts = k.querySelector(".pzdTs"); if(ts && !ts.dataset.v651){ ts.dataset.v651 = 1; ts.innerHTML = `🧹 Bay Pipo'nun AL/SAT puanı, göstergeleri ve destek/direnç seviyeleri kaldırıldı: 1–2 Ara 2026 testlerinde rastgeleden iyi çıkmadı. Burada sadece test edilmiş olan kaldı: aşağıdaki 7 günlük oynaklık bandı.`; } }
+  const ts = k.querySelector(".pzdTs"); if(ts && !ts.dataset.v651){ ts.dataset.v651 = 1; ts.remove(); } }
 try{ v47Gorus = () => {}; }catch(e){}
 { let bekle = false; const mo = new MutationObserver(() => { if(bekle) return; bekle = true; requestAnimationFrame(() => { bekle = false; try{ v651Temizle(); }catch(e){} }); }); mo.observe(document.body, { childList:true, subtree:true }); }
 { const st = document.createElement("style"); st.textContent = `#rt59,#v45,#pzdMasa .pzSade,#pzdMasa .pzSaglama,#pzdMasa .pzSevNot,#pzdMasa .pzRejim{display:none!important}`; document.head.appendChild(st); }
