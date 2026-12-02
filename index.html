@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.51";
+const SURUM_MORDOR = "v 6.52";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30044,7 +30044,7 @@ setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ es
 /* v6.25 KARAR DEFTERI: takipteki coinde "once ne dedim -> simdi ne diyorum". Karar = isik v2 asamasi (testli kural); sinyal durumu ve son 1 saat sadece bilgi. */
 const RD_MIDAS_MIN = 250, rdBMod = o => !!o.yarim || (+o.tl || 0)/2*(1 - (o.sl || .07)) >= RD_MIDAS_MIN;   // v6.48: yarisi satildiysa (otomatik ya da elle) kalan yari hep iz suren stopla   // v6.43: kalan yari en kotu cikista (ilk stop) bile Midas asgarisinin (~250 TL) ustunde kalmali: -%7'de >= 538 TL, -%15'te >= 589 TL
 function rdAsama(o){ if(o.durum === "SAT") return { k:"SAT", m:"🔴 SAT · " + (o.neden || "") }; const p = v => (+v).toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 5 : 2 }) + " ₺";
-  if(rdBMod(o)){ if(o.yarim) return { k:"Y", m:`🟡 YARISI SATILDI (+%7) · kalan yarı stop ${p(o.iz || o.giris*(1 - (o.sl || .07)))} (son iki 4 saatlik mumun dibi, sadece yukarı) · en geç ${new Date(o.t + 10*864e5).toLocaleDateString("tr-TR", { day:"numeric", month:"short" })}` };
+  if(rdBMod(o)){ if(o.yarim) return { k:"Y", m:`🟡 YARISI SATILDI (+%7)${o.rsi7 != null ? ` · +%7 anında 15 dk RSI ${o.rsi7}${o.rsi7 > 80 ? " (yüksek: testte devam biraz daha sıktı)" : " (≤80: testte kalanı +%7'de satmak daha iyiydi)"}` : ""} · kalan yarı stop ${p(o.iz || o.giris*(1 - (o.sl || .07)))} (son iki 4 saatlik mumun dibi, sadece yukarı) · en geç ${new Date(o.t + 10*864e5).toLocaleDateString("tr-TR", { day:"numeric", month:"short" })}` };
     return { k:"A0", m:`🟢 TUT · +%7'de YARISINI sat (${p(o.giris*RD_KAR)}, limit koy) · zarar kes ${p(o.giris*(1 - (o.sl || .07)))} (−%${Math.round((o.sl || .07)*100)}) · kalan yarı sonra iz süren stopla koşar` }; }
   return { k:"A0", m:`🟢 TUT · kâr al ${p(o.giris*RD_KAR)} (+%7, limit satış koy) · zarar kes ${p(o.giris*.93)} (−%7)` }; }
 function rdKararIsle(o, f){ const t = Date.now(); o.fT = t; o.iz = o.iz || []; if(!o.iz.length || t - o.iz[o.iz.length - 1][0] > 3*60000){ o.iz.push([t, +f]); if(o.iz.length > 40) o.iz.shift(); }
@@ -30107,6 +30107,8 @@ async function rdTakipKontrol(ciz){ const L = rdTakip(); if(!L.length) return; l
       // v6.12 isik v2 (14 gunluk 5 dk testte A'dan her iki yarida ~1,5 puan iyi): -%20 stop; +%15 sonra tepe x0,7; +%25 sonra basa bas; +%35 sonra tepe x0,88
       const st = o.sl ? o.giris*(1 - o.sl) : rdIsikStop(o.giris, o.tepe);   // v6.43: sicrama kartindan alinanda -%15
       let satF0 = null; if(!o.v637){ o.v637 = 1; if(o.durum !== "SAT"){ o.tepe = Math.max(o.giris, o.f || o.giris); } }   // v6.37: eski isik kaydinin tepesi yeni kurali tetiklemesin
+      // v6.52: +%7 goruldugu anda 15 dk RSI(14) bir kez kaydedilir (bilgi; 2 Ara testi: RSI>80 iken kalan yarinin devami biraz daha sik, <=80 iken +%7'de tamamen satmak iki donemde de daha iyiydi; on kayitli esigi gecemedi)
+      if(o.tepe >= o.giris*RD_KAR && o.rsi7 == null){ try{ const K = await rdJ(`/api/v3/klines?symbol=${o.s}&interval=15m&limit=60`), C = (K || []).map(k => +k[4]); if(C.length >= 20){ let g = 0, l = 0; for(let k = 1; k <= 14; k++){ const d = C[k] - C[k - 1]; if(d > 0) g += d; else l -= d; } g /= 14; l /= 14; for(let k = 15; k < C.length; k++){ const d = C[k] - C[k - 1]; g = (g*13 + Math.max(d, 0))/14; l = (l*13 + Math.max(-d, 0))/14; } o.rsi7 = Math.round(l === 0 ? 100 : 100 - 100/(1 + g/l)); degisti = true; } }catch(e){} }
       if(rdBMod(o)){   // v6.42 cikis D (500 TL ve ustu): yarisi +%7'de, kalan yarisi tamamlanmis son iki 4 saatlik mumun dibi (yalniz yukari, -%7'nin altina inmez), en gec 10 gun
         if(!o.yarim && o.tepe >= o.giris*RD_KAR){ o.yarim = { t:Date.now(), f:o.giris*RD_KAR }; o.iz = o.giris*(1 - (o.sl || .07)); degisti = true; const m = `${o.b}: +%7 geldi → YARISINI SAT (limit emrin dolduysa tamam). Kalan yarı iz süren stopla koşuyor.`; try{ toast("🟡 " + m); }catch(e){} try{ if(window.Notification && Notification.permission === "granted") new Notification("🟡 Yarısını sat · " + o.b, { body:m }); }catch(e){} }
         if(o.yarim){ try{ const K4 = await rdJ(`/api/v3/klines?symbol=${o.s}&interval=4h&limit=4`), tam = (K4 || []).filter(k => +k[6] < Date.now()).slice(-2); if(tam.length === 2){ const oran = f/+K4[K4.length - 1][4], iz = Math.min(...tam.map(k => +k[3]))*oran; if(iz > 0 && isFinite(iz)) o.iz = Math.max(o.iz || 0, iz, o.giris*(1 - (o.sl || .07))); } }catch(e){}
