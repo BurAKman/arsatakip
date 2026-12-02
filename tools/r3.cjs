@@ -1,7 +1,0 @@
-const BN = "https://data-api.binance.vision", J = async u => (await fetch(u)).json();
-(async () => { const kur = +(await J(`${BN}/api/v3/ticker/price?symbol=USDTTRY`)).price, t = x => (x*kur).toPrecision(4);
-  for(const s of ["SAHARAUSDT", "AMPUSDT", "DOGSUSDT"]){ const T = await J(`${BN}/api/v3/ticker/24hr?symbol=${s}`), f = +T.lastPrice;
-    const K4 = await J(`${BN}/api/v3/klines?symbol=${s}&interval=4h&limit=30`), c = K4.map(k => +k[4]); let g = 0, l = 0; for(let i = c.length - 14; i < c.length; i++){ const d = c[i] - c[i - 1]; if(d > 0) g += d; else l -= d; }
-    const M = await J(`${BN}/api/v3/klines?symbol=${s}&interval=5m&limit=12`), s1 = M.reduce((q, k) => q + +k[7], 0), a1 = M.reduce((q, k) => q + +k[10], 0), M3 = M.slice(-3), a15 = M3.reduce((q, k) => q + +k[10], 0)/M3.reduce((q, k) => q + +k[7], 0);
-    const D = await J(`${BN}/api/v3/depth?symbol=${s}&limit=500`), top = (L, a, b) => L.filter(([p]) => +p >= a && +p <= b).reduce((q, [p, z]) => q + +p*+z, 0);
-    console.log(`### ${s} TL ${t(f)} · 24s %${(+T.priceChangePercent).toFixed(1)} · 3g %${((c[c.length - 1]/c[c.length - 19] - 1)*100).toFixed(1)} · RSI4s ${(100 - 100/(1 + g/(l || 1e-9))).toFixed(0)} · 24sa tepe ${t(+T.highPrice)} (uzaklik %${((f/+T.highPrice - 1)*100).toFixed(1)}) · dip ${t(+T.lowPrice)} · 1sa hacim ${(s1/1e3).toFixed(0)}k alici %${(a1/s1*100).toFixed(0)} son15 %${(a15*100).toFixed(0)} · ±2 alis ${(top(D.bids, f*.98, f)/1e3).toFixed(0)}k satis ${(top(D.asks, f, f*1.02)/1e3).toFixed(0)}k · 5D ${M.map(k => t(+k[4])).join(" ")}`); } })();
