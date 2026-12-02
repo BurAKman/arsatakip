@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.71";
+const SURUM_MORDOR = "v 6.74";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30028,7 +30028,7 @@ function v657VurgunHtml(){ const V = v3Dur()?.bulut?.vurgun; if(!V?.bit) return 
   const y = v => v == null || !isFinite(v) ? "—" : `<b class="${v >= 0 ? "art" : "az"}">${v >= 0 ? "+" : ""}${String(v).replace(".", ",")}%</b>`, tl = (b, f) => { const r = (RD.tum || []).find(q => q.b === b), v = r?.ftl && r?.f ? f*r.ftl/r.f : f*kur; return v ? v.toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 6 : 4 }) + " ₺" : "—"; };
   const kalan = V.bit - simdi, ks = `${Math.floor(kalan/36e5)} sa ${Math.floor(kalan%36e5/6e4)} dk kaldı`;
   const GR = [["erken", "🟢 Erken — binilebilir", "24 saatte +%20'den az, 3 günde +%30'dan az gitmiş, RSI 85 altı. ⭐ = çifte sinyal (radar + sıçrama modeli aynı anda; ayrı karnede ölçülüyor). 🔔 işaretliler güçlü kaynaktan (sıçrama, altın, erken kart, ya da Gecko ilk 10'da yükselmeye başlamış); telefona sadece onlar gelir."], ["sicak", "🟡 Sıcak — geç kalmış olabilir", "Hareket başlamış. Girersen küçük gir."], ["ucmus", "🔴 Uçmuş — binme", "3 günde +%50 ya da 24 saatte +%40 üstü. Testte 7 gün sonra medyan −%19."], ["dusuyor", "⚫ Düşüyor", "24 saatte −%10'dan fazla düşmüş, tren kalkmamış."]];
-  const satir = x => `<div class="v657S${x.cift && x.sinif === "erken" ? " cift" : ""}"><b>${x.cift && x.sinif === "erken" ? "⭐ " : x.guclu && x.sinif === "erken" ? "🔔 " : ""}${esc(x.b)}</b><span>24s ${y(x.r24)} · 3g ${y(x.r3)} · RSI <b>${x.rsi}</b>${x.kirmizi ? " · 🔻mum" : ""}</span><span class="soluk">${esc(tl(x.b, x.f))}</span><small class="soluk">${esc((x.kay || []).join(" + "))}</small></div>`;
+  const satir = x => `<div class="v657S${x.cift && x.sinif === "erken" ? " cift" : ""}"><b>${x.cift && x.sinif === "erken" ? "⭐ " : x.guclu && x.sinif === "erken" ? "🔔 " : ""}${esc(x.b)}</b><span>24s ${y(x.r24)} · 3g ${y(x.r3)} · RSI <b>${x.rsi}</b>${x.kirmizi ? " · 🔻mum" : ""}${x.r15 != null ? ` · 15 dk ${y(x.r15)}` : ""}${x.dusuyor ? ` · <b class="az">⚠️ şu an düşüyor</b>` : ""}</span><span class="soluk">${esc(tl(x.b, x.f))}</span><small class="soluk">${esc((x.kay || []).join(" + "))}</small></div>`;
   const listeler = (V.L || []).length ? GR.map(([k, ad, ac]) => { const X = (V.L || []).filter(x => x.sinif === k); return X.length ? `<div class="v657G"><div><b>${ad}</b> <small class="soluk">${ac}</small></div>${X.map(satir).join("")}</div>` : ""; }).join("") : `<small class="soluk">İlk tarama bekleniyor (15 dk içinde).</small>`;
   const A = [...(V.alarm || [])].reverse(), KP = A.filter(a => a.son), net = KP.reduce((t, a) => t + (+a.son.net || 0), 0);
   const kz = X => { const Y = X.filter(a => a.son); return Y.length ? `${Y.length} sonuçlandı, ${Y.filter(a => a.son.net > 0).length} kazandı, işlem başı ${y(+(Y.reduce((t, a) => t + (+a.son.net || 0), 0)/Y.length).toFixed(1))}` : "henüz sonuçlanan yok"; }, AC = A.filter(a => a.cift), cKarne = AC.length ? `<div class="v657C">⭐ <b>Çifte sinyal karnesi</b> (${AC.length} alarm): ${kz(AC)} · normal alarmlar: ${kz(A.filter(a => !a.cift))}</div>` : "";
