@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.74";
+const SURUM_MORDOR = "v 6.76";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30061,7 +30061,7 @@ const V658 = {};
 async function v658Veri(s){ const o = V658[s]; if(o?.f && Date.now() - o.t < 55000) return o; if(o?.p) return o.p;
   const p = (async () => { const B = "https://api.binance.com/api/v3", J = u => fetch(B + u).then(r => r.ok ? r.json() : null);
     const [H, M, D] = await Promise.all([J(`/klines?symbol=${s}&interval=1h&limit=25`), J(`/klines?symbol=${s}&interval=5m&limit=12`), J(`/depth?symbol=${s}&limit=100`)]);
-    if(!Array.isArray(H) || H.length < 6 || !Array.isArray(M) || M.length < 4) throw new Error("veri yok");
+    if(!Array.isArray(H) || H.length < 6 || !Array.isArray(M) || M.length < 4){ const r = await v676Upbit(s.replace(/USDT$/, "")); V658[s] = r; return r; }
     const q = k => +k[7], tb = k => +k[10], once = H.slice(0, -1).map(q), nor = once.reduce((t, v) => t + v, 0)/once.length;
     const s1 = M.reduce((t, k) => t + q(k), 0), a1 = M.reduce((t, k) => t + tb(k), 0), M3 = M.slice(-3), s15 = M3.reduce((t, k) => t + q(k), 0), a15 = M3.reduce((t, k) => t + tb(k), 0), f = +M[M.length - 1][4], f1 = +M[0][1];
     let dA = 0, dS = 0, wA = null, wS = null;
@@ -30070,6 +30070,16 @@ async function v658Veri(s){ const o = V658[s]; if(o?.f && Date.now() - o.t < 550
     const r = { t:Date.now(), f, k:nor > 0 ? s1/nor : null, a1:s1 ? a1/s1 : null, a15:s15 ? a15/s15 : null, d1:f1 ? f/f1 - 1 : null, s1, dA, dS, wA, wS, defter:!!D?.bids };
     V658[s] = r; return r; })();
   V658[s] = { ...(o || {}), p }; try{ return await p; }catch(e){ if(V658[s]) delete V658[s].p; throw e; } }
+// v6.76 Binance spot'ta olmayan coinler (RITUAL gibi) icin Upbit KRW yedegi: ayni alanlar, fiyatlar USDT karsiligina cevrilir (Upbit KRW-USDT kuru)
+async function v676Upbit(b){ const U = "https://api.upbit.com/v1", J = u => fetch(U + u).then(r => r.ok ? r.json() : null), m = "KRW-" + b;
+  const sira = async L => { const R = []; for(const u of L){ R.push(await J(u)); await new Promise(z => setTimeout(z, 160)); } return R; };   // Upbit siklik siniri: istekler sirayla
+  const [KU, H, M, T, O] = await sira([`/ticker?markets=KRW-USDT`, `/candles/minutes/60?market=${m}&count=25`, `/candles/minutes/5?market=${m}&count=12`, `/trades/ticks?market=${m}&count=500`, `/orderbook?markets=${m}`]);
+  const ku = +KU?.[0]?.trade_price; if(!(ku > 0) || !Array.isArray(H) || H.length < 6 || !Array.isArray(M) || M.length < 4) throw new Error("upbit yok");
+  const u = v => v/ku, Hs = [...H].reverse(), Ms = [...M].reverse(), once = Hs.slice(0, -1).map(c => c.candle_acc_trade_price), nor = once.reduce((t, v) => t + v, 0)/once.length, s1 = Ms.reduce((t, c) => t + c.candle_acc_trade_price, 0);
+  const now = Date.now(), T1 = (T || []).filter(x => now - x.timestamp < 60*60e3), T15 = T1.filter(x => now - x.timestamp < 15*60e3), pay = X => { const b = X.filter(x => x.ask_bid === "BID").reduce((t, x) => t + x.trade_price*x.trade_volume, 0), a = X.filter(x => x.ask_bid === "ASK").reduce((t, x) => t + x.trade_price*x.trade_volume, 0); return a + b > 0 ? b/(a + b) : null; };
+  const f = u(Ms[Ms.length - 1].trade_price), f1 = u(Ms[0].opening_price), OB = O?.[0]?.orderbook_units || []; let dA = 0, dS = 0, wA = null, wS = null;
+  for(const x of OB){ const bp = u(x.bid_price), bv = bp*x.bid_size, ap = u(x.ask_price), av = ap*x.ask_size; if(bp >= f*.98) dA += bv; if(bp >= f*.95 && (!wA || bv > wA.v)) wA = { p:bp, v:bv }; if(ap <= f*1.02) dS += av; if(ap <= f*1.05 && (!wS || av > wS.v)) wS = { p:ap, v:av }; }
+  return { t:now, f, k:nor > 0 ? s1/nor : null, a1:pay(T1), a15:pay(T15), d1:f1 ? f/f1 - 1 : null, s1:u(s1), dA, dS, wA, wS, defter:OB.length > 0, kaynak:"Upbit (KRW)", up:{ H:Hs.map(c => ({ h:u(c.high_price), l:u(c.low_price) })), ku } }; }
 function v658Durum(r){ const k = r.k, a1 = r.a1 ?? .5, a15 = r.a15 ?? .5, d = r.d1 ?? 0;
   if(k == null) return ["⚪", "veri az"];
   if(k >= 3 && a1 >= .55 && d > 0) return ["🔥", "Büyük giriş: hacim yüksek, alıcılar önde"];
@@ -30081,7 +30091,7 @@ function v658Durum(r){ const k = r.k, a1 = r.a1 ?? .5, a15 = r.a15 ?? .5, d = r.
 function v658Html(r, o){ const [ik, mt] = v658Durum(r), d$ = v => v >= 1e6 ? (v/1e6).toFixed(1).replace(".", ",") + "M$" : Math.round(v/1e3) + "k$", tl = p => { const v = p*o; return v.toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 6 : v < 100 ? 4 : 2 }) + " ₺"; }, yz = v => v == null ? "—" : "%" + Math.round(v*100);
   const d1 = r.d1 == null ? "—" : `<b class="${r.d1 >= 0 ? "art" : "az"}">${r.d1 >= 0 ? "+" : "−"}%${Math.abs(r.d1*100).toFixed(1).replace(".", ",")}</b>`, k = r.k == null ? "—" : (r.k >= 10 ? Math.round(r.k) : r.k.toFixed(1).replace(".", ",")) + "x";
   const den = r.dA + r.dS > 0 ? Math.round(r.dA/(r.dA + r.dS)*100) : null;
-  return `<div class="v658"><b>${ik} ${mt}</b><span>Son 1 saat: hacim <b>${k}</b> normal · alıcı <b>${yz(r.a1)}</b> (son 15 dk ${yz(r.a15)}) · fiyat ${d1}</span>${r.defter ? `<span>Emir defteri ±%2: alış ${d$(r.dA)} / satış ${d$(r.dS)}${den != null ? ` (alış %${den})` : ""}${r.wA ? ` · alış duvarı ${tl(r.wA.p)} (${d$(r.wA.v)})` : ""}${r.wS ? ` · satış duvarı ${tl(r.wS.p)} (${d$(r.wS.v)})` : ""}</span>` : ""}<small>Anlık durum, tahmin değil · ${Math.max(0, Math.round((Date.now() - r.t)/1000))} sn önce</small></div>`; }
+  return `<div class="v658"><b>${ik} ${mt}</b><span>Son 1 saat: hacim <b>${k}</b> normal · alıcı <b>${yz(r.a1)}</b> (son 15 dk ${yz(r.a15)}) · fiyat ${d1}</span>${r.defter ? `<span>Emir defteri ±%2: alış ${d$(r.dA)} / satış ${d$(r.dS)}${den != null ? ` (alış %${den})` : ""}${r.wA ? ` · alış duvarı ${tl(r.wA.p)} (${d$(r.wA.v)})` : ""}${r.wS ? ` · satış duvarı ${tl(r.wS.p)} (${d$(r.wS.v)})` : ""}</span>` : ""}<small>${r.kaynak ? `Kaynak: ${r.kaynak} · ` : ""}Anlık durum, tahmin değil · ${Math.max(0, Math.round((Date.now() - r.t)/1000))} sn önce</small></div>`; }
 async function v658Doldur(el){ const s = el.dataset.s, o = +el.dataset.o || RD.kur || PZ.usd || 1; try{ const r = await v658Veri(s); if(el.isConnected) el.innerHTML = v658Html(r, o); }catch(e){ if(el.isConnected && !el.querySelector(".v658")) el.innerHTML = `<small class="soluk">akış verisi alınamadı (Binance spot'ta yok olabilir)</small>`; } }
 function v658Tara(){ if(document.hidden) return; document.querySelectorAll(".v658A").forEach(el => { if(Date.now() - (+el.dataset.t || 0) > 58000){ el.dataset.t = Date.now(); v658Doldur(el); } }); }
 setInterval(v658Tara, 4000);
@@ -30101,7 +30111,10 @@ addEventListener("resize", () => { clearTimeout(window.__v661); window.__v661 = 
 { const eski = pzDetay; pzDetay = async function(k){ try{ if(["rapor", "konsey"].includes(pzLS.oku("kzSek", "rapor"))) pzLS.yaz("kzSek", "temel"); }catch(e){} return eski.apply(this, arguments); }; if(typeof ekranlar === "object") ekranlar.piyasaDetay = pzDetay; }
 const V659 = {};
 async function v659Veri(s){ const o = V659[s]; if(o?.t && Date.now() - o.t < 55000) return o; const B = "https://api.binance.com/api/v3", J = u => fetch(B + u).then(r => r.ok ? r.json() : null);
-  const [D, G, H] = await Promise.all([J(`/depth?symbol=${s}&limit=500`), J(`/klines?symbol=${s}&interval=1d&limit=7`), J(`/klines?symbol=${s}&interval=1h&limit=24`)]); if(!D?.bids || !Array.isArray(G) || !Array.isArray(H)) throw new Error("veri yok");
+  const [D, G, H] = await Promise.all([J(`/depth?symbol=${s}&limit=500`), J(`/klines?symbol=${s}&interval=1d&limit=7`), J(`/klines?symbol=${s}&interval=1h&limit=24`)]);
+  if(!D?.bids || !Array.isArray(G) || !Array.isArray(H)){ const b = s.replace(/USDT$/, ""), U = "https://api.upbit.com/v1", JU = u => fetch(U + u).then(r => r.ok ? r.json() : null), [KU, O, HD, GD] = await (async () => { const R = []; for(const u of [`/ticker?markets=KRW-USDT`, `/orderbook?markets=KRW-${b}`, `/candles/minutes/60?market=KRW-${b}&count=24`, `/candles/days?market=KRW-${b}&count=7`]){ R.push(await JU(u)); await new Promise(z => setTimeout(z, 160)); } return R; })(); const ku = +KU?.[0]?.trade_price, OB = O?.[0]?.orderbook_units;
+    if(!(ku > 0) || !OB?.length || !Array.isArray(HD) || !HD.length) throw new Error("veri yok"); const u = v => v/ku, f = u(HD[0].trade_price), al = OB.map(x => ({ p:u(x.bid_price), v:u(x.bid_price)*x.bid_size })), sa = OB.map(x => ({ p:u(x.ask_price), v:u(x.ask_price)*x.ask_size })), ilk = (L, n) => [...L].sort((a, c) => c.v - a.v).slice(0, n);
+    const r = { t:Date.now(), f, A:ilk(al, 3).sort((a, c) => c.p - a.p), S:ilk(sa, 3).sort((a, c) => a.p - c.p), tA:al.reduce((t, x) => t + x.v, 0), tS:sa.reduce((t, x) => t + x.v, 0), h24:Math.max(...HD.map(c => u(c.high_price))), l24:Math.min(...HD.map(c => u(c.low_price))), h7:Math.max(...(GD || HD).map(c => u(c.high_price))), l7:Math.min(...(GD || HD).map(c => u(c.low_price))), kaynak:"Upbit (KRW, ilk 15 kademe)" }; V659[s] = r; return r; }
   const f = +D.bids[0]?.[0] || +H[H.length - 1][4], al = D.bids.map(([p, q]) => ({ p:+p, v:+p*+q })).filter(x => x.p >= f*.85), sa = D.asks.map(([p, q]) => ({ p:+p, v:+p*+q })).filter(x => x.p <= f*1.15);
   const ilk = (L, n) => [...L].sort((a, b) => b.v - a.v).slice(0, n), tA = al.reduce((t, x) => t + x.v, 0), tS = sa.reduce((t, x) => t + x.v, 0);
   const r = { t:Date.now(), f, A:ilk(al, 3).sort((a, b) => b.p - a.p), S:ilk(sa, 3).sort((a, b) => a.p - b.p), tA, tS, h24:Math.max(...H.map(k => +k[2])), l24:Math.min(...H.map(k => +k[3])), h7:Math.max(...G.map(k => +k[2])), l7:Math.min(...G.map(k => +k[3])) };
@@ -30110,7 +30123,7 @@ function v659Html(r, o){ const d$ = v => v >= 1e6 ? (v/1e6).toFixed(1).replace("
   const sat = x => `<span>${tl(x.p)}</span>${uz(x.p)}<b>${d$(x.v)}</b>`;
   return `<div class="v659"><div class="v659G"><small class="az">🧱 Satış duvarları (yukarıda direnç olabilecek yerler)</small>${r.S.map(sat).join("") || "<span class='soluk'>yok</span><i></i><i></i>"}<small class="art">🛟 Alış duvarları (aşağıda destek olabilecek yerler)</small>${r.A.map(sat).join("") || "<span class='soluk'>yok</span><i></i><i></i>"}</div>
     <div class="v659G"><small>📏 Fiyat geçmişi</small><span>24 saat en yüksek</span>${uz(r.h24)}<b>${tl(r.h24)}</b><span>24 saat en düşük</span>${uz(r.l24)}<b>${tl(r.l24)}</b><span>7 gün en yüksek</span>${uz(r.h7)}<b>${tl(r.h7)}</b><span>7 gün en düşük</span>${uz(r.l7)}<b>${tl(r.l7)}</b></div>
-    <small class="soluk">Duvarlar şu an emir defterinde bekleyen gerçek emirler (±%15 içindeki en büyük 3'er tane). Emirler her an çekilebilir; kesin destek/direnç değil. Toplam ±%15: alış ${d$(r.tA)} / satış ${d$(r.tS)}.</small></div>`; }
+    <small class="soluk">Duvarlar şu an emir defterinde bekleyen gerçek emirler (±%15 içindeki en büyük 3'er tane). Emirler her an çekilebilir; kesin destek/direnç değil. ${r.kaynak ? `Kaynak: ${r.kaynak}. Toplam görünen` : "Toplam ±%15"}: alış ${d$(r.tA)} / satış ${d$(r.tS)}.</small></div>`; }
 async function v659Doldur(el){ const o = +el.dataset.o || RD.kur || PZ.usd || 1; try{ const r = await v659Veri(el.dataset.s); if(el.isConnected) el.innerHTML = v659Html(r, o); }catch(e){ if(el.isConnected && !el.querySelector(".v659")) el.innerHTML = `<small class="soluk">seviye verisi alınamadı (Binance spot'ta yok olabilir)</small>`; } }
 setInterval(() => { if(document.hidden) return; document.querySelectorAll(".v659A").forEach(el => { if(Date.now() - (+el.dataset.t || 0) > 58000){ el.dataset.t = Date.now(); v659Doldur(el); } }); }, 4000);
 { const eski = pzdMasaCiz; pzdMasaCiz = function(){ const r = eski.apply(this, arguments); try{ const d = document.querySelector("#pzdMasa .v658D"), s = PZD.s; if(d && s && !d.querySelector(".v659A")){ d.insertAdjacentHTML("beforeend", `<div class="v659A" data-s="${esc(s.bn || pzKod(s.k) + "USDT")}" data-o="${RD.kur || PZ.usd || 1}" data-t="0"><small class="soluk">📏 seviyeler yükleniyor…</small></div>`); } }catch(e){} return r; }; }
