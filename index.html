@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.48";
+const SURUM_MORDOR = "v 6.49";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29938,6 +29938,12 @@ async function rdYarimSattim(b){ const L = rdTakip(), o = L.find(q => q.b === b)
   o.tlIlk = o.tlIlk || o.tl; o.tl = +yari.toFixed(2); o.yarim = { t:Date.now(), f:v, elle:true }; o.iz = Math.max(o.iz || 0, o.giris); if(o.durum === "SAT"){ o.durum = "TUT"; o.neden = null; o.satF = null; }
   rdYaz("rdTakip", L); try{ rdTakipSenk(); }catch(e){} try{ toast(`📒 ${b}: yarısı deftere yazıldı (${kayit.kzTL >= 0 ? "+" : ""}${Math.round(kayit.kzTL)} ₺). Kalan yarının stopu başa baş (${fmt(o.giris)} ₺), yükseldikçe yukarı taşınır.`); }catch(e){}
   if(PZ.sekme === "radar") V3_PANEL.radar(document.getElementById("rdKutu").parentElement); }
+// v6.49 bekleyen alis emrini guncelle: limit fiyat ve tutar degisir, ilk emrin saati / sinyal bilgisi korunur, eski degerler gecmise yazilir
+function rdEmirGuncelle(b){ const L = rdEmir(), o = L.find(x => x.b === b); if(!o) return; const fmt = v => String(+(+v).toPrecision(6)).replace(".", ",");
+  const c1 = prompt(`${b}: Midas'taki YENİ limit fiyatın (TL)?`, fmt(o.lim)); if(c1 === null) return; const lim = rdFiyatMakul(b, sayiCoz(c1 || "") || o.lim, o.son || o.f || o.lim); if(!(lim > 0)) return;
+  const c2 = prompt(`${b}: emrin tutarı (TL)?`, String(o.tl)); if(c2 === null) return; const tl = sayiCoz(c2 || "") || o.tl;
+  (o.gecmis = o.gecmis || []).push({ t:Date.now(), lim:o.lim, tl:o.tl }); o.lim = lim; o.tl = tl; o.dokundu = null; rdYaz("rdEmir", L);
+  toast(`✏️ ${b} emri güncellendi: limit ${fmt(lim)} ₺ · ${Math.round(tl)} TL`); rdEmirYenile(true); }
 { const eskiA = v641AltinHtml; v641AltinHtml = function(){ return v642SicramaHtml() + eskiA(); }; }
 { const st = document.createElement("style"); st.textContent = `.v642R{font-size:12.5px;padding:6px 10px;border-radius:10px;background:rgba(255,154,90,.06);border:1px solid rgba(255,154,90,.22);margin:6px 0;color:#E9D7CB}.v642R.orta{border-color:rgba(255,154,90,.5);background:rgba(255,154,90,.1)}.v642R.ust{border-color:#FF9A5A;background:rgba(255,154,90,.18)}.v642R b{color:#FFB487}
 .v642K{border-color:#FF9A5A!important;background:linear-gradient(135deg,rgba(255,154,90,.16),rgba(255,154,90,.04))!important;box-shadow:0 0 22px rgba(255,154,90,.18)!important}.v642T{background:#FF9A5A!important}`; document.head.appendChild(st); }
@@ -29999,7 +30005,7 @@ setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ es
       + (L.length ? `<div class="pzTabloSar"><table class="pzT"><thead><tr><th>Coin</th><th class="sag">Limit</th><th class="sag">Şimdi</th><th class="sag">Tutar</th><th>Durum</th><th></th></tr></thead><tbody>${L.map(o => { const y = o.son ? o.son/o.lim - 1 : null, eski = Date.now() - o.t > 48*3600e3;
           return `<tr><td>${rdCoin(o.b)}<br><small class="soluk">${sa(o.t)}</small></td><td class="sag mono">${tl(o.lim)}</td><td class="sag mono">${o.son ? tl(o.son) : "–"}${y != null ? `<br><small class="${y <= 0 ? "art" : "soluk"}">${y <= 0 ? "limitte/altında" : `limite %${(y*100).toFixed(1).replace(".", ",")} uzak`}</small>` : ""}</td><td class="sag">${bmTl(o.tl)}</td>
             <td>${o.dokundu ? `<span class="rdIsik tut">✅ Fiyat limite değdi</span><br><small>${sa(o.dokundu)} · Midas'ta dolduysa “Doldu”ya bas</small>` : `<span class="rdIsik" style="background:rgba(240,198,75,.14);color:#F0C64B">⏳ Bekliyor</span>`}${eski ? `<br><small class="az">2 günü geçti: hâlâ dolmadıysa iptal etmeyi düşün, sinyal bayatladı</small>` : ""}</td>
-            <td style="white-space:nowrap"><button class="pill sade" onclick="rdEmirDoldu('${esc(o.b)}')">✅ Doldu</button> <button class="pill sade" onclick="rdEmirIptal('${esc(o.b)}')">✖ İptal</button></td></tr>`; }).join("")}</tbody></table></div>` : `<small class="soluk">Bekleyen emir yok. Radardaki kartta “⏳ Emir verdim”e bas ya da buradan “➕ Emir ekle”.</small>`);
+            <td style="white-space:nowrap"><button class="pill sade" onclick="rdEmirDoldu('${esc(o.b)}')">✅ Doldu</button> <button class="pill sade" onclick="rdEmirGuncelle('${esc(o.b)}')">✏️ Güncelle</button> <button class="pill sade" onclick="rdEmirIptal('${esc(o.b)}')">✖ İptal</button></td></tr>`; }).join("")}</tbody></table></div>` : `<small class="soluk">Bekleyen emir yok. Radardaki kartta “⏳ Emir verdim”e bas ya da buradan “➕ Emir ekle”.</small>`);
     tk.parentElement.insertBefore(e, tk); }; }, 0);
 { const st = document.createElement("style"); st.textContent = `.rdEm{padding:12px;border-radius:12px;background:rgba(240,198,75,.04);border:1px solid rgba(240,198,75,.25);display:flex;flex-direction:column;gap:8px}`; document.head.appendChild(st); }
 /* v6.29 detay "Ne yapmali?": takipteki coinde en ustte test edilmis isik karari; Bay Pipo gorusu altta "test edilmemis" etiketiyle */
