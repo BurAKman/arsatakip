@@ -1,0 +1,7 @@
+const SB = process.env.SB_URL.replace(/\/+$/, ""), KEY = process.env.SB_SERVICE_KEY, BN = "https://data-api.binance.vision";
+const j = async (u, o) => { const r = await fetch(u, o); if(!r.ok) throw new Error(u + " " + r.status); return r.json(); };
+(async () => { const H = { apikey:KEY, Authorization:`Bearer ${KEY}` };
+  const tr = await j(`${SB}/rest/v1/piyasa_analiz?kaynak=eq.trEvren&order=created_at.desc&limit=1&select=veri,created_at`, { headers:H }); const L = tr[0].veri.L; console.log("trEvren", tr[0].created_at, L.length, "MEME var mi:", L.includes("MEME"), L.filter(b => /MEME/.test(b)));
+  for(const s of ["MEMEUSDT", "MEMETRY"]){ try{ const t = await j(`${BN}/api/v3/ticker/24hr?symbol=${s}`); console.log(s, "24s", t.priceChangePercent, "% hacim", (+t.quoteVolume).toFixed(0)); const K = await j(`${BN}/api/v3/klines?symbol=${s}&interval=15m&limit=40`); console.log(K.map(k => `${new Date(+k[0] + 3*36e5).toISOString().slice(11, 16)} ${(+k[4]).toPrecision(5)} (${((+k[4]/+k[1] - 1)*100).toFixed(1)}%, q ${(+k[7]/1e3).toFixed(0)}k)`).join(" | ")); }catch(e){ console.log(s, "yok", e.message); } }
+  const r = await j(`${SB}/rest/v1/piyasa_analiz?kaynak=in.(btrRadar,rdHam)&created_at=gte.${new Date(Date.now() - 12*36e5).toISOString()}&select=created_at,kaynak,veri`, { headers:H }); for(const x of r) for(const o of x.veri?.L || []) if(/MEME/.test(o.b)) console.log("kayit", x.created_at, x.kaynak, o.b, o.tur, o.f, o.hk, o.m4);
+})().catch(e => console.log("HATA", e.message));
