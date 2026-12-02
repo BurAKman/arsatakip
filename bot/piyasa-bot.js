@@ -841,13 +841,16 @@ async function buyukGun(){ const B = BULUT; if(!B) return; const simdi = Date.no
    Alarm karnesi: alarm fiyatindan +%10 hedef / -%8 stop (ayni mumda once stop), en gec 72 saat. */
 const VURGUN_BIT = Date.UTC(2026, 11, 5, 12, 40);
 async function vurgunTara(){ const B = BULUT; if(!B) return; const simdi = Date.now(), V = B.vurgun = B.vurgun || { bas:simdi, gor:{}, alarm:[] }; V.bit = VURGUN_BIT; if(simdi > V.bit + 4*86400000) return;
-  for(const a of V.alarm.filter(a => !a.son)){ try{ const r = (await jget(`${BN}/api/v3/klines?symbol=${a.s}&interval=1h&startTime=${a.t - 36e5}&limit=80`)).filter(m => +m[6] > a.t); let mx = 0, mn = 0, son = null;
+  if(!V.duz675) V.alarm.forEach(a => { delete a.son; delete a.mx; delete a.mn; delete a.uyB; delete a.uyT; });   // bir kerelik: eski (1 saatlik) hesaplari sifirla
+  // v6.75: 5 dk mumlar ve SADECE alarmdan sonra acilan mumlar (eskiden 1 saatlik mumun alarm oncesi tepesi de sayiliyordu: SAHARA "+%22,7" hatasi)
+  for(const a of V.alarm.filter(a => !a.son)){ try{ const bas = Math.ceil(a.t/3e5)*3e5, r = (await jget(`${BN}/api/v3/klines?symbol=${a.s}&interval=5m&startTime=${bas}&limit=1000`)).filter(m => +m[0] >= bas); let mx = 0, mn = 0, son = null;
       for(const m of r){ const h = +m[2]/a.f - 1, l = +m[3]/a.f - 1, bitti = +m[6] < simdi; if(!son && bitti && +m[0] <= a.t + 72*36e5){ if(l <= -.08) son = { net:-8, neden:"stop", ct:+m[6] }; else if(h >= .1) son = { net:10, neden:"hedef", ct:+m[6] }; } mx = Math.max(mx, h); mn = Math.min(mn, l); }
       a.mx = +(mx*100).toFixed(1); a.mn = +(mn*100).toFixed(1); a.simdi = r.length ? +((+r[r.length - 1][4]/a.f - 1)*100).toFixed(1) : a.simdi ?? null;
       if(son) a.son = son; else if(simdi - a.t > 72*36e5) a.son = { net:a.simdi, neden:"süre", ct:simdi };
       // v6.73 alarm sonrasi takip (ilk 6 saat): -%5 bozuldu / +%7 tuttu bildirimi, her biri bir kez
       if(simdi - a.t < 6*36e5 && a.simdi != null){ if(!a.uyB && a.simdi <= -5){ a.uyB = simdi; (V.takip = V.takip || []).push({ b:a.b, tur:"bozuldu", v:a.simdi, cift:!!a.cift, t:simdi }); } if(!a.uyT && a.mx >= 7){ a.uyT = simdi; (V.takip = V.takip || []).push({ b:a.b, tur:"tuttu", v:a.mx, cift:!!a.cift, t:simdi }); } } }catch(e){} }
   V.takip = (V.takip || []).filter(k => simdi - k.t < 3*36e5);
+  if(!V.duz675){ V.duz675 = simdi; }   // v6.75 duzeltme isareti (eski alarmlar bir sonraki dongude 5 dk mumla yeniden hesaplandi)
   V.yeni = []; if(simdi > V.bit) return;
   for(const k of Object.keys(V.gor)) if(simdi - V.gor[k] > 12*36e5) delete V.gor[k];
   const MY = new Set(B.midasYok || []), K = new Map(), ekle = (b, kay, model) => { if(!b || MY.has(b)) return; const o = K.get(b) || { b, kay:[], model:false }; if(!o.kay.includes(kay)) o.kay.push(kay); o.model = o.model || model; K.set(b, o); };
