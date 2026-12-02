@@ -780,6 +780,28 @@ async function bgEgit(){ const t0 = Date.now(), H1 = 36e5, SON = Math.floor(Date
     dogrulama:{ n:Te.length, taban:+(o(Te.map(s => s.y))*100).toFixed(1), tabanNet:+o(Te.map(s => s.n)).toFixed(2), ust1:dg(p99), ust2:dg(p98) }, onem:M.onemG.map((v, f) => [BG_AD[f], Math.round(v)]).sort((a, b) => b[1] - a[1]).slice(0, 8), sicrama };
   await sb("piyasa_analiz", "POST", [{ user_id:UID, sembol:"BUYUK_GUN", kaynak:"bgModel", veri:kayit }]);
   console.log(`buyuk gun modeli egitildi: ${SY.length} coin, ${S.length} ornek, ${((Date.now() - t0)/1000).toFixed(0)} sn · esik ust %1 ${kayit.p99} · son 30 gun dogrulama: taban %${kayit.dogrulama.taban} (net ${kayit.dogrulama.tabanNet}), ust %1 ${JSON.stringify(kayit.dogrulama.ust1)}, ust %2 ${JSON.stringify(kayit.dogrulama.ust2)} · onem ${kayit.onem.map(z => z.join(" ")).join(", ")} · SICRAMA (+%20/96 sa): esik ${sicrama.p99}, egitim taban %${sicrama.egitimTaban}, son 30 gun taban %${sicrama.dogrulama.taban}, ust %1 ${JSON.stringify(sicrama.dogrulama.ust1)}`); }
+
+// v6.56 TREND KIRILIMI (sanal ileri test). Kural (donduruldu, 2 Ara 2026): gunluk mum kapanisi son 365 gunun en yuksek fiyatinin USTUNDE, o gunun hacmi
+// son 20 gun ortalamasinin >= 1,5 kati, BTC gunluk kapanisi 50 gunluk ortalamasinin ustunde, gunluk hacim >= 1 mn $. Tut: 7 gun, stop yok (gecmis test boyleydi).
+// Gecmis test (1 Ara, genis evren): 7 gun sonra ortalama +%2,35 [-1,60, +6,12], iki yarida +2,71 / +1,97 (umut verici, anlamli degil).
+// Her sinyale ayni gun, hacmi benzer (1/3x-3x), sinyal vermeyen rastgele bir TR coini kontrol olarak eklenir. Net = 7 gun sonraki kapanis / sinyal kapanisi - 1 - %0,75.
+async function kirilimTara(){ const B = BULUT; if(!B) return; const simdi = Date.now(), bugun = new Date(simdi).toISOString().slice(0, 10), K = B.kirilim = B.kirilim || { L:[], acik:[], kapali:[] };
+  // 7 gunu dolan acik takipleri kapat (her turda hafif kontrol)
+  for(const a of K.acik.filter(x => simdi >= x.bit)){ try{ const kap = async s => { const r = await jget(`${BN}/api/v3/klines?symbol=${s}&interval=1d&startTime=${a.bit - 864e5}&limit=2`); return +r?.[0]?.[4]; }; const f1 = await kap(a.s), k1 = a.ks ? await kap(a.ks) : null;
+      if(f1 > 0){ K.kapali.unshift({ ...a, f1, net:+((f1/a.f0 - 1)*100 - .75).toFixed(2), kNet:k1 > 0 && a.kf0 ? +((k1/a.kf0 - 1)*100 - .75).toFixed(2) : null }); a.bitti = true; } }catch(e){} }
+  K.acik = K.acik.filter(x => !x.bitti); K.kapali = K.kapali.slice(0, 400);
+  if(K.gun === bugun || new Date(simdi).getUTCHours() < 1) return;   // gunde bir kez, gunluk mum kapandiktan sonra (UTC 01+ = TR 04+)
+  const TR = await binanceTrSet().catch(() => null); if(!TR) return; const T = await jget(`${BN}/api/v3/ticker/24hr`), Q = {};
+  for(const x of T){ const m = String(x.symbol).match(/^(.+?)USDT$/); if(m && TR.has(m[1]) && !/^(USDC|FDUSD|TUSD|DAI|USD1|USDE|PAXG|XAUT|EUR|EURI|TRY|BUSD|AEUR|BFUSD|XUSD)$/.test(m[1])) Q[m[1]] = +x.quoteVolume || 0; }
+  const BK = await jget(`${BN}/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=52`), bc = BK.slice(0, -1).map(k => +k[4]), btcUst = bc[bc.length - 1] > bc.slice(-50).reduce((t, v) => t + v, 0)/50;
+  const L = [], gunV = {}; await havuz(Object.keys(Q).filter(b => Q[b] >= 1e6), 6, async b => { try{ const r = (await jget(`${BN}/api/v3/klines?symbol=${b}USDT&interval=1d&limit=400`)).filter(k => +k[6] < simdi), n = r.length; if(n < 370) return; const i = n - 1, c = +r[i][4];
+      let hh = 0; for(let k = i - 365; k < i; k++) hh = Math.max(hh, +r[k][2]); const v20 = r.slice(i - 20, i).reduce((t, k) => t + +k[7], 0)/20, vk = +r[i][7]/Math.max(1, v20); gunV[b] = { qv:+r[i][7], f:c };
+      if(c > hh && vk >= 1.5 && +r[i][7] >= 1e6) L.push({ b, s:b + "USDT", f:c, ust:+((c/hh - 1)*100).toFixed(1), vk:+vk.toFixed(1), t:+r[i][6] + 1 }); }catch(e){} });
+  K.gun = bugun; K.btcUst = btcUst; K.L = btcUst ? L : []; K.ham = L.length; K.t = simdi;
+  if(btcUst) for(const x of L){ if(K.acik.some(a => a.b === x.b)) continue; const aday = Object.keys(gunV).filter(b => b !== x.b && !L.some(z => z.b === b) && gunV[b].qv >= gunV[x.b].qv/3 && gunV[b].qv <= gunV[x.b].qv*3), kb = aday.length ? aday[Math.floor(Math.random()*aday.length)] : null;
+    K.acik.push({ b:x.b, s:x.s, f0:x.f, t:x.t, bit:x.t + 7*864e5, ks:kb ? kb + "USDT" : null, kb, kf0:kb ? gunV[kb].f : null }); }
+  if(K.L.length) await sb("piyasa_analiz", "POST", [{ user_id:UID, sembol:"RADAR", kaynak:"btrRadar", veri:{ t:simdi, bulut:1, L:K.L.map(x => ({ b:x.b, s:x.s, f:x.f, tur:"kirilim", neden:[`📈 Trend kırılımı: 1 yıllık zirvenin %${x.ust} üstünde kapandı, hacim ${x.vk}x`], t:simdi })) } }]);
+  console.log(`trend kirilimi: BTC 50g ${btcUst ? "ustunde" : "ALTINDA (sinyal yok)"} · ham ${L.length} · ${K.L.map(x => `${x.b} +${x.ust}% ${x.vk}x`).join(", ") || "-"} · acik ${K.acik.length} · kapanan ${K.kapali.length}`); }
 async function buyukGun(){ const B = BULUT; if(!B) return; const simdi = Date.now();
   if(!B.bgM || simdi - (B.bgMT || 0) > 6*3600000){ try{ const r = await sb(`piyasa_analiz?kaynak=eq.bgModel&order=created_at.desc&limit=1&select=veri`); if(r?.[0]?.veri?.agac){ B.bgM = r[0].veri; B.bgMT = simdi; } }catch(e){ console.log("buyuk gun model:", e.message); } }
   const M = B.bgM; if(!M) return console.log("buyuk gun: model yok (haftalik egitim bekleniyor)");
@@ -1939,6 +1961,7 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   // v6.8 bulut radar ve oto takip turun EN BASINDA (egitim/tarama gibi agir islerden once): gecikme olculebilir olsun
   await bulutRadar(satir?.durum).catch(e => console.log("bulut radar hata:", e.message));
   await buyukGun().catch(e => console.log("buyuk gun hata:", e.message));
+  await kirilimTara().catch(e => console.log("trend kirilimi hata:", e.message));
   // v6.9 radar push'u agir islerden ONCE: bulunan sinyal hemen telefona (son turdaki bildirim cagrisi ayni anahtarlari tekrar gondermez)
   let BLD0 = null; try{ const e0 = satir?.durum || {}, R0 = await radarOku(e0); BLD0 = await bildirimTuru({ eskiD:e0, midasYok:BULUT?.midasYok || [], sadeceRadar:true, yeniD:{ radar:R0.radar, radarSat:R0.radarSat } }); }catch(e){ console.log("erken radar bildirimi:", e.message); }
   const OTO = await otoTakip(satir?.durum, BULUT?.S, { ...(satir?.durum?.bildirim?.radarOk || {}), ...(BLD0?.radarOk || {}) }).catch(e => { console.log("oto takip hata:", e.message); return satir?.durum?.oto || null; }); if(BULUT) delete BULUT.S;
