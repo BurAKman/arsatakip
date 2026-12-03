@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.97";
+const SURUM_MORDOR = "v 6.98";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30985,6 +30985,27 @@ function v697Ekle(){ document.querySelectorAll("#rdKutu .v641K:not([data-v697])"
 .v697C{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:#B9B7BE}.v697C .art{color:#7BE3A6}.v697C .sari{color:#F3CF86}.v697C .az{color:#FF9A9A}.v697C .sic{color:#FFB27A}
 .v697P>summary{cursor:pointer;font-size:12px;color:#B8B0FF;list-style:none;padding:3px 0}.v697P>summary::-webkit-details-marker{display:none}.v697P>summary small{color:#8E8C93;font-size:11px}.v697P[open]>summary{margin-bottom:4px}
 .v697P>summary>b,.v697P>summary>small{display:inline!important;margin:0!important}.v665S .v697P{margin-top:4px}.v641K .v697P{margin-top:6px}`; document.head.appendChild(st); }
+
+/* v6.98 RADAR KARTLARI DA SEKMEYE: tepedeki buyuk radar kartlari yerine "📡 Radar" sekmesinde (ilk sekme) kucuk kartlar; gruplar: Tren / Erken / Cok erken / Ucmus.
+   Her kartta: fiyat, Midas, hacim, 4 saat, alici, dipten, kisa uyari, Aldim/Emir verdim, "🧭 Ne yapmalı?" (akilli plan) ve "📋 Kartın tamamı" (eski buyuk kart). */
+try{ if(!V669.some(x => x[0] === "rad")) V669.unshift(["rad", "📡 Radar", ".v698R"]); }catch(e){}
+try{ if(!rdOku("v698Ilk", 0)){ rdYaz("v698Ilk", 1); rdYaz("v669Sek", "rad"); } }catch(e){}
+function v698Tren(x){ return x.tur === "erken" && +x.dipten <= 12 && +x.alici >= 55 && +x.hk >= 3 && (+x.qv || 0) >= 1e6; }
+function v698Html(){ const L = RD.L || [], Y = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + "%" + Math.abs(v).toFixed(1).replace(".", ",");
+  if(!L.length) return `<div class="v698R"><small class="soluk">Şu an radarda kart yok. Tarama sürüyor; kart yanınca burada çıkar.</small></div>`;
+  const GR = [["tren", "🚂 Tren", "beş şart tuttu: binilebilir", "erken"], ["erken", "🚀 Erken", "hareket başlıyor, şartlara bak", "erken"], ["ilk", "🟡 Çok erken", "sadece izle", "ilk"], ["gec", "🔥 Uçmuş", "binme", "gec"]];
+  const grup = x => v698Tren(x) ? "tren" : x.tur === "erken" ? "erken" : x.tur === "ilk" ? "ilk" : "gec";
+  const kart = x => { const md = typeof rdMidasD === "function" ? rdMidasD(x.b).d : null, s = x.s || x.b + "USDT", tl = +x.ftl ? (+x.ftl).toLocaleString("tr-TR", { maximumFractionDigits:+x.ftl < 1 ? 6 : +x.ftl < 100 ? 4 : 2 }) + " ₺" : "";
+    const uy = x.tur === "gec" ? "Uçmuş: tepeden alma riski" : md === "yok" ? "Midas'ta yok: Midas'tan alınamaz" : +x.dipten > 12 ? `Dipten +%${Math.round(x.dipten)} koşmuş` : "";
+    return `<div class="v697K ${grup(x) === "tren" ? "tren" : ""}"><div class="v697U"><b>${esc(x.b)}</b><span class="mono">${esc(tl)}</span></div>
+      <div class="v697C"><span>hacim <b class="${+x.hk >= 3 ? "art" : ""}">${x.hk != null ? (+x.hk).toFixed(1).replace(".", ",") + "x" : "—"}</b></span><span>4s <b class="${+x.m4 >= 0 ? "art" : "az"}">${Y(+x.m4)}</b></span><span>alıcı <b class="${+x.alici >= 55 ? "art" : ""}">%${x.alici ?? "—"}</b></span><span>dipten ${x.dipten != null ? "+%" + Math.round(x.dipten) : "—"}</span><span class="${md === "var" ? "art" : md === "yok" ? "az" : ""}">Midas ${md === "var" ? "✓" : md === "yok" ? "✗" : "?"}</span></div>
+      ${uy ? `<small class="az">⚠️ ${esc(uy)}</small>` : ""}<div class="v698B"><button class="pill sade mini" onclick="rdAldim('${esc(x.b)}','${esc(s)}')">🟢 Aldım</button><button class="pill sade mini" onclick="rdEmirVer('${esc(x.b)}','${esc(s)}')">⏳ Emir verdim</button><small class="soluk">skor ${x.skor ?? "—"}</small></div>
+      ${v697Plan(x.b)}<details class="v698D" ontoggle="if(this.open&&!this.dataset.d){this.dataset.d=1;try{this.querySelector('div').innerHTML=rdKart(RD.L.find(o=>o.b==='${esc(x.b)}'));}catch(e){}}"><summary>📋 Kartın tamamı</summary><div></div></details></div>`; };
+  return `<div class="v698R">${GR.map(([k, ad, alt]) => { const X = L.filter(x => grup(x) === k).sort((a, b) => (b.skor || 0) - (a.skor || 0)); return X.length ? `<div class="v681G ${k === "tren" || k === "erken" ? "erken" : k === "ilk" ? "sicak" : "ucmus"}"><div class="v681GB"><b>${ad}</b> <i>${X.length}</i> <span>${alt}</span></div><div class="v697G">${X.map(kart).join("")}</div></div>` : ""; }).join("")}</div>`; }
+{ const eski = v669Duzen; v669Duzen = function(kutu){ try{ if(kutu && kutu.classList.contains("v689")){ kutu.querySelectorAll(".v698R").forEach(e => e.remove()); const d = document.createElement("div"); d.innerHTML = v698Html(); kutu.appendChild(d.firstElementChild); } }catch(e){ console.log("v698", e); }
+    const r = eski.apply(this, arguments); try{ const b = kutu?.querySelector('.v669T[data-t="rad"]'), n = (RD.L || []).length, t = (RD.L || []).filter(v698Tren).length; if(b && !b.querySelector("i")) b.insertAdjacentHTML("beforeend", n ? ` <i>${t ? "🚂" + t + "/" : ""}${n}</i>` : ""); if(b && t) b.classList.add("sicak"); }catch(e){} return r; }; }
+{ const st = document.createElement("style"); st.textContent = `#rdKutu.v689>.rdKartlar{display:none!important}.v697K.tren{border-color:rgba(255,154,90,.75);background:rgba(255,154,90,.08);box-shadow:0 0 14px rgba(255,154,90,.18)}
+.v698B{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.v698B small{margin-left:auto;font-size:11px}.v698D>summary{cursor:pointer;font-size:12px;color:#9A98A0;list-style:none}.v698D>summary::-webkit-details-marker{display:none}.v698D[open]>summary{margin-bottom:6px}.v697K:has(details.v698D[open]){grid-column:1/-1}.v697C .art,.v697C b.art{color:#7BE3A6}.v697C b.az{color:#FF9A9A}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
