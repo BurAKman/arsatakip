@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.99";
+const SURUM_MORDOR = "v 7.01";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30913,7 +30913,7 @@ function v694Panel(V){ if(!V) return `<div class="v694"><b>🤖 Bay Pipo</b><p c
     <h4>📂 Açık işlemler</h4>${acik}<h4>📜 Kapananlar</h4>${gec}
     <details><summary>🗒️ Botun günlüğü</summary><ul class="v694L">${L.map(l => `<li><small class="soluk">${v694Sa(l.t)}</small> ${esc(l.m)}</li>`).join("") || "<li class='soluk'>boş</li>"}</ul>
     <small class="soluk">Kurallar: tren kartı (hacim 3 kat+, 4 saatte +%6 ya da 15 dk patlama, dipten en fazla +%12, alanlar %55+, sırada bekleyen alıcı 1,5 kat+, günde 1M $+ işlem) · zarar kes büyük alıcının hemen altı · yarısı +%7'de (ya da yoldaki satıcının önünde) · kalan yarı merdivenle · kasa 4'e bölünür: her işlem ~2.500 ₺ (stop uzaksa daha az, en fazla kasanın %1,5'i riske girer) · en fazla 4 işlem · daha güçlü kart çıkarsa en zayıfla takas · 72 saatte çıkış · komisyon ve kayma hesaba katılı.</small></details></div>`; }
-function v694Ciz(){ const k = document.getElementById("rdKutu"); if(!k || !k.classList.contains("v689")) return; let s = k.querySelector(":scope > .v694S"), p = k.querySelector(":scope > .v694Kap");
+function v694Ciz(){ const k = document.getElementById("rdKutu"); if(!k || !k.classList.contains("v689")) return; let s = k.querySelector(".v694S"), p = k.querySelector(".v694Kap");
   if(!s){ const d = document.createElement("div"); d.innerHTML = v694Serit(V694.v); s = d.firstElementChild; k.appendChild(s); } else { const h = v694Serit(V694.v); if(s.outerHTML !== h){ const d = document.createElement("div"); d.innerHTML = h; s.replaceWith(d.firstElementChild); } }
   if(!p){ p = document.createElement("div"); p.className = "v694Kap"; k.appendChild(p); } const h = v694Panel(V694.v); if(p.dataset.h !== h){ const ac = p.querySelector("details")?.open; p.innerHTML = h; p.dataset.h = h; if(ac) p.querySelector("details").open = true; } }
 { const eski = v689Duzen; v689Duzen = function(){ const r = eski.apply(this, arguments); try{ v694Ciz(); v694Yukle(); }catch(e){} return r; }; }
@@ -31012,6 +31012,63 @@ const V699_ACK = { rad:"şu an patlayanlar", vur:"binilecek trenler", sic:"sert 
 { const eski = v669Duzen; v669Duzen = function(kutu){ const r = eski.apply(this, arguments); try{ kutu?.querySelectorAll(".v669T").forEach(b => { if(b.querySelector("small.v699")) return; const a = V699_ACK[b.dataset.t]; if(a) b.insertAdjacentHTML("beforeend", `<small class="v699">${a}</small>`); }); }catch(e){} return r; }; }
 { const st = document.createElement("style"); st.textContent = `.v669B{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}.v669T{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 4px;padding:8px 8px 7px!important;text-align:center;line-height:1.25}
 .v669T small.v699{flex-basis:100%;font-size:10.5px;color:#9A98A0;font-weight:400}.v669T.on small.v699{color:#E8C98A}@media(max-width:640px){.v669B{grid-template-columns:repeat(3,1fr)}}`; document.head.appendChild(st); }
+
+/* v7.00 PC GORUNUMU (1280 px ve ustu, Burak'in buyuk ekrani): iki sutun. Solda firsatlar (sekmeler, kartlar), sagda kaydirinca yerinde duran panel
+   (Midas'taki islemlerim, bekleyen emirler, bildirimler, Bay Pipo). En tepede "Bugün" seridi. Radar/Islemlerim gecisi PC'de gereksiz: ikisi yan yana.
+   Eski "otomatik sanal takip" kutusu (Bay Pipo geldi) ve eski cikis kurali paragrafi kaldirildi. Bugün seridindeki dugmeyle eski gorunume donulur. */
+const V700_SAG = [".rdTk", ".rdEm", ".v665K", ".v694Kap", ".rdDefter"];
+const v700Acik = () => rdOku("v700", 1) && innerWidth >= 1280 && rdOku("rdPiyasa", "kripto") !== "bist";
+function v700Bugun(){ const T = rdTakip(), E = rdEmir(), L = RD.L || [], tren = L.filter(v698Tren), V = V694.v, H = V ? v694Hesap(V) : null, f = b => { const x = (RD.tum || []).find(o => o.b === b); return x?.ftl ? +x.ftl : null; };
+  const poz = T.map(o => { const n = f(o.b), k = n && o.giris ? n*(o.kal || 1)/o.giris - 1 : null; return { b:o.b, k, tl:+o.tl || 0 }; }), kz = poz.reduce((t, p) => t + (p.k != null ? p.k*p.tl : 0), 0);
+  const Y = v => v == null ? "—" : `<b class="${v >= 0 ? "art" : "az"}">${v >= 0 ? "+" : "−"}%${Math.abs(v*100).toFixed(1).replace(".", ",")}</b>`, dk = RD.t ? Math.round((Date.now() - RD.t)/6e4) : null;
+  return `<div class="v700Bugun"><div class="v700H"><small>💼 Midas'ta açık</small>${poz.length ? `<span>${poz.map(p => `${esc(p.b)} ${Y(p.k)}`).join(" · ")}</span><em>${kz >= 0 ? "+" : "−"}${Math.abs(Math.round(kz)).toLocaleString("tr-TR")} ₺ şu an</em>` : `<span class="soluk">açık işlem yok</span>`}</div>
+    <div class="v700H"><small>⏳ Bekleyen emir</small><span>${E.length ? E.map(e => esc(e.b)).join(" · ") : `<span class="soluk">yok</span>`}</span></div>
+    <div class="v700H ${tren.length ? "tren" : ""}"><small>🚂 Tren</small><span>${tren.length ? tren.map(x => `<b>${esc(x.b)}</b>`).join(" · ") : `<span class="soluk">şu an yok</span>`}</span><em>${L.length} kart radarda</em></div>
+    <div class="v700H"><small>🤖 Bay Pipo</small>${H ? `<span>${Math.round(H.deger).toLocaleString("tr-TR")} ₺ ${Y(H.net)}</span><em>bugün ${H.bugun >= 0 ? "+" : "−"}${Math.abs(Math.round(H.bugun))} ₺ · ${H.ac.length} açık</em>` : `<span class="soluk">ilk tur bekleniyor</span>`}</div>
+    <div class="v700H"><small>🕒 Son tarama</small><span>${dk == null ? "—" : dk < 1 ? "az önce" : dk + " dk önce"}</span><em>${new Date().toLocaleDateString("tr-TR", { weekday:"long", day:"numeric", month:"long" })}</em></div>
+    <div class="v700M"><i>“Kuralların kayıplarını sınırlarsa, kazançlar kendi başının çaresine bakar!”</i><button onclick="rdYaz('v700',0);v700Duzen();" title="Tek sütunlu eski görünüme dön">↩ eski görünüm</button></div></div>`; }
+function v700Duzen(){ const k = document.getElementById("rdKutu"); if(!k) return; const ac = v700Acik(); k.classList.toggle("v700", ac); let sag = k.querySelector(":scope > .v700Sag");
+  if(!ac){ if(sag){ [...sag.children].forEach(e => k.appendChild(e)); sag.remove(); } k.querySelector(":scope > .v700Bugun")?.remove(); if(!k.querySelector(".v700Geri") && rdOku("rdPiyasa", "kripto") !== "bist" && innerWidth >= 1280) k.insertAdjacentHTML("afterbegin", `<button class="v700Geri" onclick="rdYaz('v700',1);v700Duzen();">🖥️ Geniş ekran görünümü</button>`); try{ v689Duzen(); }catch(e){} return; }
+  k.querySelector(".v700Geri")?.remove(); k.dataset.v689 = "pc";
+  if(!sag){ sag = document.createElement("div"); sag.className = "v700Sag"; k.appendChild(sag); }
+  V700_SAG.forEach(sel => k.querySelectorAll(sel).forEach(e => { if(e.parentElement !== sag && !e.closest(".v669")) sag.appendChild(e); }));
+  const sira = el => V700_SAG.findIndex(sel => el.matches(sel)); [...sag.children].sort((a, b) => sira(a) - sira(b)).forEach(e => sag.appendChild(e));
+  const v665 = sag.querySelector(".v665K"); if(v665 && !v665.dataset.v700){ v665.dataset.v700 = 1; v665.open = true; }
+  const h = v700Bugun(); let bg = k.querySelector(":scope > .v700Bugun"); if(!bg){ k.insertAdjacentHTML("afterbegin", h); } else if(bg.outerHTML !== h){ const d = document.createElement("div"); d.innerHTML = h; bg.replaceWith(d.firstElementChild); }
+  k.querySelectorAll(".rdOto").forEach(e => { if(/Otomatik sanal takip/.test(e.textContent)) e.remove(); }); k.querySelectorAll(".rdTk .pzNot").forEach(e => e.remove()); }
+{ const eski = v689Duzen; v689Duzen = function(){ const r = eski.apply(this, arguments); try{ v700Duzen(); }catch(e){ console.log("v700", e); } return r; }; }
+{ let z = null; addEventListener("resize", () => { clearTimeout(z); z = setTimeout(() => { try{ v700Duzen(); }catch(e){} }, 200); }); }
+setInterval(() => { try{ if(document.querySelector("#rdKutu.v700") && !document.hidden){ const bg = document.querySelector("#rdKutu > .v700Bugun"), h = v700Bugun(); if(bg && bg.outerHTML !== h){ const d = document.createElement("div"); d.innerHTML = h; bg.replaceWith(d.firstElementChild); } } }catch(e){} }, 20000);
+{ const st = document.createElement("style"); st.textContent = `.v700Geri{align-self:flex-end;order:-5;padding:5px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:transparent;color:#B9B7BE;font:inherit;font-size:12px;cursor:pointer}
+@media(min-width:1280px){
+#rdKutu.v689.v700{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(480px,33vw,640px);column-gap:24px;row-gap:14px;align-items:start;padding-bottom:30px}
+#rdKutu.v700>*{grid-column:1;margin:0!important;min-width:0}
+#rdKutu.v700>.v700Bugun{grid-column:1/-1;order:-3!important}#rdKutu.v689.v700>.rdSekmeler{grid-column:1/-1;order:-2!important}
+#rdKutu.v700>.v700Sag{grid-column:2;grid-row:3/span 40;order:0!important;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding-right:4px;scrollbar-width:thin}
+#rdKutu.v700>.v687,#rdKutu.v700>.v689Mod,#rdKutu.v700>.v694S,#rdKutu.v700 .rdOto{display:none!important}
+#rdKutu.v700>.pzNot,#rdKutu.v700 .v700Sag tr.rdKdS{display:none!important}
+#rdKutu.v700>.v51Ust{order:1!important}#rdKutu.v700>.v669{order:2!important}#rdKutu.v700>.v653T{order:3!important}#rdKutu.v700>.rdHb{order:4!important}#rdKutu.v700>.rdDus{order:6!important}
+#rdKutu.v700 .v700Sag .pzTabloSar,#rdKutu.v700 .v700Sag table{max-width:100%}#rdKutu.v700 .v700Sag .pzTabloSar{overflow-x:auto}#rdKutu.v700 .v700Sag td small{white-space:normal}#rdKutu.v700 .v700Sag .rdTk tbody tr:not(.rdKdS)>td:nth-child(6)>*:not(:first-child){display:none}#rdKutu.v700 .v700Sag .rdTk tbody tr:not(.rdKdS)>td:nth-child(6){white-space:nowrap}#rdKutu.v700 .v700Sag .rdTk{overflow-x:auto}#rdKutu.v700 .v700Sag .rdTk tbody tr:not(.rdKdS)>td:last-child{white-space:nowrap}
+#rdKutu.v700 .v700Sag>*{display:block!important;margin:0!important}#rdKutu.v700 .v700Sag .v694{display:flex!important}
+#rdKutu.v700 .v700Sag .pzT{font-size:12.5px}#rdKutu.v700 .v700Sag .pzT td,#rdKutu.v700 .v700Sag .pzT th{padding:6px 6px}
+#rdKutu.v700 .rdSekmeler{display:flex!important;gap:10px}#rdKutu.v700 .rdSekmeler>*{flex:1;padding:8px 14px!important;min-height:0!important}
+#rdKutu.v700 .v697G{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}#rdKutu.v700 .v697K{padding:12px 14px;font-size:13.5px;gap:7px}#rdKutu.v700 .v697U b{font-size:15.5px}#rdKutu.v700 .v697C{font-size:12.5px}
+#rdKutu.v700 .v681GB b{font-size:15px}#rdKutu.v700 .v669T{font-size:14px}
+.v700Bugun{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.3fr);gap:10px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(232,182,97,.08),rgba(150,120,255,.06));border:1px solid rgba(232,182,97,.35)}
+.v700H{display:flex;flex-direction:column;gap:2px;min-width:0;padding:2px 10px;border-left:1px solid rgba(255,255,255,.08)}.v700H:first-child{border-left:0;padding-left:0}.v700H small{font-size:11px;color:#9A98A0}.v700H span{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v700H em{font-style:normal;font-size:11.5px;color:#9A98A0}
+.v700H.tren span b{color:#FFB27A}.v700H.tren{background:rgba(255,154,90,.08);border-radius:10px}.v700M{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;gap:6px;text-align:right}.v700M i{font-size:12px;color:#E8C98A;line-height:1.35}
+.v700M button{padding:3px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:transparent;color:#9A98A0;font:inherit;font-size:11px;cursor:pointer}.v700M button:hover{color:#E6E4EA}
+}`; document.head.appendChild(st); }
+
+/* v7.01 KARAR DUZELTMESI (INIT dersi): "Şartlar tamam" demek icin 5 sart yetmez; ayrica 4 saatlik hareket baslamis olmali (+%6..+%40),
+   risk/odul en az 1,5 olmali (ust satici cok yakinsa girilmez) ve son 15 dk'da saticilar donmemis olmali. */
+function v701Karar(p){ if(p.karar?.[0] === "🔴") return p.karar; const ok = (p.S || []).filter(x => x[1] === true).length, m4 = p.m4, a15 = p.a?.a15, m4ok = m4 == null || !isFinite(m4) || (m4 >= 6 && m4 <= 40), a15ok = a15 == null || a15 >= .45;
+  if(ok >= 5 && m4ok && p.oran >= 1.5 && a15ok) return ["🚂", "Şartlar tamam: aşağıdaki planla girilebilir"];
+  if(ok >= 4 && p.oran < 1.5) return ["🟡", "Para giriyor ama risk/ödül zayıf: yukarıdaki satıcı çok yakın, girme"];
+  if(ok >= 4 && !a15ok) return ["🟡", "Son 15 dakikada satanlar döndü: bekle"];
+  if(ok >= 4 && !m4ok) return ["🟡", m4 > 40 ? "Zaten çok koşmuş: girme" : "Para giriyor ama hareket henüz başlamadı: bekle"];
+  return ok >= 3 ? ["🟡", "Yarı hazır: eksik şartları bekle"] : ["⚪", "Henüz değil: sadece izle"]; }
+{ const eski = v690Html; v690Html = function(p, o){ try{ p.karar = v701Karar(p); }catch(e){} return eski(p, o); }; }
 </script>
 </body>
 </html>

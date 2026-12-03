@@ -51,7 +51,7 @@ async function tara(){ const L = await adaylar(); console.log(`tarama: ${L.lengt
   for(const a of L){ if(S.acik.some(p => p.b === a.b) || Date.now() - (S.son[a.b] || 0) < K.soguk) continue;
     if(S.acik.length >= K.maks){ const guclu = a.al15 >= .6 && a.den >= 2 && a.dipten <= .08; if(!guclu) continue; const z = S.acik.filter(p => !p.aSat && (p.f || p.g)/p.g - 1 < .03).sort((x, y) => ((x.f || x.g)/x.g) - ((y.f || y.g)/y.g))[0]; if(!z) continue;
       sat(z, (z.f || z.g), z.kalan, ""); kapat(z, `takas: yerine daha güçlü ${a.b}`); }
-    const P = plan(a), giris = a.f*(1 + K.kay), mes = 1 - P.st/giris, top = deger(), para = Math.min(top/K.maks, top*K.risk/Math.max(mes, .015), S.nakit/(1 + K.kom));   // 3 Ara: Burak 'her pozisyon 2.500 TL' dedi -> kasa/4; stop uzaksa risk kurali kisar
+    const P = plan(a); if((P.hA/a.f - 1)/Math.max(1 - P.st/a.f, .005) < 1.5){ console.log(`${a.b} atlandi: risk/odul zayif`); continue; } const giris = a.f*(1 + K.kay), mes = 1 - P.st/giris, top = deger(), para = Math.min(top/K.maks, top*K.risk/Math.max(mes, .015), S.nakit/(1 + K.kom));   // 3 Ara: Burak 'her pozisyon 2.500 TL' dedi -> kasa/4; stop uzaksa risk kurali kisar
     if(para < K.min) continue; const adet = para/(giris*KUR), maliyet = para*(1 + K.kom); S.nakit -= maliyet;
     const p = { b:a.b, s:a.s, t:Date.now(), lastT:Math.floor(Date.now()/6e4)*6e4 - 1, g:giris, kurG:KUR, adet, kalan:adet, adetA:adet/2, para:maliyet, st:P.st, st0:P.st, hA:P.hA, tepe:giris, f:a.f, aSat:false,
       plan:{ st:P.st*KUR, hA:P.hA*KUR, hN:P.hN, duvar:P.duvar, al:+a.al15.toFixed(2), den:+a.den.toFixed(1), hk:+a.hk.toFixed(1), dip:+a.dipten.toFixed(3), m4:+a.m4.toFixed(3) } };
