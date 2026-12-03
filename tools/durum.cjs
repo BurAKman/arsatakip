@@ -1,0 +1,10 @@
+const SB = process.env.SB_URL.replace(/\/+$/, ""), K = process.env.SB_SERVICE_KEY, U = process.env.BOT_USER_ID;
+(async () => { const r = await fetch(`${SB}/rest/v1/piyasa_bot?user_id=eq.${U}&select=durum`, { headers:{ apikey:K, Authorization:"Bearer " + K } }); const d = (await r.json())?.[0]?.durum || {}; const now = Date.now(), dk = t => Math.round((now - t)/6e4) + "dk";
+  const V = d.bulut?.vurgun; console.log("VURGUN tarama", V?.t ? dk(V.t) : "-"); (V?.L || []).forEach(x => console.log(`  ${x.sinif.padEnd(8)} ${x.cift ? "⭐" : x.guclu ? "🔔" : "  "} ${x.b.padEnd(8)} 24s ${x.r24} 3g ${x.r3} rsi ${x.rsi} 15dk ${x.r15 ?? "-"} ${x.dusuyor ? "DUSUYOR" : ""} [${(x.kay || []).join("+")}]`));
+  console.log("ALARMLAR (son 8h)"); (V?.alarm || []).filter(a => now - a.t < 8*36e5).forEach(a => console.log(`  ${a.b} ${dk(a.t)} once ${a.cift ? "⭐" : ""} mx ${a.mx} mn ${a.mn} simdi ${a.simdi} ${a.son ? JSON.stringify(a.son) : ""}`));
+  const B = d.bulut?.buyuk; console.log("ALTIN", B?.t ? dk(B.t) : "-", (B?.L || []).filter(x => now - x.t < 6*36e5).map(x => `${x.b} p${Math.round(x.p*100)} ${dk(x.t)}`).join(", ") || "yok", "· en iyi", (B?.enIyi || []).slice(0, 5).map(x => `${x.b} ${Math.round(x.p*100)}`).join(" "));
+  console.log("SICRAMA", (B?.sicrama?.L || []).filter(x => now - x.t < 6*36e5).map(x => `${x.b} ${dk(x.t)}`).join(", ") || "yok");
+  const pj = B?.pj || {}, S = B?.sicrama; if(S) console.log("SICRAMA ust5:", Object.entries(pj).filter(([k, v]) => v >= (S.p95 || 1)).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(" "));
+  console.log("BILDIRIM (son 6h)"); (d.bildirim?.gecmis || []).filter(g => now - g.t < 6*36e5).forEach(g => console.log(`  ${new Date(g.t + 3*36e5).toISOString().slice(11, 16)} ${g.baslik} | ${(g.govde || "").slice(0, 140)}`));
+  const KI = d.bulut?.kirilim; console.log("KIRILIM", KI?.gun, KI?.btcUst, (KI?.L || []).map(x => x.b).join(","));
+})().catch(e => console.log("HATA", e.message));
