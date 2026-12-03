@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.79";
+const SURUM_MORDOR = "v 6.80";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30704,6 +30704,52 @@ if("serviceWorker" in navigator){
   });
 }
 });
+
+/* v6.80 KART DUZENI (3 Ara 2026): her radar karti ayni iskelet: ust satir (coin+etiketler | fiyat), metrik cipleri, tek plan seridi
+   (giris / kar al +%7 / zarar durdur -%7 + Midas "Kar al zarar durdur limit" emrinin hazir rakamlari), butonlar, akis. Uzun aciklamalar "Detay"a katlandi.
+   Celisen eski "1. hedef +%15 / zarar kes -%20" kutusu kaldirildi (kural +%7 / -%7). Kartlar ture gore gruplanir. */
+function v680Sayi(s){ const m = String(s || "").replace(/\s/g, "").match(/[\d.,]+/); if(!m) return NaN; return +m[0].replace(/\./g, "").replace(",", "."); }
+function v680Tl(v){ return !(v > 0) ? "—" : (+v).toLocaleString("tr-TR", { maximumFractionDigits:v < .01 ? 7 : v < 1 ? 5 : v < 100 ? 3 : 2 }) + " ₺"; }
+function v680Duzen(h, x){ const T = document.createElement("template"); T.innerHTML = String(h).trim(); const K = T.content.firstElementChild; if(!K || !K.classList.contains("rdK") || K.querySelector(".v680Ust")) return h;
+  K.dataset.tur = x.tur || ""; K.classList.add("v680");
+  const U = K.querySelector(":scope>.rdKU"), bas = U?.querySelector(".rdKBas"), F = U?.querySelector(".rdKF"), M = U?.querySelector(".rdMBtn"), sab = F?.querySelector(".rdSabir");
+  const f = +x.ftl > 0 ? +x.ftl : v680Sayi(F?.querySelector("b")?.textContent); if(!U || !(f > 0)) return h;
+  const ust = document.createElement("div"); ust.className = "v680Ust"; if(bas) ust.appendChild(bas); if(F){ F.querySelectorAll("small:not(.rdSabir)").forEach(e => e.remove()); sab?.remove(); ust.appendChild(F); }
+  // metrik cipleri
+  const cip = []; const y = v => (v >= 0 ? "+" : "−") + "%" + Math.abs(+v).toFixed(Math.abs(v) < 10 ? 1 : 0).replace(".", ",");
+  if(x.hk != null) cip.push(["Hacim", (+x.hk).toFixed(1).replace(".", ",") + "x", x.hk >= 4 ? "art" : ""]); if(x.m4 != null && isFinite(x.m4)) cip.push(["4 saat", y(x.m4), x.m4 >= 0 ? "art" : "az"]);
+  if(x.alici != null) cip.push(["Alıcı", "%" + x.alici, x.alici >= 55 ? "art" : x.alici < 45 ? "az" : ""]); if(x.iv15) cip.push(["15 dk hacim", (+x.iv15).toFixed(1).replace(".", ",") + "x", ""]);
+  const C = document.createElement("div"); C.className = "v680Cip"; C.innerHTML = cip.map(([a, b, c]) => `<span><small>${a}</small><b class="${c}">${b}</b></span>`).join("");
+  // plan seridi
+  const ka = f*1.07, zd = f*.93, uy = K.querySelector(".rdPlanU"), P = document.createElement("div"); P.className = "v680Plan";
+  P.innerHTML = `<div><small>🛒 Giriş</small><b>${v680Tl(f)}</b><em>${sab ? "sabırlı: " + esc(String(sab.textContent).replace(/^.*?:\s*/, "").split("·")[0].trim()) : "şimdiki fiyat"}</em></div>
+    <div><small>🎯 Kâr al +%7</small><b class="art">${v680Tl(ka)}</b><em>tetik = limit</em></div><div><small>🛑 Zarar durdur −%7</small><b class="az">${v680Tl(zd)}</b><em>limit ${v680Tl(zd*.99)}</em></div>
+    <p class="v680Oco">Midas › Sat › <b>Kâr al zarar durdur limit</b> · alış fiyatına göre yeniden hesapla: kâr = alış × 1,07 · zarar = alış × 0,93 (limit %1 altı)</p>`;
+  // detay: uzun yazilar ve eski plan
+  const D = document.createElement("details"); D.className = "v680D"; D.innerHTML = "<summary>ℹ️ Neden yandı, ayrıntılar</summary>"; const Dg = document.createElement("div"); D.appendChild(Dg);
+  const L = K.querySelector(":scope>ul.rdKL"); if(L) Dg.appendChild(L); K.querySelectorAll(":scope>p.rdKN").forEach(e => Dg.appendChild(e)); const pl = K.querySelector(":scope>.rdPlan"); if(pl){ pl.querySelector(".rdPlanU")?.remove(); Dg.appendChild(pl); }
+  K.querySelector(":scope>.rdKH")?.remove();
+  const yeni = [ust, C]; if(uy){ uy.classList.add("v680Uy"); yeni.push(uy); } yeni.push(P); if(M) yeni.push(M);
+  U.replaceWith(...yeni); const akis = K.querySelector(":scope>.v658A"); const ilk = K.querySelector(":scope>.v650I"); if(ilk && M) M.after(ilk); if(akis) (ilk || M || P).after(akis);
+  K.appendChild(D); return K.outerHTML; }
+{ const eski = rdKart; rdKart = function(x){ const h = eski.apply(this, arguments); try{ return v680Duzen(h, x); }catch(e){ console.log("v6.80 kart", e); return h; } }; }
+const V680_GR = [["erken", "🚀 Erken", "testli sinyal: %7 kâr al / %7 zarar durdur"], ["ilk", "🟡 Çok erken", "testte tek başına para ettirmedi, izle"], ["gec", "🔥 Uçmuş", "tepeden alma riski, binme"]];
+function v680Grupla(kutu){ const G = kutu?.querySelector(".rdKartlar"); if(!G) return; const K = [...G.querySelectorAll(":scope>.rdK")]; if(K.length < 2 || G.dataset.v680 === String(K.length) + K.map(k => k.dataset.tur).join()) return;
+  G.querySelectorAll(":scope>.v680G").forEach(e => e.remove()); const sira = t => { const i = V680_GR.findIndex(g => g[0] === t); return i < 0 ? 9 : i; };
+  K.sort((a, b) => sira(a.dataset.tur) - sira(b.dataset.tur)); let son = null;
+  for(const k of K){ const t = k.dataset.tur; if(t !== son){ const g = V680_GR.find(z => z[0] === t); if(g){ const n = K.filter(z => z.dataset.tur === t).length, e = document.createElement("div"); e.className = "v680G " + t; e.innerHTML = `<b>${g[1]}</b> <i>${n}</i> <small>${g[2]}</small>`; G.appendChild(e); } son = t; } G.appendChild(k); }
+  G.dataset.v680 = String(K.length) + K.map(k => k.dataset.tur).join(); }
+setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ const r = eski.apply(this, arguments); const yap = () => { try{ v680Grupla(document.getElementById("rdKutu")); }catch(e){} }; [0, 800, 3000].forEach(ms => setTimeout(yap, ms)); return r; }; }, 200);
+{ let z = null; new MutationObserver(() => { clearTimeout(z); z = setTimeout(() => { try{ v680Grupla(document.getElementById("rdKutu")); }catch(e){} }, 150); }).observe(document.documentElement, { childList:true, subtree:true }); }
+{ const st = document.createElement("style"); st.textContent = `.rdKartlar{align-items:start}
+.rdK.v680{gap:10px;padding:14px 16px}.v680Ust{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.v680Ust .rdKBas{flex:1;min-width:0}.v680Ust .rdKF{text-align:right;white-space:nowrap}.v680Ust .rdKF b{font-size:19px}
+.v680Cip{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}.v680Cip span{padding:6px 9px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}.v680Cip small{display:block;font-size:10.5px;color:#8E8C93}.v680Cip b{font-size:14px}
+.v680Plan{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.v680Plan>div{padding:8px 10px;border-radius:10px;background:#141922;border:1px solid rgba(255,255,255,.08)}.v680Plan small{display:block;font-size:11px;color:#9A98A0}.v680Plan b{display:block;font-size:15px;margin:2px 0}.v680Plan em{font-style:normal;font-size:11px;color:#7E7C84}
+.v680Oco{grid-column:1/-1;margin:0;font-size:11.5px;color:#9A98A0}.v680Plan .v680Oco b{display:inline;font-size:11.5px;margin:0;color:#E8B661}.rdK.v680[data-tur=gec] .v680Plan{opacity:.55}.v680Uy{margin:0;padding:7px 10px;border-radius:9px;background:rgba(255,170,60,.08);border:1px solid rgba(255,170,60,.3);font-size:12.5px}
+.rdK.v680 .rdMBtn{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px}.v680D{border-top:1px solid rgba(255,255,255,.07);padding-top:6px}.v680D summary{cursor:pointer;font-size:12px;color:#8E8C93}.v680D>div{margin-top:8px;display:flex;flex-direction:column;gap:8px}.v680D .rdKL{margin:0}
+.v680G{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;padding:6px 4px 0;border-bottom:1px solid rgba(255,255,255,.08);margin-top:6px}.v680G b{font-size:15px}.v680G i{font-style:normal;font-size:11px;font-weight:800;background:rgba(255,255,255,.12);border-radius:999px;padding:1px 7px}.v680G small{color:#8E8C93;font-size:12px}
+.v680G.erken b{color:#7BE3A6}.v680G.ilk b{color:#F3CF86}.v680G.gec b{color:#FF8A6A}
+@media(max-width:640px){.v680Cip{grid-template-columns:repeat(3,1fr)}.v680Plan{grid-template-columns:1fr 1fr}.v680Plan>div:first-child{grid-column:1/-1}}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
