@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.02";
+const SURUM_MORDOR = "v 7.03";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31090,6 +31090,23 @@ try{ const i = V700_SAG.indexOf(".rdTk"); if(i >= 0) V700_SAG.splice(i, 1); }cat
 .v702.tren{background:rgba(255,154,90,.2);color:#FFB27A}.v702.bekle{background:rgba(243,207,134,.14);color:#F3CF86}.v702.girme{background:rgba(255,154,90,.12);color:#FF9A6A}.v702.uzak{background:rgba(255,90,90,.16);color:#FF8A8A}.v702.izle{background:rgba(255,255,255,.08);color:#B9B7BE}
 .v697K.k-tren{border-color:rgba(255,154,90,.8)!important;box-shadow:0 0 14px rgba(255,154,90,.22)}.v697K.k-bekle{border-left:3px solid #E8C26A!important}.v697K.k-girme{border-left:3px solid #FF8A5A!important}.v697K.k-uzak{border-left:3px solid #FF6B6B!important;opacity:.82}.v697K.k-izle{border-left:3px solid #77757C!important}
 @media(min-width:1280px){#rdKutu.v700>.rdTk{order:0!important;display:block!important}}`; document.head.appendChild(st); }
+
+/* v7.03 PC duzeni: "Patlama radarı" kutusu kalkti; Şimdi tara ve Nasıl çalışır? en tepedeki Bugün seridinde. Takibimdekiler kartlarin altina (sayfa asagi uzasa da kartlar kaymaz).
+   Nasil calisir metni guncel kurallarla yeniden yazildi (eski isik kurallari / piyango kasasi anlatimi kaldirildi). */
+function v703Nasil(){ const e = +rdOku("rdEsik", 0) || 0; return `<div class="v703N"><div><b>📡 Radar nasıl çalışır?</b><p>Binance TR'deki bütün coinler (${(RD.tum || []).length || "—"}) uygulama açıkken 4 dakikada bir taranır. Hacmi patlayan coin kart olarak yanar. Her kartın yanındaki rozet son sözü söyler: <b>🚂 çufçuf</b> binilir · <b>⏳ bekle</b> şart eksik · <b>✋ girme</b> risk/ödül zayıf · <b>⛔ uzak dur</b> satan baskın ya da zaten uçmuş · <b>👀 izle</b>.</p></div>
+  <div><b>🚂 Tren şartları</b><p>İlgi her zamankinin 3 katı+ · 4 saatte +%6 ile +%40 arası · günün dibinden en fazla +%12 · alanlar %55+ (son 15 dk'da satanlar dönmemiş) · sırada bekleyen alıcı satıcının 1,5 katı+ · günde 1M $+ işlem · risk/ödül en az 1,5.</p></div>
+  <div><b>🎯 Plan</b><p>Zarar kes: en güçlü alıcının hemen altı (limit tetiğin %3 altı). Yarısı +%7'de ya da yoldaki büyük satıcının hemen önünde satılır. Kalan yarı merdivenle: +%7 görünce stop başa baş, +%14'te +%7, +%21'de +%14. Tek işlemde en fazla ~125 TL zarar göze alınır. Akşam saatlerinde az parayla.</p></div>
+  <div><b>🔔 Telefona bildirim</b><p>Bildirim için en az skor <select onchange="rdYaz('rdEsik', +this.value)">${[0, 40, 50, 60].map(v => `<option value="${v}" ${e === v ? "selected" : ""}>${v || "hepsi"}</option>`).join("")}</select></p></div></div>`; }
+function v703Duzen(){ const k = document.getElementById("rdKutu"); if(!k) return; if(!k.classList.contains("v700")){ k.querySelector(":scope > .v703N")?.remove(); k.classList.remove("v703Acik"); return; }
+  const bg = k.querySelector(":scope > .v700Bugun"); if(!bg) return; const M = bg.querySelector(".v700M"); if(M && !M.querySelector(".v703B")){ M.querySelector("button")?.remove();
+    M.insertAdjacentHTML("beforeend", `<div class="v703B"><button class="v703T" onclick="rdTara(true);this.textContent='Taranıyor…'">${RD.is ? "Taranıyor…" : "🔄 Şimdi tara"}</button><button onclick="rdYaz('v703Ac', rdOku('v703Ac',0)?0:1);v703Duzen()">❓ Nasıl çalışır?</button><button class="v703E" onclick="rdYaz('v700',0);v700Duzen();" title="Tek sütunlu eski görünüme dön">↩</button></div>`); }
+  k.classList.toggle("v703Acik", !!rdOku("v703Ac", 0)); let n = k.querySelector(":scope > .v703N"); if(rdOku("v703Ac", 0)){ if(!n){ bg.insertAdjacentHTML("afterend", v703Nasil()); } } else n?.remove(); }
+{ const eski = v700Duzen; v700Duzen = function(){ const r = eski.apply(this, arguments); try{ v703Duzen(); }catch(e){} return r; }; }
+setInterval(() => { try{ v703Duzen(); }catch(e){} }, 3000);
+{ const st = document.createElement("style"); st.textContent = `@media(min-width:1280px){#rdKutu.v700>.v51Ust{display:none!important}#rdKutu.v700.v703Acik>.v700Sag{grid-row:4/span 40}#rdKutu.v700>.rdTk{order:5!important}#rdKutu.v700>.rdHb{order:4!important}#rdKutu.v700>.rdDus{order:6!important}
+#rdKutu.v700>.v703N{grid-column:1/-1;order:-3!important;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);font-size:13px;line-height:1.5}
+.v703N p{margin:4px 0 0;color:#C9C7CE}.v703N select{width:auto!important;display:inline-block!important;margin-left:6px;background:#1b1a20;color:#E6E4EA;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:2px 6px}
+.v703B{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.v703B button{padding:5px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#D9D7DC;font:inherit;font-size:12px;cursor:pointer}.v703B button:hover{background:rgba(255,255,255,.09)}.v703B .v703T{border-color:rgba(232,182,97,.6);color:#F3CF86}.v703B .v703E{color:#8E8C93}}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
