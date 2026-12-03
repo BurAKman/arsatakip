@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.88";
+const SURUM_MORDOR = "v 6.89";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30827,6 +30827,28 @@ async function v684Yaz(){ if(!ME?.id || PZ.dbYok || Date.now() - V684_T < 120000
 function v687Motto(){ const k = document.getElementById("rdKutu"); if(!k || k.querySelector(".v687")) return; k.insertAdjacentHTML("afterbegin", `<div class="v687"><b>“Kuralların kayıplarını sınırlarsa, kazançlar kendi başının çaresine bakar!”</b><i>— Claude (Yatırım Uzmanı) 😄</i><span>Stop her zaman girişle birlikte · A yarısı +%7 · B yarısı merdivende · sadece tren</span></div>`); }
 setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ const r = eski.apply(this, arguments); [0, 600, 2500].forEach(ms => setTimeout(() => { try{ v687Motto(); }catch(e){} }, ms)); return r; }; }, 250);
 { const st = document.createElement("style"); st.textContent = `.v687{margin:0 0 12px;padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,rgba(232,182,97,.16),rgba(255,154,90,.06));border:1px solid rgba(232,182,97,.45);display:flex;flex-direction:column;gap:3px}.v687 b{font-size:16px;color:#F3CF86;letter-spacing:.01em}.v687 span{font-size:12px;color:#B9B7BE}.v687 i{font-size:12px;color:#E8B661;font-style:italic}`; document.head.appendChild(st); }
+
+/* v6.89 IKI SEKME: "📡 Radar" (bildirimler > Gecko > radar kartlari > vurgun/sicrama/altin/Kore sekmeleri > piyasa kutulari) ve "💼 Islemlerim" (bekleyen emirler, takip, Midas defteri, oto takip).
+   DOM tasinmaz (bildirim kutusu haric); sira CSS order ile, gizleme rdKutu[data-v689] ile. */
+try{ for(const t of ["bil", "gec"]){ const i = V669.findIndex(x => x[0] === t); if(i >= 0) V669.splice(i, 1); } }catch(e){}
+function v689Duzen(){ const k = document.getElementById("rdKutu"); if(!k) return; const bist = rdOku("rdPiyasa", "kripto") === "bist"; k.classList.toggle("v689", !bist); if(bist){ k.querySelector(".v689Mod")?.remove(); return; }
+  const mod = rdOku("v689Mod", "radar"); k.dataset.v689 = mod;
+  const b = k.querySelector(":scope .v665K"); if(b && b.parentElement !== k) k.appendChild(b); if(b) b.open = true;
+  const nT = rdTakip().length, nE = (typeof rdEmir === "function" ? rdEmir() : []).length, sat = rdTakip().filter(o => o.durum === "SAT").length;
+  let m = k.querySelector(":scope > .v689Mod"); if(!m){ m = document.createElement("div"); m.className = "v689Mod"; k.appendChild(m); }
+  const h = `<button class="${mod === "radar" ? "on" : ""}" onclick="v689Sec('radar')">📡 Radar <small>fırsat avı</small></button><button class="${mod === "islem" ? "on" : ""}${sat ? " sat" : ""}" onclick="v689Sec('islem')">💼 İşlemlerim <small>${nT} takip · ${nE} emir${sat ? ` · <b>${sat} SAT</b>` : ""}</small></button>`;
+  if(m.innerHTML !== h) m.innerHTML = h; }
+function v689Sec(m){ rdYaz("v689Mod", m); v689Duzen(); try{ window.scrollTo({ top:0, behavior:"smooth" }); }catch(e){} }
+setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ const r = eski.apply(this, arguments); [60, 800, 2700].forEach(ms => setTimeout(() => { try{ v689Duzen(); }catch(e){} }, ms)); return r; }; }, 300);
+{ let z = null; new MutationObserver(() => { clearTimeout(z); z = setTimeout(() => { try{ const k = document.getElementById("rdKutu"); if(k && (!k.querySelector(":scope > .v689Mod") || k.querySelector(".v669 .v665K"))) v689Duzen(); }catch(e){} }, 200); }).observe(document.documentElement, { childList:true, subtree:true }); }
+{ const st = document.createElement("style"); st.textContent = `#rdKutu.v689{display:flex!important;flex-direction:column}#rdKutu.v689>*{order:20}
+#rdKutu.v689>.v687{order:0}#rdKutu.v689>.rdSekmeler{order:1}#rdKutu.v689>.v689Mod{order:2}#rdKutu.v689>.v665K{order:3}#rdKutu.v689>.v653T{order:4}#rdKutu.v689>.v51Ust{order:5}#rdKutu.v689>.rdKartlar{order:6}#rdKutu.v689>.rdDus{order:7}#rdKutu.v689>.v669{order:8}#rdKutu.v689>.v641Kutu{order:9}#rdKutu.v689>.rdHb{order:10}#rdKutu.v689>.pzNot{order:11}
+#rdKutu.v689>.rdEm{order:12}#rdKutu.v689>.rdTk{order:13}#rdKutu.v689>.rdDefter{order:14}#rdKutu.v689>.rdOto{order:15}
+#rdKutu[data-v689=radar]>.rdEm,#rdKutu[data-v689=radar]>.rdTk,#rdKutu[data-v689=radar]>.rdDefter,#rdKutu[data-v689=radar]>.rdOto{display:none!important}
+#rdKutu[data-v689=islem]>*:not(.v687):not(.rdSekmeler):not(.v689Mod):not(.rdEm):not(.rdTk):not(.rdDefter):not(.rdOto){display:none!important}
+.v689Mod{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.v689Mod button{padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#D9D7DC;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px}
+.v689Mod button small{font-size:11.5px;font-weight:500;color:#9A98A0}.v689Mod button.on{background:rgba(232,182,97,.16);border-color:#E8B661;color:#F3CF86}.v689Mod button.sat{box-shadow:0 0 12px rgba(255,90,90,.35);border-color:rgba(255,90,90,.6)}.v689Mod button.sat b{color:#FF9A9A}
+#rdKutu.v689>.v665K{margin-bottom:12px}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
