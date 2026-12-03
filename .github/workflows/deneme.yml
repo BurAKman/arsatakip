@@ -9,4 +9,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: test
-        run: C=TRUMP node tools/coin.cjs
+        run: for c in MEME DOGS FLOW TRUMP; do echo "=== $c"; C=$c node tools/coin.cjs; done
