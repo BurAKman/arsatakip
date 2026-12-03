@@ -1,0 +1,14 @@
+name: coin
+on:
+  workflow_dispatch:
+    inputs:
+      c: { required: true }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: for c in ${{ inputs.c }}; do echo "=== $c"; C=$c node tools/coin.cjs 2>/dev/null; done
