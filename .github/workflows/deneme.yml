@@ -3,10 +3,10 @@ on: workflow_dispatch
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: test
-        run: for c in MEME DOGS FLOW TRUMP; do echo "=== $c"; C=$c node tools/coin.cjs; done
+        run: node tools/dalga2.cjs
