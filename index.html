@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.01";
+const SURUM_MORDOR = "v 7.02";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30993,7 +30993,7 @@ try{ if(!rdOku("v698Ilk", 0)){ rdYaz("v698Ilk", 1); rdYaz("v669Sek", "rad"); } }
 function v698Tren(x){ return x.tur === "erken" && +x.dipten <= 12 && +x.alici >= 55 && +x.hk >= 3 && (+x.qv || 0) >= 1e6; }
 function v698Html(){ const L = RD.L || [], Y = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + "%" + Math.abs(v).toFixed(1).replace(".", ",");
   if(!L.length) return `<div class="v698R"><small class="soluk">Şu an radarda kart yok. Tarama sürüyor; kart yanınca burada çıkar.</small></div>`;
-  const GR = [["tren", "🚂 Tren", "beş şart tuttu: binilebilir", "erken"], ["erken", "🚀 Erken", "hareket başlıyor, şartlara bak", "erken"], ["ilk", "🟡 Çok erken", "sadece izle", "ilk"], ["gec", "🔥 Uçmuş", "binme", "gec"]];
+  const GR = [["tren", "🚂 Tren", "beş şart tuttu · son sözü karttaki rozet söyler", "erken"], ["erken", "🚀 Erken", "hareket başlıyor, şartlara bak", "erken"], ["ilk", "🟡 Çok erken", "sadece izle", "ilk"], ["gec", "🔥 Uçmuş", "binme", "gec"]];
   const grup = x => v698Tren(x) ? "tren" : x.tur === "erken" ? "erken" : x.tur === "ilk" ? "ilk" : "gec";
   const kart = x => { const md = typeof rdMidasD === "function" ? rdMidasD(x.b).d : null, s = x.s || x.b + "USDT", tl = +x.ftl ? (+x.ftl).toLocaleString("tr-TR", { maximumFractionDigits:+x.ftl < 1 ? 6 : +x.ftl < 100 ? 4 : 2 }) + " ₺" : "";
     const uy = x.tur === "gec" ? "Uçmuş: tepeden alma riski" : md === "yok" ? "Midas'ta yok: Midas'tan alınamaz" : +x.dipten > 12 ? `Dipten +%${Math.round(x.dipten)} koşmuş` : "";
@@ -31046,7 +31046,7 @@ setInterval(() => { try{ if(document.querySelector("#rdKutu.v700") && !document.
 #rdKutu.v700>.v700Bugun{grid-column:1/-1;order:-3!important}#rdKutu.v689.v700>.rdSekmeler{grid-column:1/-1;order:-2!important}
 #rdKutu.v700>.v700Sag{grid-column:2;grid-row:3/span 40;order:0!important;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding-right:4px;scrollbar-width:thin}
 #rdKutu.v700>.v687,#rdKutu.v700>.v689Mod,#rdKutu.v700>.v694S,#rdKutu.v700 .rdOto{display:none!important}
-#rdKutu.v700>.pzNot,#rdKutu.v700 .v700Sag tr.rdKdS{display:none!important}
+#rdKutu.v700>.pzNot,#rdKutu.v700 tr.rdKdS{display:none!important}
 #rdKutu.v700>.v51Ust{order:1!important}#rdKutu.v700>.v669{order:2!important}#rdKutu.v700>.v653T{order:3!important}#rdKutu.v700>.rdHb{order:4!important}#rdKutu.v700>.rdDus{order:6!important}
 #rdKutu.v700 .v700Sag .pzTabloSar,#rdKutu.v700 .v700Sag table{max-width:100%}#rdKutu.v700 .v700Sag .pzTabloSar{overflow-x:auto}#rdKutu.v700 .v700Sag td small{white-space:normal}#rdKutu.v700 .v700Sag .rdTk tbody tr:not(.rdKdS)>td:nth-child(6)>*:not(:first-child){display:none}#rdKutu.v700 .v700Sag .rdTk tbody tr:not(.rdKdS)>td:nth-child(6){white-space:nowrap}#rdKutu.v700 .v700Sag .rdTk{overflow-x:auto}#rdKutu.v700 .v700Sag .rdTk tbody tr:not(.rdKdS)>td:last-child{white-space:nowrap}
 #rdKutu.v700 .v700Sag>*{display:block!important;margin:0!important}#rdKutu.v700 .v700Sag .v694{display:flex!important}
@@ -31069,6 +31069,27 @@ function v701Karar(p){ if(p.karar?.[0] === "🔴") return p.karar; const ok = (p
   if(ok >= 4 && !m4ok) return ["🟡", m4 > 40 ? "Zaten çok koşmuş: girme" : "Para giriyor ama hareket henüz başlamadı: bekle"];
   return ok >= 3 ? ["🟡", "Yarı hazır: eksik şartları bekle"] : ["⚪", "Henüz değil: sadece izle"]; }
 { const eski = v690Html; v690Html = function(p, o){ try{ p.karar = v701Karar(p); }catch(e){} return eski(p, o); }; }
+
+/* v7.02 KARAR ROZETI: her kartta "Ne yapmalı?" yanina kisa karar (🚂 çufçuf / ⏳ bekle / ✋ girme / ⛔ uzak dur / 👀 izle) ve kart kenari ayni renkte.
+   Arka planda sirayla (0,7 sn'de bir coin, ayni coin en erken 2,5 dk'da bir) akilli plan hesaplanir; tiklayinca ayni detay acilir. PC'de Takibimdekiler genis sol sutuna alindi. */
+const V702 = {}, V702_ROZ = { tren:["🚂 çufçuf", "binilir"], girme:["✋ girme", "risk/ödül zayıf"], bekle:["⏳ bekle", "şart eksik"], uzak:["⛔ uzak dur", ""], izle:["👀 izle", ""] };
+function v702Tur(k){ return k[0] === "🚂" ? "tren" : k[0] === "🔴" ? "uzak" : k[0] === "⚪" ? "izle" : /risk\/ödül|Zaten çok koşmuş/.test(k[1]) ? "girme" : "bekle"; }
+const v702Em = b => { const c = V702[b]; return c?.tur ? `<em class="v702 ${c.tur}" title="${esc(c.metin || "")}">${V702_ROZ[c.tur][0]}</em>` : `<em class="v702 bos">…</em>`; };
+v697Plan = function(b){ b = String(b).toUpperCase(); return `<details class="v697P" data-b="${esc(b)}" ${V697_ACIK.has(b) ? "open" : ""} ontoggle="v697Tog(this,'${esc(b)}')"><summary>🧭 <b>Ne yapmalı?</b> ${v702Em(b)} <small>detay için tıkla</small></summary><div class="v690A" data-s="${esc(b)}USDT" data-t="0"><small class="soluk">yükleniyor…</small></div></details>`; };
+function v702Boya(b){ const c = V702[b]; document.querySelectorAll(`.v697P[data-b="${CSS.escape(b)}"]`).forEach(d => { const e = d.querySelector(":scope > summary .v702"); if(e) e.outerHTML = v702Em(b); const k = d.closest(".v697K"); if(k){ k.classList.remove("k-tren", "k-girme", "k-bekle", "k-uzak", "k-izle"); if(c?.tur) k.classList.add("k-" + c.tur); } }); }
+async function v702Hesapla(b){ const s = b + "USDT", x = (RD.tum || []).find(q => q.b === b) || (RD.L || []).find(q => q.b === b); try{ const [a, d] = await Promise.all([v658Veri(s), v659Veri(s)]); const p = v690Hesap(a, d, x?.qv ? +x.qv : null); if(!p) throw 0; p.m4 = x?.m4 != null ? +x.m4 : null; const k = v701Karar(p); V702[b] = { t:Date.now(), tur:v702Tur(k), metin:k[1] }; }catch(e){ V702[b] = { t:Date.now(), tur:null, hata:1 }; } v702Boya(b); }
+let V702_MESGUL = false;
+setInterval(async () => { if(V702_MESGUL || document.hidden) return; const L = [...document.querySelectorAll(".v697P[data-b]")].filter(d => d.offsetParent); if(!L.length) return; const simdi = Date.now();
+  L.forEach(d => { const c = V702[d.dataset.b]; if(c?.tur){ const k = d.closest(".v697K"); if(k && !k.classList.contains("k-" + c.tur)) v702Boya(d.dataset.b); } });
+  const hedef = L.map(d => d.dataset.b).find(b => !V702[b] || simdi - V702[b].t > (V702[b].hata ? 6e5 : 15e4)); if(!hedef) return; V702_MESGUL = true; try{ await v702Hesapla(hedef); }finally{ V702_MESGUL = false; } }, 700);
+// detay acilinca hesaplanan karar rozeti de guncellensin
+{ const eski = v690Doldur; v690Doldur = async function(el){ await eski.apply(this, arguments); try{ const b = el.dataset.s.replace(/USDT$/, ""), t = el.querySelector(".v690U b")?.textContent || ""; const m = /🧭\s*(\S+)\s+(.*)/.exec(t); if(m){ V702[b] = { t:Date.now(), tur:v702Tur([m[1], m[2]]), metin:m[2] }; v702Boya(b); } }catch(e){} }; }
+try{ const i = V700_SAG.indexOf(".rdTk"); if(i >= 0) V700_SAG.splice(i, 1); }catch(e){}
+{ const eski = v700Duzen; v700Duzen = function(){ const r = eski.apply(this, arguments); try{ const k = document.getElementById("rdKutu"); k?.querySelectorAll(".v700Sag > .rdTk").forEach(e => k.appendChild(e)); }catch(e){} return r; }; }
+{ const st = document.createElement("style"); st.textContent = `.v702{font-style:normal;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;margin-left:4px;white-space:nowrap}.v702.bos{color:#77757C;font-weight:400}
+.v702.tren{background:rgba(255,154,90,.2);color:#FFB27A}.v702.bekle{background:rgba(243,207,134,.14);color:#F3CF86}.v702.girme{background:rgba(255,154,90,.12);color:#FF9A6A}.v702.uzak{background:rgba(255,90,90,.16);color:#FF8A8A}.v702.izle{background:rgba(255,255,255,.08);color:#B9B7BE}
+.v697K.k-tren{border-color:rgba(255,154,90,.8)!important;box-shadow:0 0 14px rgba(255,154,90,.22)}.v697K.k-bekle{border-left:3px solid #E8C26A!important}.v697K.k-girme{border-left:3px solid #FF8A5A!important}.v697K.k-uzak{border-left:3px solid #FF6B6B!important;opacity:.82}.v697K.k-izle{border-left:3px solid #77757C!important}
+@media(min-width:1280px){#rdKutu.v700>.rdTk{order:0!important;display:block!important}}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
