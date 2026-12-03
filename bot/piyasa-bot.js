@@ -1145,7 +1145,8 @@ async function canliKanit(A){ const t0 = new Date(Date.now() - 45*86400000).toIS
       if(n >= 30 && gun >= 4 && ort > .1 && tst >= 2 && (!en || ort > en.ort)) en = { i, n, ort, t:+tst.toFixed(2) }; }); if(en) k[tf] = en; }
   return k; }
 function kasaYeni(){ return { tur:1, bas:KASA_BAS, bakiye:KASA_BAS, acik:[], turlar:[], egri:[{ t:Date.now(), b:KASA_BAS }], islem:0, kazan:0, tepe:KASA_BAS, maxDus:0 }; }
-function kasaIsle(K, kapanan, adaylar, O, ort = {}){ const simdi = ort.simdi || Date.now(), ayi = ort.rejim === 2; K.v69 = K.v69 || { t:simdi, bakiye:+(+K.bakiye).toFixed(2) };   // v6.9 yeni kurallarin baslangic cizgisi
+function kasaIsle(K, kapanan, adaylar, O, ort = {}){ if(!process.env.ESKI_KASA) return K;   // v6.94 (3 Ara 2026): eski sanal kasalar emekli; yerine Bay Pipo (bot/baypipo.js, 10.000 TL, Burak'in Midas kurallari)
+ const simdi = ort.simdi || Date.now(), ayi = ort.rejim === 2; K.v69 = K.v69 || { t:simdi, bakiye:+(+K.bakiye).toFixed(2) };   // v6.9 yeni kurallarin baslangic cizgisi
   // 1) kapanan islemler
   const kal = []; K.soguk = K.soguk || {}; K.seri = K.seri || 0;
   for(const p of K.acik){ const c0 = kapanan[p.id]; if(!c0){ kal.push(p); continue; }

@@ -1,0 +1,32 @@
+# Bay Pipo: Burak'in Midas kurallarini 10.000 TL SANAL para ile 7/24 uygulayan bot. Gercek para ile hicbir islem yapmaz.
+# 15 dakikada bir baslar, ~13,5 dk boyunca dakikada bir pozisyonlari, 5 dakikada bir piyasayi tarar.
+name: baypipo
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      dk:
+        description: "kac dakika calissin"
+        default: "13.5"
+concurrency:
+  group: baypipo
+  cancel-in-progress: false
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: bot
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Bay Pipo
+        run: node bot/baypipo.js
+        env:
+          SB_URL: ${{ secrets.SB_URL }}
+          SB_SERVICE_KEY: ${{ secrets.SB_SERVICE_KEY }}
+          BOT_USER_ID: ${{ secrets.BOT_USER_ID }}
+          SURE_DK: ${{ github.event.inputs.dk || '13.5' }}
