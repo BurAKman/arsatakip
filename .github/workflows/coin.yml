@@ -11,4 +11,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: for c in ${{ inputs.c }}; do echo "=== $c"; C=$c node tools/coin.cjs 2>/dev/null; done
+      - run: for c in ${{ inputs.c }}; do echo "=== $c"; case $c in *@*) C=${c%@*} BASE=${c#*@} node tools/coin.cjs 2>&1;; *) C=$c node tools/coin.cjs 2>/dev/null;; esac; done
