@@ -1,10 +1,10 @@
 const BN = "https://data-api.binance.vision", J = async u => { const r = await fetch(u); return r.ok ? r.json() : null; }, bk = ms => new Promise(z => setTimeout(z, ms));
-const POZ = { ATM:39, REZ:.146, PIXEL:.156, PNUT:1.5, RARE:.59, FOGO:.079 };
+const POZ = { DOGS:.0014, ALGO:4.23 };
 const rsi = C => { let g = 0, l = 0; for(let k = 1; k <= 14; k++){ const d = C[k] - C[k - 1]; if(d > 0) g += d; else l -= d; } g /= 14; l /= 14; for(let k = 15; k < C.length; k++){ const d = C[k] - C[k - 1]; g = (g*13 + Math.max(d, 0))/14; l = (l*13 + Math.max(-d, 0))/14; } return l === 0 ? 100 : 100 - 100/(1 + g/l); };
 (async () => {
   const T = await J(`${BN}/api/v3/ticker/24hr`), kur = +T.find(x => x.symbol === "USDTTRY").lastPrice;
   const TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.replace(/TRY$/, "")));
-  const U = T.filter(x => /USDT$/.test(x.symbol) && (+x.quoteVolume > 1.5e6 || ["ATM","PIXEL"].includes(x.symbol.slice(0,-4))) && !/^(USDC|FDUSD|TUSD|DAI|EUR|BUSD|USDP|PAXG|WBTC|XUSD|USD1|BFUSD|RLUSD)/.test(x.symbol));
+  const U = T.filter(x => /USDT$/.test(x.symbol) && (+x.quoteVolume > 1.5e6 || ["DOGS","ALGO"].includes(x.symbol.slice(0,-4))) && !/^(USDC|FDUSD|TUSD|DAI|EUR|BUSD|USDP|PAXG|WBTC|XUSD|USD1|BFUSD|RLUSD)/.test(x.symbol));
   console.log("USDTTRY", kur, "aday", U.length);
   const R = [];
   for(const x of U){ const s = x.symbol, b = s.replace(/USDT$/, ""); const K = await J(`${BN}/api/v3/klines?symbol=${s}&interval=1h&limit=48`); await bk(40); if(!Array.isArray(K) || K.length < 30) continue;
