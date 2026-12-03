@@ -1,5 +1,9 @@
 name: test
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      t:
+        default: dalga3
 jobs:
   t:
     runs-on: ubuntu-latest
@@ -8,4 +12,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: node tools/dalga3.cjs
+      - run: node tools/${{ github.event.inputs.t || 'dalga3' }}.cjs
