@@ -45,7 +45,7 @@ async function adaylar(){ const T = await J(`${BN}/api/v3/ticker/24hr`); if(!Arr
   return L.sort((a, b) => b.guc - a.guc); }
 function plan(a){ const f = a.f, alt = a.bid.filter(x => x.p < f*.995 && x.p > f*.92).sort((x, y) => y.v - x.v)[0]; let st = alt ? alt.p*.99 : f*.93; st = Math.min(Math.max(st, f*.93), f*.985);
   const ust = a.ask.filter(x => x.p > f*1.01 && x.p < f*1.12).sort((x, y) => x.p - y.p), ustB = ust.length ? ust.reduce((m, x) => x.v > m.v*1.5 ? x : m, ust[0]) : null;
-  const engel = [ustB?.p, a.tepe > f*1.01 ? a.tepe : null].filter(Boolean).sort((x, y) => x - y)[0]; let hA = f*1.07, hN = "+%7"; if(engel && engel < f*1.07 && engel > f*1.025){ hA = engel*.997; hN = "engel önü"; }
+  const engel = [ustB?.p, a.tepe].filter(x => x && x > f*1.025).sort((x, y) => x - y)[0]; let hA = f*1.07, hN = "+%7"; if(engel && engel < f*1.07 && engel > f*1.025){ hA = engel*.997; hN = "engel önü"; }
   return { st, hA, hN, duvar:alt ? { p:alt.p, v:Math.round(alt.v) } : null }; }
 async function tara(){ const L = await adaylar(); console.log(`tarama: ${L.length} aday${L.length ? " (" + L.slice(0, 5).map(a => a.b).join(",") + ")" : ""} · kur ${KUR}`); S.sonTara = { t:Date.now(), n:L.length, L:L.slice(0, 8).map(a => ({ b:a.b, f:a.f*KUR, al:+a.al15.toFixed(2), den:+a.den.toFixed(1), hk:+a.hk.toFixed(1), dip:+a.dipten.toFixed(3) })) };
   for(const a of L){ if(S.acik.some(p => p.b === a.b) || Date.now() - (S.son[a.b] || 0) < K.soguk) continue;

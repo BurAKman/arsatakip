@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.95";
+const SURUM_MORDOR = "v 6.96";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30861,7 +30861,7 @@ function v690Hesap(a, d, qv){ const f = d.f || a.f; if(!(f > 0)) return null;
   const ustB = ust.length ? ust.reduce((m, x) => x.v > m.v*1.5 ? x : m, ust[0]) : null;
   let st = alt ? alt.p*.99 : f*.93; st = Math.min(Math.max(st, f*.93), f*.985);
   const tepe = d.h24 > f*1.01 ? d.h24 : null; let hA = f*1.07, neden = "%7 kâr kuralı";
-  const engel = [ustB && { p:ustB.p, ad:"büyük satıcının" }, tepe && { p:tepe, ad:"günün en yükseğinin" }].filter(Boolean).sort((x, y) => x.p - y.p)[0];
+  const engel = [ustB && { p:ustB.p, ad:"büyük satıcının" }, tepe && { p:tepe, ad:"günün en yükseğinin" }].filter(x => x && x.p > f*1.025).sort((x, y) => x.p - y.p)[0];
   if(engel && engel.p < f*1.07 && engel.p > f*1.025){ hA = engel.p*.997; neden = engel.ad + " hemen altı"; }
   const risk = 1 - st/f, odul = hA/f - 1, boy = V690_RISK()/Math.max(risk, .01);
   const dipten = d.l24 ? f/d.l24 - 1 : null, den = a.dA + a.dS > 0 ? a.dA/a.dS : null, saat = new Date().getHours(), gece = saat >= 20 || saat < 3;
@@ -30930,6 +30930,33 @@ setInterval(() => { if(!document.hidden && document.getElementById("rdKutu")) v6
 /* v6.95 sadelestirme: eski sanal kasalarin (Disiplinli/Piyango/Kumar/Trader/Ana kasa) ekranlari kaldirildi; Bot ekrani artik sadece Bay Pipo. */
 bmCiz = function(){ const k = document.getElementById("bmS"); if(!k) return; k.innerHTML = v694Panel(V694.v); v694Yukle(true).then(() => { const k2 = document.getElementById("bmS"); if(k2) k2.innerHTML = v694Panel(V694.v); }); };
 try{ v41KarneHtml = () => ""; }catch(e){} try{ pzGecisKontrol = () => ""; }catch(e){}
+
+/* v6.96 AKILLI PLAN ANLATIMI: ✓/✗ cipleri yerine sohbetteki gibi duz cumle: her sart neden tuttu/tutmadi, asil mesele (risk/odul ve duvarlar), fikri ne degistirir. Kartlarda ve coin sayfasinda. */
+function v696Anlat(p, o){ const a = p.a || {}, d = p.d || {}, f = p.f, tl = v => { const x = v*o; return x.toLocaleString("tr-TR", { maximumFractionDigits:x < 1 ? 6 : x < 100 ? 4 : 2 }) + " ₺"; }, Y = v => "%" + (Math.abs(v)*100).toFixed(1).replace(".", ","), K = v => v.toFixed(1).replace(".", ","), P = v => v690Para(v*o);
+  const L = [], ek = (ok, m) => L.push([ok, m]), al = a.a1, k = a.k, m4 = p.m4, dip = d.l24 ? f/d.l24 - 1 : null, den = a.dA + a.dS > 0 ? a.dA/a.dS : null, qv = p.qv;
+  if(al != null) ek(al >= .55, al >= .55 ? `Son 1 saatte işlemlerin <b>%${Math.round(al*100)}</b>'i alım: para giriyor.` : al >= .45 ? `Alanlar %${Math.round(al*100)}: iki taraf dengede, fiyatı itecek güç yok.` : `Alanlar sadece %${Math.round(al*100)}: satan daha çok.`);
+  if(k != null) ek(k >= 3, k >= 3 ? `İlgi her zamankinin <b>${K(k)} katı</b>: hareket için yakıt var.` : k >= 1.5 ? `İlgi ${K(k)} kat: artıyor ama yetmez (3 kat lazım).` : `İlgi normal ya da az (${K(k)} kat): kimse ilgilenmiyor.`);
+  if(m4 != null && isFinite(m4)){ const v = m4/100; ek(v >= .06 && v <= .4, v > .4 ? `4 saatte +${Y(v)}: zaten uçmuş, tepeden alma riski.` : v >= .06 ? `4 saatte <b>+${Y(v)}</b>: hareket yeni başlıyor.` : v >= 0 ? `4 saatte sadece +${Y(v)}: hareket henüz başlamamış.` : `4 saatte −${Y(v)}: yükseliş yok, düşüyor.`); }
+  if(dip != null) ek(dip <= .12, dip <= .12 ? `Günün dibinden +${Y(dip)}: daha kaçmamış.` : dip <= .3 ? `Dipten +${Y(dip)}: biraz kaçmış, erken binenler kâr satabilir.` : `Dipten +${Y(dip)}: tren çoktan kalkmış.`);
+  if(den != null) ek(den >= 1.5, den >= 1.5 ? `Sırada bekleyen alıcı satıcının <b>${K(den)} katı</b> (alış ${P(a.dA)}, satış ${P(a.dS)}).` : den >= .67 ? `Sırada bekleyenler aşağı yukarı eşit (alış ${P(a.dA)} / satış ${P(a.dS)}); 1,5 kat alıcı lazım.` : `Sırada satıcı daha kalabalık (alış ${P(a.dA)} / satış ${P(a.dS)}).`);
+  if(qv != null) ek(qv >= 1e6, qv >= 1e6 ? `Günde ${P(qv)} işlem dönüyor: girip çıkmak kolay.` : `Günde sadece ${P(qv)} işlem: girip çıkmak zor, fiyat kayar.`);
+  const ust = p.ustB, alt = p.alt, ms = [];
+  if(ust) ms.push(`Yukarıda <b>${tl(ust.p)}</b>'de ${P(ust.v)}'lik satıcı bekliyor (+${Y(ust.p/f - 1)}).`); else ms.push(`Yukarıda yakında büyük satıcı yok.`);
+  ms.push(alt ? `Aşağıdaki güçlü alıcı <b>${tl(alt.p)}</b>'de (−${Y(1 - alt.p/f)}).` : `Aşağıda güçlü alıcı yok, düşerse tutan olmayabilir.`);
+  const oran = p.oran, hk = oran >= 2 ? "değer" : oran >= 1.5 ? "idare eder" : "mantıksız"; ms.push(`Girersen stop −${Y(p.risk)}, ilk hedef +${Y(p.odul)}: 1 TL riske <b>${K(oran)} TL</b> kazanç → <b>${hk}</b>.`);
+  const tut = L.filter(x => x[0]).length, deg = [];
+  if(p.karar[0] !== "🚂"){ if(ust && oran < 1.5) deg.push(`${tl(ust.p)}'deki satıcıyı hacimle yerse durum değişir.`);
+    if(k != null && k < 3) deg.push("İlgi 3 katı geçerse tekrar bak."); if(al != null && al < .55) deg.push("Alanlar %55'i geçerse tekrar bak.");
+    if(den != null && den < 1.5) deg.push("Sırada alıcılar kalabalıklaşırsa (1,5 kat) tekrar bak."); if(dip != null && dip > .3) deg.push("Geri çekilip dibe yaklaşır ve alıcılar dönerse yeniden bakılır."); }
+  return `<div class="v696"><ul>${L.map(([ok, m]) => `<li class="${ok ? "ok" : "no"}">${ok ? "✅" : "❌"} ${m}</li>`).join("")}</ul>
+    <p><b>${oran < 1.5 && p.karar[0] !== "🔴" ? "❗ Asıl mesele risk/ödül:" : "⚖️ Risk/ödül:"}</b> ${ms.join(" ")}</p>${deg.length ? `<p><b>🔄 Ne değişirse alınır:</b> ${deg.slice(0, 2).join(" ")}</p>` : p.karar[0] === "🚂" ? `<p><b>✅ Plan hazır:</b> aşağıdaki rakamlarla girilebilir.</p>` : ""}
+    <small class="soluk">${tut}/${L.length} şart tutuyor</small></div>`; }
+{ const eski = v690Hesap; v690Hesap = function(a, d, qv){ const p = eski.apply(this, arguments); if(p){ p.a = a; p.d = d; p.qv = qv; } return p; }; }
+{ const eski = v690Html; v690Html = function(p, o){ return eski(p, o).replace(/<div class="v690S">.*?<\/div>/, v696Anlat(p, o)); }; }
+v690Doldur = async function(el){ const s = el.dataset.s, o = +el.dataset.o || RD.kur || PZ.usd || 1, b = s.replace(/USDT$/, ""), x = (RD.tum || []).find(q => q.b === b) || (RD.L || []).find(q => q.b === b), qv = el.dataset.qv ? +el.dataset.qv : (x?.qv ? +x.qv : null), m4 = el.dataset.m4 !== undefined && el.dataset.m4 !== "" && el.dataset.m4 !== "undefined" ? +el.dataset.m4 : (x?.m4 != null ? +x.m4 : null);
+  try{ const [a, d] = await Promise.all([v658Veri(s), v659Veri(s)]); const p = v690Hesap(a, d, qv); if(p){ p.m4 = m4; if(el.isConnected) el.innerHTML = v690Html(p, o); } }catch(e){ if(el.isConnected && !el.querySelector(".v690")) el.innerHTML = ""; } };
+{ const eski = rdKart; rdKart = function(x){ let h = eski.apply(this, arguments); try{ if(x.m4 != null) h = h.replace('class="v690A" ', `class="v690A" data-m4="${+x.m4}" `); }catch(e){} return h; }; }
+{ const st = document.createElement("style"); st.textContent = `.v696{display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:1.45}.v696 ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}.v696 li.no{color:#C9C7CE}.v696 p{margin:2px 0 0}.v696 small{font-size:11px}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
