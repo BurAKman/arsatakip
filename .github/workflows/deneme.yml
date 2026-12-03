@@ -9,10 +9,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: durum
+        if: false
         run: node tools/durum.cjs
         env:
           SB_URL: ${{ secrets.SB_URL }}
           SB_SERVICE_KEY: ${{ secrets.SB_SERVICE_KEY }}
           BOT_USER_ID: ${{ secrets.BOT_USER_ID }}
       - name: radar
-        run: node tools/radar.cjs; C=DOGS node tools/coin.cjs
+        run: for c in CKB ZK STRK ALGO; do echo "=== $c"; C=$c node tools/coin.cjs; done
