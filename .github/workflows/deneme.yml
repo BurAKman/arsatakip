@@ -9,4 +9,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: test
-        run: node tools/sabah.cjs
+        run: node tools/rob2.cjs
