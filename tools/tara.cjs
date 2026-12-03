@@ -1,0 +1,23 @@
+// gun ici tarama: bot durumu (vurgun/alarm/bildirim) + radar yaklasigi + adaylarin akisi. Sadece ozet basar.
+const SB = (process.env.SB_URL || "").replace(/\/+$/, ""), K = process.env.SB_SERVICE_KEY, U = process.env.BOT_USER_ID, BN = "https://data-api.binance.vision";
+const J = async u => { try{ const r = await fetch(u); return r.ok ? r.json() : null; }catch(e){ return null; } }, bk = ms => new Promise(z => setTimeout(z, ms)), now = Date.now(), dk = t => Math.round((now - t)/6e4);
+(async () => {
+  const d = (await (await fetch(`${SB}/rest/v1/piyasa_bot?user_id=eq.${U}&select=durum`, { headers:{ apikey:K, Authorization:"Bearer " + K } })).json())?.[0]?.durum || {};
+  const G = d.bildirim?.gecmis || []; console.log(`BILDIRIM meta t=${d.bildirim?.t ? dk(d.bildirim.t) + "dk" : "-"} son=${d.bildirim?.son} gecmis=${G.length} enSon=${G.length ? dk(Math.max(...G.map(g => g.t))) + "dk" : "-"}`);
+  const V = d.bulut?.vurgun; console.log("VURGUN", V?.t ? dk(V.t) + "dk" : "-", (V?.L || []).filter(x => x.sinif === "erken" || x.sinif === "sicak").map(x => `${x.cift ? "⭐" : x.guclu ? "🔔" : ""}${x.b}(${x.sinif[0]} 24s${x.r24} 15dk${x.r15 ?? "-"}${x.dusuyor ? " DUS" : ""})`).join(" "));
+  console.log("ALARM 3s:", (V?.alarm || []).filter(a => now - a.t < 3*36e5).map(a => `${a.cift ? "⭐" : ""}${a.b} ${dk(a.t)}dk mx${a.mx} mn${a.mn} simdi${a.simdi}${a.son ? " " + a.son.neden : ""}`).join(" | ") || "yok");
+  const B = d.bulut?.buyuk; console.log("ALTIN:", (B?.L || []).filter(x => now - x.t < 3*36e5).map(x => x.b).join(",") || "yok", "· SICRAMA:", (B?.sicrama?.L || []).filter(x => now - x.t < 3*36e5).map(x => x.b).join(",") || "yok");
+  // radar yaklasigi
+  const T = await J(`${BN}/api/v3/ticker/24hr`), kur = +T.find(x => x.symbol === "USDTTRY").lastPrice, TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3)));
+  const btc = T.find(x => x.symbol === "BTCUSDT"); const KB = await J(`${BN}/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=5`); console.log(`BTC 24s ${(+btc.priceChangePercent).toFixed(1)}% 1s ${((+KB[4][4]/+KB[3][4] - 1)*100).toFixed(1)}% 4s ${((+KB[4][4]/+KB[0][4] - 1)*100).toFixed(1)}%`);
+  const Uu = T.filter(x => /USDT$/.test(x.symbol) && +x.quoteVolume > 3e5 && !/^(USDC|FDUSD|TUSD|DAI|EUR|BUSD|USDP|PAXG|WBTC|XUSD|USD1|BFUSD|RLUSD|XAUT|RWUSD)/.test(x.symbol) && !/[A-Z]B$/.test(x.symbol.slice(0, -4)) ); const S = [];
+  for(const x of Uu){ const s = x.symbol, b = s.slice(0, -4); const Kh = await J(`${BN}/api/v3/klines?symbol=${s}&interval=1h&limit=30`); await bk(25); if(!Array.isArray(Kh) || Kh.length < 26) continue; const n = Kh.length, c = Kh.map(k => +k[4]), q = Kh.map(k => +k[7]);
+    const nor = q.slice(n - 25, n - 1).reduce((a, v) => a + v, 0)/24, hk = q[n - 1]/(nor || 1), m4 = c[n - 1]/c[n - 5] - 1, dip = Math.min(...Kh.slice(n - 24).map(k => +k[3])), dipten = c[n - 1]/dip - 1; let a = 0, t = 0; for(let j = n - 6; j < n; j++){ a += +Kh[j][10]; t += +Kh[j][7]; } const al = Math.round(a/t*100);
+    if(hk < 2 && m4 < .04) continue; const M = await J(`${BN}/api/v3/klines?symbol=${s}&interval=15m&limit=20`); await bk(25); const mq = (M || []).map(k => +k[7]), iv15 = mq.length > 5 ? mq[mq.length - 1]/(mq.slice(0, -1).reduce((p, v) => p + v, 0)/(mq.length - 1)) : 0, m15 = M ? +M[M.length - 1][4]/+M[M.length - 1][1] - 1 : 0;
+    let tur = null; if((hk >= 4 && m4 >= .06 || (iv15 >= 4 && m15 > .01)) && m4 <= .4 && dipten <= .6) tur = "ERKEN"; else if(hk >= 2.5 && m4 >= .02 && m4 < .06 && al >= 55 && dipten <= .3) tur = "COKERKEN"; else if(hk >= 3 && (m4 > .4 || dipten > .6)) tur = "UCMUS";
+    if(!tur || !TRY.has(b) && +x.quoteVolume < 1e6) continue;
+    const A = await J(`${BN}/api/v3/aggTrades?symbol=${s}&limit=1000`); await bk(25); const A15 = (A || []).filter(z => now - z.T < 15*6e4), al15 = A15.length ? Math.round(A15.filter(z => !z.m).reduce((p, z) => p + z.p*z.q, 0)/(A15.reduce((p, z) => p + z.p*z.q, 0) || 1)*100) : null;
+    const D = await J(`${BN}/api/v3/depth?symbol=${s}&limit=500`); await bk(25); const f = c[n - 1], z3 = D ? [D.bids.filter(([p]) => +p >= f*.97).reduce((p, [pp, qq]) => p + pp*qq, 0), D.asks.filter(([p]) => +p <= f*1.03).reduce((p, [pp, qq]) => p + pp*qq, 0)] : [0, 0];
+    S.push(`${tur.padEnd(8)} ${b.padEnd(8)} ${(f*kur).toPrecision(5)}TL hk${hk.toFixed(1)} 15dk${iv15.toFixed(1)}x(${(m15*100).toFixed(1)}%) 4s${(m4*100).toFixed(1)}% dip+${(dipten*100).toFixed(0)}% al6s${al}% al15dk${al15 ?? "-"}% defter±3 ${(z3[0]/(z3[1] || 1)).toFixed(1)}:1 h${(+x.quoteVolume/1e6).toFixed(1)}M ${TRY.has(b) ? "TRY" : "-"}`); }
+  console.log("RADAR:"); S.forEach(x => console.log("  " + x)); if(!S.length) console.log("  yok");
+})().catch(e => console.log("HATA", e.message));
