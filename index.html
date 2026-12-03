@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.83";
+const SURUM_MORDOR = "v 6.84";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30812,6 +30812,15 @@ async function v682Al(){ if(!ME?.id || PZ.dbYok || V682_IS) return; V682_IS = tr
   catch(e){ console.log("v6.82 al", e); } finally{ V682_IS = false; } }
 setTimeout(() => { v682Al(); setInterval(() => { if(document.visibilityState === "visible") v682Al(); }, 60000); }, 5000);
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") v682Al(); });
+
+/* v6.84 EKRAN KARTLARI BULUTA: uygulamanin hesapladigi radar kartlari (RD.L) en fazla 2 dk'da bir buluta yazilir (piyasa_analiz, kaynak rdEkran), boylece Claude ayni kartlari okuyabilir. */
+let V684_T = 0, V684_ID = null;
+async function v684Yaz(){ if(!ME?.id || PZ.dbYok || Date.now() - V684_T < 120000) return; V684_T = Date.now();
+  const L = (RD.L || []).map(x => ({ b:x.b, tur:x.tur, skor:x.skor, ftl:x.ftl, hk:x.hk, m4:x.m4, alici:x.alici, iv15:x.iv15, neden:(x.neden || []).slice(0, 5) })), veri = { t:Date.now(), L, cihaz:/Mobi/.test(navigator.userAgent) ? "telefon" : "pc" };
+  try{ if(V684_ID){ const { data, error } = await sb.from("piyasa_analiz").update({ veri }).eq("id", V684_ID).select("id"); if(!error && data?.length) return; }
+    const { data: E } = await sb.from("piyasa_analiz").select("id").eq("kaynak", "rdEkran").eq("user_id", ME.id).order("created_at", { ascending:false }).limit(1); if(E?.[0]){ V684_ID = E[0].id; const { data, error } = await sb.from("piyasa_analiz").update({ veri }).eq("id", V684_ID).select("id"); if(!error && data?.length) return; }
+    const { data, error } = await sb.from("piyasa_analiz").insert({ user_id:ME.id, sembol:"RADAR", kaynak:"rdEkran", veri }).select("id").single(); if(!error) V684_ID = data?.id || null; }catch(e){ console.log("v6.84", e); } }
+{ const eski = rdTara; rdTara = async function(){ const r = await eski.apply(this, arguments); try{ v684Yaz(); }catch(e){} return r; }; }
 </script>
 </body>
 </html>
