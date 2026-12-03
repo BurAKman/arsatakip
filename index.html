@@ -31117,6 +31117,10 @@ try{ if(!rdOku("v704Tohum", 0)){ rdYaz("v704Tohum", 1); const T = d => Date.pars
    { b:"BLUR", t:T("23:31"), f:0.196, karar:"girmedik", not:"Dipte toplanma sanıldı (alıcılar %69, defter 3,5 kat) ama 15 dk mum %19 alıcıyla kırmızı kapandı, 0,195 stop seviyesini deldi." },
    { b:"INIT", t:T("23:42"), f:5.37, karar:"girmedik", not:"5,44 kırıldı sandık ama 5,48 ve 5,50'de iki kez fitil attı (tepede satış %62). 5,60'ta 622 bin TL'lik satıcı duruyor." }]
     .forEach(g => { if(!L.some(x => x.b === g.b && Math.abs(x.t - g.t) < 36e5)) L.push({ id:g.b + g.t, ...g }); }); rdYaz("rdGozlem", L); } }catch(e){}
+try{ if(!rdOku("v704Tohum2", 0)){ rdYaz("v704Tohum2", 1); const L = rdGozlem(), T = Date.parse("2026-12-04T00:00:00+03:00");
+  [{ b:"AXS", t:T, f:30.50, karar:"girmedik", not:"30 günlük dipte güçlü alım (15 dk %79, 1h hacim 2,7x) ama 30,55–30,76'daki ~900 bin TL'lik satıcı kümesini kıramadı; tetik 30,80 üstü kapanıştı." },
+   { b:"INIT", t:T + 6e4, f:5.39, karar:"girmedik", not:"Çift tepe (5,48/5,50) kırılmadı; 00:00'da alanlar %40, hacim söndü. Tetik 5,50 üstü 15 dk kapanıştı." }]
+   .forEach(g => { if(!L.some(x => x.b === g.b && Math.abs(x.t - g.t) < 15*6e4)) L.push({ id:g.b + g.t, ...g }); }); rdYaz("rdGozlem", L); } }catch(e){}
 const V704 = {};
 async function v704Sonra(g){ const c = V704[g.id]; if(c && Date.now() - c.t < 3e5) return c; try{ const iv = Date.now() - g.t > 3*864e5 ? "1h" : "15m", r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${g.b}USDT&interval=${iv}&startTime=${g.t}&limit=1000`).then(x => x.ok ? x.json() : null); if(!Array.isArray(r) || !r.length) throw 0;
     const o = +r[0][1], h = Math.max(...r.map(k => +k[2])), l = Math.min(...r.map(k => +k[3])), s = +r[r.length - 1][4]; return V704[g.id] = { t:Date.now(), h:h/o - 1, l:l/o - 1, s:s/o - 1 }; }catch(e){ return V704[g.id] = { t:Date.now(), hata:1 }; } }
