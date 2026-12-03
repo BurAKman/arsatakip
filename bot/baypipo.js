@@ -4,7 +4,7 @@
 //  STOP: en guclu alis duvarinin %1 alti (−%1,5 ile −%7 arasina sikistirilir) · zarar durdur limit tetigin %3 alti (dolum kaymasi icin hesapta tetik −%0,5)
 //  A yarisi: +%7 ya da yoldaki satis duvari / gunun tepesinin hemen alti (+%2,5'ten yakinsa +%7)
 //  B yarisi: merdiven · +%7 gorulunce stop basa bas, +%14'te +%7, +%21'de +%14 ...
-//  BOYUT: kasanin %1,5'i riske girer (risk / stop mesafesi) · tek pozisyon kasanin en fazla %40'i · en fazla 4 pozisyon · min 500 TL
+//  BOYUT: kasa 4'e bolunur (10.000 -> ~2.500 TL/islem); stop uzaksa kasanin %1,5'inden fazla riske girmeyecek kadar kucultulur · en fazla 4 pozisyon · min 500 TL
 //  TAKAS: 4 yer doluysa ve aday daha gucluyse (alici %60+, defter 2x+, dipten +%8 alti) A'si satilmamis en zayif pozisyon satilip yer acilir
 //  SURE: 72 saatte hicbiri olmazsa piyasadan cikar · ayni coine cikistan sonra 6 saat girmez
 //  MASRAF: alis/satis basina %0,1 komisyon + %0,1 kayma
@@ -51,7 +51,7 @@ async function tara(){ const L = await adaylar(); console.log(`tarama: ${L.lengt
   for(const a of L){ if(S.acik.some(p => p.b === a.b) || Date.now() - (S.son[a.b] || 0) < K.soguk) continue;
     if(S.acik.length >= K.maks){ const guclu = a.al15 >= .6 && a.den >= 2 && a.dipten <= .08; if(!guclu) continue; const z = S.acik.filter(p => !p.aSat && (p.f || p.g)/p.g - 1 < .03).sort((x, y) => ((x.f || x.g)/x.g) - ((y.f || y.g)/y.g))[0]; if(!z) continue;
       sat(z, (z.f || z.g), z.kalan, ""); kapat(z, `takas: yerine daha güçlü ${a.b}`); }
-    const P = plan(a), giris = a.f*(1 + K.kay), mes = 1 - P.st/giris, top = deger(), para = Math.min(top*K.risk/Math.max(mes, .015), top*K.payTavan, S.nakit/(1 + K.kom));
+    const P = plan(a), giris = a.f*(1 + K.kay), mes = 1 - P.st/giris, top = deger(), para = Math.min(top/K.maks, top*K.risk/Math.max(mes, .015), S.nakit/(1 + K.kom));   // 3 Ara: Burak 'her pozisyon 2.500 TL' dedi -> kasa/4; stop uzaksa risk kurali kisar
     if(para < K.min) continue; const adet = para/(giris*KUR), maliyet = para*(1 + K.kom); S.nakit -= maliyet;
     const p = { b:a.b, s:a.s, t:Date.now(), lastT:Math.floor(Date.now()/6e4)*6e4 - 1, g:giris, kurG:KUR, adet, kalan:adet, adetA:adet/2, para:maliyet, st:P.st, st0:P.st, hA:P.hA, tepe:giris, f:a.f, aSat:false,
       plan:{ st:P.st*KUR, hA:P.hA*KUR, hN:P.hN, duvar:P.duvar, al:+a.al15.toFixed(2), den:+a.den.toFixed(1), hk:+a.hk.toFixed(1), dip:+a.dipten.toFixed(3), m4:+a.m4.toFixed(3) } };

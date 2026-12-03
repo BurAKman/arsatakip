@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.94";
+const SURUM_MORDOR = "v 6.95";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30912,7 +30912,7 @@ function v694Panel(V){ if(!V) return `<div class="v694"><b>🤖 Bay Pipo</b><p c
     <div class="v694K"><div><small>Kasa değeri</small><b>${v694Tl(H.deger)}</b>${v694Y(H.net)}</div><div><small>Bugün</small><b class="${H.bugun >= 0 ? "art" : "az"}">${H.bugun >= 0 ? "+" : ""}${v694Tl(H.bugun)}</b></div><div><small>Kapanan işlem</small><b>${H.n}</b>${H.isabet != null ? `<em>%${Math.round(H.isabet*100)} kârla kapandı</em>` : ""}</div><div><small>Nakit</small><b>${v694Tl(V.nakit)}</b><em>${H.gun}. gün</em></div></div>
     <h4>📂 Açık işlemler</h4>${acik}<h4>📜 Kapananlar</h4>${gec}
     <details><summary>🗒️ Botun günlüğü</summary><ul class="v694L">${L.map(l => `<li><small class="soluk">${v694Sa(l.t)}</small> ${esc(l.m)}</li>`).join("") || "<li class='soluk'>boş</li>"}</ul>
-    <small class="soluk">Kurallar: tren kartı (hacim 3 kat+, 4 saatte +%6 ya da 15 dk patlama, dipten en fazla +%12, alanlar %55+, sırada bekleyen alıcı 1,5 kat+, günde 1M $+ işlem) · zarar kes büyük alıcının hemen altı · yarısı +%7'de (ya da yoldaki satıcının önünde) · kalan yarı merdivenle · her işlemde en fazla kasanın %1,5'i riske girer · en fazla 4 işlem · daha güçlü kart çıkarsa en zayıfla takas · 72 saatte çıkış · komisyon ve kayma hesaba katılı.</small></details></div>`; }
+    <small class="soluk">Kurallar: tren kartı (hacim 3 kat+, 4 saatte +%6 ya da 15 dk patlama, dipten en fazla +%12, alanlar %55+, sırada bekleyen alıcı 1,5 kat+, günde 1M $+ işlem) · zarar kes büyük alıcının hemen altı · yarısı +%7'de (ya da yoldaki satıcının önünde) · kalan yarı merdivenle · kasa 4'e bölünür: her işlem ~2.500 ₺ (stop uzaksa daha az, en fazla kasanın %1,5'i riske girer) · en fazla 4 işlem · daha güçlü kart çıkarsa en zayıfla takas · 72 saatte çıkış · komisyon ve kayma hesaba katılı.</small></details></div>`; }
 function v694Ciz(){ const k = document.getElementById("rdKutu"); if(!k || !k.classList.contains("v689")) return; let s = k.querySelector(":scope > .v694S"), p = k.querySelector(":scope > .v694Kap");
   if(!s){ const d = document.createElement("div"); d.innerHTML = v694Serit(V694.v); s = d.firstElementChild; k.appendChild(s); } else { const h = v694Serit(V694.v); if(s.outerHTML !== h){ const d = document.createElement("div"); d.innerHTML = h; s.replaceWith(d.firstElementChild); } }
   if(!p){ p = document.createElement("div"); p.className = "v694Kap"; k.appendChild(p); } const h = v694Panel(V694.v); if(p.dataset.h !== h){ const ac = p.querySelector("details")?.open; p.innerHTML = h; p.dataset.h = h; if(ac) p.querySelector("details").open = true; } }
@@ -30926,6 +30926,10 @@ setInterval(() => { if(!document.hidden && document.getElementById("rdKutu")) v6
 .v694U{display:flex;justify-content:space-between;gap:8px}.v694U small{display:block;color:#A8A6B0;font-size:11.5px}.v694K{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.v694K>div{padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22)}
 .v694K small{display:block;font-size:10.5px;color:#9A98A0}.v694K b{display:block;font-size:15px}.v694K em{font-style:normal;font-size:11px;color:#9A98A0}.v694T td{vertical-align:top}.v694L{margin:6px 0;padding-left:16px;font-size:12px}
 @media(max-width:640px){.v694K{grid-template-columns:1fr 1fr}}`; document.head.appendChild(st); }
+
+/* v6.95 sadelestirme: eski sanal kasalarin (Disiplinli/Piyango/Kumar/Trader/Ana kasa) ekranlari kaldirildi; Bot ekrani artik sadece Bay Pipo. */
+bmCiz = function(){ const k = document.getElementById("bmS"); if(!k) return; k.innerHTML = v694Panel(V694.v); v694Yukle(true).then(() => { const k2 = document.getElementById("bmS"); if(k2) k2.innerHTML = v694Panel(V694.v); }); };
+try{ v41KarneHtml = () => ""; }catch(e){} try{ pzGecisKontrol = () => ""; }catch(e){}
 </script>
 </body>
 </html>
