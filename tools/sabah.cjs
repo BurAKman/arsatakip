@@ -4,7 +4,7 @@ const rsi = C => { let g = 0, l = 0; for(let k = 1; k <= 14; k++){ const d = C[k
 (async () => {
   const T = await J(`${BN}/api/v3/ticker/24hr`), kur = +T.find(x => x.symbol === "USDTTRY").lastPrice;
   const TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.replace(/TRY$/, "")));
-  const U = T.filter(x => /USDT$/.test(x.symbol) && +x.quoteVolume > 1.5e6 && !/^(USDC|FDUSD|TUSD|DAI|EUR|BUSD|USDP|PAXG|WBTC|XUSD|USD1|BFUSD|RLUSD)/.test(x.symbol));
+  const U = T.filter(x => /USDT$/.test(x.symbol) && (+x.quoteVolume > 1.5e6 || ["ATM","PIXEL"].includes(x.symbol.slice(0,-4))) && !/^(USDC|FDUSD|TUSD|DAI|EUR|BUSD|USDP|PAXG|WBTC|XUSD|USD1|BFUSD|RLUSD)/.test(x.symbol));
   console.log("USDTTRY", kur, "aday", U.length);
   const R = [];
   for(const x of U){ const s = x.symbol, b = s.replace(/USDT$/, ""); const K = await J(`${BN}/api/v3/klines?symbol=${s}&interval=1h&limit=48`); await bk(40); if(!Array.isArray(K) || K.length < 30) continue;
