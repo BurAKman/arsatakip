@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.03";
+const SURUM_MORDOR = "v 7.04";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31107,6 +31107,36 @@ setInterval(() => { try{ v703Duzen(); }catch(e){} }, 3000);
 #rdKutu.v700>.v703N{grid-column:1/-1;order:-3!important;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);font-size:13px;line-height:1.5}
 .v703N p{margin:4px 0 0;color:#C9C7CE}.v703N select{width:auto!important;display:inline-block!important;margin-left:6px;background:#1b1a20;color:#E6E4EA;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:2px 6px}
 .v703B{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.v703B button{padding:5px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#D9D7DC;font:inherit;font-size:12px;cursor:pointer}.v703B button:hover{background:rgba(255,255,255,.09)}.v703B .v703T{border-color:rgba(232,182,97,.6);color:#F3CF86}.v703B .v703E{color:#8E8C93}}`; document.head.appendChild(st); }
+
+/* v7.04 📓 GOZLEM DEFTERI: "girmedik / girdik, neden" notlari. Sonradan ne oldugunu kendisi yazar (o andan beri en yuksek, en dusuk, simdi).
+   Telefon/PC senkronlu (rdGozlem). Amac: "girmemek dogru muydu?" sorusunun cevabi birikir, kurallar ona gore inceltilir. */
+try{ if(!V682_K.includes("rdGozlem")) V682_K.push("rdGozlem"); }catch(e){}
+const rdGozlem = () => rdOku("rdGozlem", []);
+try{ if(!rdOku("v704Tohum", 0)){ rdYaz("v704Tohum", 1); const T = d => Date.parse("2026-12-03T" + d + ":00+03:00"); const L = rdGozlem();
+  [{ b:"NEAR", t:T("22:55"), f:167.7, karar:"girmedik", not:"Çift sinyal geç geldi: 178,8 tepesinden kâr satışı sürüyordu, alanlar %34, yukarıda 176–180 arası dev satıcılar." },
+   { b:"BLUR", t:T("23:31"), f:0.196, karar:"girmedik", not:"Dipte toplanma sanıldı (alıcılar %69, defter 3,5 kat) ama 15 dk mum %19 alıcıyla kırmızı kapandı, 0,195 stop seviyesini deldi." },
+   { b:"INIT", t:T("23:42"), f:5.37, karar:"girmedik", not:"5,44 kırıldı sandık ama 5,48 ve 5,50'de iki kez fitil attı (tepede satış %62). 5,60'ta 622 bin TL'lik satıcı duruyor." }]
+    .forEach(g => { if(!L.some(x => x.b === g.b && Math.abs(x.t - g.t) < 36e5)) L.push({ id:g.b + g.t, ...g }); }); rdYaz("rdGozlem", L); } }catch(e){}
+const V704 = {};
+async function v704Sonra(g){ const c = V704[g.id]; if(c && Date.now() - c.t < 3e5) return c; try{ const iv = Date.now() - g.t > 3*864e5 ? "1h" : "15m", r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${g.b}USDT&interval=${iv}&startTime=${g.t}&limit=1000`).then(x => x.ok ? x.json() : null); if(!Array.isArray(r) || !r.length) throw 0;
+    const o = +r[0][1], h = Math.max(...r.map(k => +k[2])), l = Math.min(...r.map(k => +k[3])), s = +r[r.length - 1][4]; return V704[g.id] = { t:Date.now(), h:h/o - 1, l:l/o - 1, s:s/o - 1 }; }catch(e){ return V704[g.id] = { t:Date.now(), hata:1 }; } }
+function v704Html(){ const L = rdGozlem().slice().sort((a, b) => b.t - a.t), Y = v => `<b class="${v >= 0 ? "art" : "az"}">${v >= 0 ? "+" : "−"}%${Math.abs(v*100).toFixed(1).replace(".", ",")}</b>`, sa = t => new Date(t).toLocaleString("tr-TR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" });
+  const sat = g => { const c = V704[g.id], ne = c && !c.hata ? (g.karar === "girmedik" ? (c.h >= .07 && c.l > -.03 ? "😬 kaçtı: girseydik +%7 olurdu" : c.l <= -.04 && c.h < .04 ? "✅ iyi ki girmedik" : "➖ fark etmedi") : (c.h >= .07 ? "✅ +%7 gördü" : c.l <= -.05 ? "❌ stop bölgesine indi" : "➖ yatay")) : "";
+    return `<div class="v704S"><div class="v704U"><b>${esc(g.b)}</b><small class="soluk">${sa(g.t)} · ${(+g.f).toLocaleString("tr-TR", { maximumFractionDigits:g.f < 1 ? 5 : 2 })} ₺ · ${esc(g.karar)}</small><button title="sil" onclick="if(confirm('Gözlem silinsin mi?')){rdYaz('rdGozlem', rdGozlem().filter(x=>x.id!=='${esc(g.id)}'));v704Ciz();}">×</button></div><p>${esc(g.not || "")}</p>
+      <div class="v704Son">${c && !c.hata ? `o andan beri: en yüksek ${Y(c.h)} · en düşük ${Y(c.l)} · şimdi ${Y(c.s)} <em>${ne}</em>` : c?.hata ? `<small class="soluk">sonrası alınamadı</small>` : `<small class="soluk">sonrası hesaplanıyor…</small>`}</div></div>`; };
+  return `<details class="v704" ${rdOku("v704Ac", 1) ? "open" : ""} ontoggle="rdYaz('v704Ac', this.open?1:0)"><summary>📓 <b>Gözlem defteri</b> <small class="soluk">${L.length} not · girmediklerimiz de kayıtta</small></summary>
+    <div class="v704F"><input id="v704B" placeholder="Coin (ör. INIT)" maxlength="12"><select id="v704K"><option>girmedik</option><option>girdik</option></select><input id="v704N" placeholder="Neden? (ör. 5,48'de çift tepe)"><button onclick="v704Ekle()">Ekle</button></div>${L.slice(0, 20).map(sat).join("") || `<small class="soluk">Henüz gözlem yok.</small>`}</details>`; }
+function v704Ekle(){ const b = (document.getElementById("v704B")?.value || "").trim().toUpperCase(), n = (document.getElementById("v704N")?.value || "").trim(), k = document.getElementById("v704K")?.value || "girmedik"; if(!/^[A-Z0-9]{2,12}$/.test(b)) return toast("Coin adını yaz (ör. INIT)");
+  const x = (RD.tum || []).find(o => o.b === b), f = x?.ftl ? +x.ftl : null; if(!f) return toast(b + " fiyatı bulunamadı (Binance TR'de olmayabilir)"); const L = rdGozlem(); L.push({ id:b + Date.now(), b, t:Date.now(), f, karar:k, not:n }); rdYaz("rdGozlem", L); v704Ciz(); }
+async function v704Ciz(){ const k = document.getElementById("rdKutu"); if(!k || rdOku("rdPiyasa", "kripto") === "bist") return; const yer = k.querySelector(".v700Sag") || k; let el = yer.querySelector(":scope > .v704");
+  const h = v704Html(); if(!el){ const d = document.createElement("div"); d.innerHTML = h; el = d.firstElementChild; const ref = yer.querySelector(":scope > .v694Kap"); ref ? ref.before(el) : yer.appendChild(el); } else if(!el.contains(document.activeElement)){ const ac = el.open; const d = document.createElement("div"); d.innerHTML = h; d.firstElementChild.open = ac; el.replaceWith(d.firstElementChild); }
+  for(const g of rdGozlem().slice().sort((a, b) => b.t - a.t).slice(0, 20)){ const c = V704[g.id]; if(!c || Date.now() - c.t > 3e5){ await v704Sonra(g); const e2 = document.querySelector("#rdKutu .v704"); if(e2 && !e2.contains(document.activeElement)){ const ac = e2.open, d = document.createElement("div"); d.innerHTML = v704Html(); d.firstElementChild.open = ac; e2.replaceWith(d.firstElementChild); } } } }
+{ const eski = v700Duzen; v700Duzen = function(){ const r = eski.apply(this, arguments); try{ if(!document.querySelector("#rdKutu .v704")) v704Ciz(); else { const k = document.getElementById("rdKutu"), sag = k?.querySelector(".v700Sag"), el = k?.querySelector(".v704"); if(sag && el && el.parentElement !== sag) sag.insertBefore(el, sag.querySelector(":scope > .v694Kap")); } }catch(e){} return r; }; }
+setInterval(() => { try{ if(!document.hidden) v704Ciz(); }catch(e){} }, 300000);
+{ const st = document.createElement("style"); st.textContent = `.v704{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:rgba(120,200,255,.04);border:1px solid rgba(120,200,255,.3)}.v704>summary{cursor:pointer;font-size:14px}
+.v704F{display:flex;gap:6px;flex-wrap:wrap}.v704F input,.v704F select{background:#17161b;color:#E6E4EA;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:5px 8px;font:inherit;font-size:12.5px}#v704B{width:110px!important;flex:0 0 110px}#v704K{width:auto!important;flex:0 0 auto}#v704N{flex:1 1 160px;width:auto!important;min-width:140px}.v704F input,.v704F select{margin:0!important}.v704F button{padding:5px 12px;border-radius:8px;border:1px solid rgba(120,200,255,.5);background:rgba(120,200,255,.1);color:#BFE3FF;font:inherit;font-size:12.5px;cursor:pointer}
+.v704S{padding:8px 0;border-top:1px solid rgba(255,255,255,.07);font-size:12.5px}.v704U{display:flex;align-items:baseline;gap:8px}.v704U button{margin-left:auto;background:none;border:0;color:#77757C;cursor:pointer;font-size:15px}.v704S p{margin:3px 0;color:#C9C7CE;line-height:1.45}.v704Son em{font-style:normal;margin-left:6px;color:#E6E4EA}
+#rdKutu.v700 .v700Sag>.v704{display:flex!important}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
