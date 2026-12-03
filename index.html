@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.82";
+const SURUM_MORDOR = "v 6.83";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29549,7 +29549,7 @@ async function v56Aldim(i){ const d = V56.son?.dag?.[i]; if(!d) return; const p 
 const RD = { t:0, L:[], tum:[], durum:"", is:false };
 try{ const o = JSON.parse(localStorage.getItem("rdSon") || "null"); if(o && Date.now() - o.t < 60*60000){ RD.L = o.L || []; RD.tum = o.tum || []; RD.kur = o.kur; RD.tEski = o.t; } }catch(e){}
 const RD_API = ["https://api.binance.me", "https://www.binance.tr"];
-const RD_STABIL = /^(USDT|USDC|FDUSD|TUSD|BUSD|EUR|DAI|USDP|AEUR|TRY|BRL)$/;
+const RD_STABIL = /^(USDT|USDC|FDUSD|TUSD|BUSD|EUR|DAI|USDP|AEUR|TRY|BRL|PAXG|XAUT|USD1|USDE|EURI|BFUSD|XUSD|RLUSD|RWUSD|WBTC)$/;
 async function rdJ(yol){ let son = null; for(const b of RD_API){ try{ const r = await fetch(b + yol); if(!r.ok) throw new Error(r.status); const j = await r.json(); RD.api = b; return j; }catch(e){ son = e; } } throw son || new Error("ulaşılamadı"); }
 const rdOku = (k, v) => { try{ return JSON.parse(localStorage.getItem(k) || "null") ?? v; }catch(e){ return v; } }, rdYaz = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
 // vadeli piyasa ve ilgi verisi (Binance Futures + CoinGecko trend). Hepsi Turkiye'den, ucretsiz, herkese acik uclar.
