@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.89";
+const SURUM_MORDOR = "v 6.90";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30849,6 +30849,40 @@ setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ co
 .v689Mod{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.v689Mod button{padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#D9D7DC;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px}
 .v689Mod button small{font-size:11.5px;font-weight:500;color:#9A98A0}.v689Mod button.on{background:rgba(232,182,97,.16);border-color:#E8B661;color:#F3CF86}.v689Mod button.sat{box-shadow:0 0 12px rgba(255,90,90,.35);border-color:rgba(255,90,90,.6)}.v689Mod button.sat b{color:#FF9A9A}
 #rdKutu.v689>.v665K{margin-bottom:12px}`; document.head.appendChild(st); }
+
+/* v6.90 AKILLI PLAN (🧭): bugun elle yaptigimizi otomatik yapar. Emir defterindeki en buyuk alis duvarinin hemen altina stop, en yakin buyuk satis duvarinin (ya da 24s tepenin) onune A hedefi;
+   risk/odul orani, 125 TL risk icin boyut ve TREN sartlarinin tek tek kontrolu. Veri: v658 (son 1 saat akis, ±%2 defter) + v659 (±%15 duvarlar, 24s/30g tepe-dip). Dakikada bir yenilenir. Tahmin degil, anlik okuma. */
+const V690_RISK = () => +rdOku("v690Risk", 125) || 125;
+function v690Hesap(a, d, qv){ const f = d.f || a.f; if(!(f > 0)) return null;
+  const alt = (d.A || []).filter(x => x.p < f*.995 && x.p > f*.92).sort((x, y) => y.v - x.v)[0], ust = (d.S || []).filter(x => x.p > f*1.01 && x.p < f*1.12).sort((x, y) => x.p - y.p);
+  const ustB = ust.length ? ust.reduce((m, x) => x.v > m.v*1.5 ? x : m, ust[0]) : null;
+  let st = alt ? alt.p*.99 : f*.93; st = Math.min(Math.max(st, f*.93), f*.985);
+  const tepe = d.h24 > f*1.01 ? d.h24 : null; let hA = f*1.07, neden = "+%7 kuralı";
+  const engel = [ustB && { p:ustB.p, ad:"satış duvarı" }, tepe && { p:tepe, ad:"24 saat tepesi" }].filter(Boolean).sort((x, y) => x.p - y.p)[0];
+  if(engel && engel.p < f*1.07 && engel.p > f*1.025){ hA = engel.p*.997; neden = engel.ad + " önü"; }
+  const risk = 1 - st/f, odul = hA/f - 1, boy = V690_RISK()/Math.max(risk, .01);
+  const dipten = d.l24 ? f/d.l24 - 1 : null, den = a.dA + a.dS > 0 ? a.dA/a.dS : null, saat = new Date().getHours(), gece = saat >= 20 || saat < 3;
+  const S = [["Alıcı %55+", a.a1 != null && a.a1 >= .55, a.a1 != null ? "%" + Math.round(a.a1*100) : "—"], ["Hacim 3x+", a.k != null && a.k >= 3, a.k != null ? a.k.toFixed(1).replace(".", ",") + "x" : "—"], ["Dipten +%12 altı", dipten != null && dipten <= .12, dipten != null ? "+%" + Math.round(dipten*100) : "—"], ["Defter alıcıdan yana (1,5:1)", den != null && den >= 1.5, den != null ? den.toFixed(1).replace(".", ",") + ":1" : "—"], ["Günlük işlem 1M $+", qv == null ? null : qv >= 1e6, qv != null ? (qv/1e6).toFixed(1).replace(".", ",") + "M$" : "—"]];
+  const ok = S.filter(x => x[1] === true).length, kotu = (a.a15 != null && a.a15 < .4 && den != null && den < 1) || (dipten != null && dipten > .3);
+  const karar = kotu ? ["🔴", "Uzak dur: satıcılar baskın ya da zaten çok koşmuş"] : ok >= 5 || (ok === 4 && qv == null) ? ["🚂", "Tren şartları tamam: plan uygulanabilir"] : ok >= 3 ? ["🟡", "Yarı hazır: eksik şartı bekle"] : ["⚪", "Henüz değil: izle"];
+  return { f, st, hA, neden, risk, odul, oran:odul/Math.max(risk, .001), boy, alt, ustB, tepe, S, ok, karar, gece }; }
+function v690Html(p, o){ const tl = v => { const x = v*o; return x.toLocaleString("tr-TR", { maximumFractionDigits:x < 1 ? 6 : x < 100 ? 4 : 2 }) + " ₺"; }, y = v => "%" + (v*100).toFixed(1).replace(".", ","), d$ = v => v >= 1e6 ? (v/1e6).toFixed(1).replace(".", ",") + "M$" : Math.round(v/1e3) + "k$";
+  return `<div class="v690 ${p.karar[0] === "🚂" ? "tren" : p.karar[0] === "🔴" ? "kotu" : ""}"><div class="v690U"><b>🧭 ${p.karar[0]} ${p.karar[1]}</b>${p.gece ? `<small class="v690G">🌙 akşam/gece saati: bugün bu saatlerde girişler zayıf kaldı, boyutu yarıya indir</small>` : ""}</div>
+    <div class="v690S">${p.S.map(([ad, ok, v]) => `<span class="${ok === true ? "art" : ok === false ? "az" : "soluk"}">${ok === true ? "✓" : ok === false ? "✗" : "?"} ${ad} <i>${v}</i></span>`).join("")}</div>
+    <div class="v690P"><div><small>🛑 Stop önerisi</small><b class="az">${tl(p.st)}</b><em>−${y(p.risk)} · ${p.alt ? `${tl(p.alt.p)}'deki ${d$(p.alt.v)} alış duvarının altı` : "duvar yok: −%7 kuralı"}</em></div>
+      <div><small>🎯 A hedefi</small><b class="art">${tl(p.hA)}</b><em>+${y(p.odul)} · ${p.neden}${p.ustB && p.ustB.p > p.hA ? ` · sonra ${tl(p.ustB.p)} satış duvarı` : ""}</em></div>
+      <div><small>⚖️ Oran · boyut</small><b>1 : ${p.oran.toFixed(1).replace(".", ",")}</b><em>${V690_RISK()} TL risk için ~${Math.round(p.boy/100)*100} TL${p.oran < 1.5 ? " · oran zayıf" : ""}</em></div></div>
+    <small class="soluk">Anlık okuma, tahmin değil · Midas fiyatı %1–2 farklı olabilir, rakamları Midas alış fiyatına göre uyarla · B yarısı merdivenle.</small></div>`; }
+async function v690Doldur(el){ const s = el.dataset.s, o = +el.dataset.o || RD.kur || PZ.usd || 1, qv = el.dataset.qv ? +el.dataset.qv : null; try{ const [a, d] = await Promise.all([v658Veri(s), v659Veri(s)]); const p = v690Hesap(a, d, qv); if(p && el.isConnected) el.innerHTML = v690Html(p, o); }catch(e){ if(el.isConnected && !el.querySelector(".v690")) el.innerHTML = ""; } }
+function v690Tara(){ if(document.hidden) return; document.querySelectorAll(".v690A").forEach(el => { if(Date.now() - (+el.dataset.t || 0) > 58000){ el.dataset.t = Date.now(); v690Doldur(el); } }); }
+setInterval(v690Tara, 5000); setTimeout(v690Tara, 800);
+const v690Yer = (s, o, qv) => `<div class="v690A" data-s="${esc(s)}" data-o="${o}"${qv ? ` data-qv="${qv}"` : ""} data-t="0"></div>`;
+{ const eski = rdKart; rdKart = function(x){ let h = eski.apply(this, arguments); try{ if(!/data-tur="?(erken|tren|ilk)/.test(h) && !(x.tur === "erken" || x.tur === "ilk")) return h; const s = x.s || x.b + "USDT", o = x.ftl && x.f ? x.ftl/x.f : (RD.kur || PZ.usd || 1), yer = v690Yer(s, o, x.qv); h = h.includes('class="v680Plan"') ? h.replace('<div class="v680Plan">', yer + '<div class="v680Plan">') : h.replace('<div class="v658A"', yer + '<div class="v658A"'); }catch(e){} return h; }; }
+{ const eski = pzdMasaCiz; pzdMasaCiz = function(){ const r = eski.apply(this, arguments); try{ const k = document.getElementById("pzdMasa"), s = PZD.s; if(k && s && pzTur(s.k) === "KRIPTO" && !k.querySelector(".v690A")){ const b = pzKod(s.k), x = (RD.tum || []).find(q => q.b === b), yer = v690Yer(s.bn || b + "USDT", RD.kur || PZ.usd || 1, x?.qv); const m = k.querySelector(".v658D"); if(m) m.insertAdjacentHTML("afterend", yer); else k.insertAdjacentHTML("afterbegin", yer); setTimeout(v690Tara, 60); } }catch(e){} return r; }; }
+{ const st = document.createElement("style"); st.textContent = `.v690A:empty{display:none}.v690{display:flex;flex-direction:column;gap:7px;padding:10px 12px;border-radius:12px;background:rgba(120,160,255,.05);border:1px solid rgba(120,160,255,.28);margin:4px 0}.v690.tren{background:rgba(255,154,90,.08);border-color:rgba(255,154,90,.6)}.v690.kotu{background:rgba(255,90,90,.05);border-color:rgba(255,90,90,.35)}
+.v690U{display:flex;flex-direction:column;gap:2px}.v690U b{font-size:13px}.v690G{font-size:11px;color:#F3CF86}.v690S{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px}.v690S i{font-style:normal;color:#9A98A0}
+.v690P{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.v690P>div{padding:7px 9px;border-radius:9px;background:rgba(0,0,0,.2)}.v690P small{display:block;font-size:10.5px;color:#9A98A0}.v690P b{display:block;font-size:14px;margin:1px 0}.v690P em{font-style:normal;font-size:10.5px;color:#8E8C93;line-height:1.35;display:block}
+@media(max-width:640px){.v690P{grid-template-columns:1fr}}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
