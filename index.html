@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.91";
+const SURUM_MORDOR = "v 6.92";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30097,16 +30097,19 @@ async function v679DisEkle(b){ const d = await v679Dis(b); if(!d) return toast(`
   toast(`🟢 ${b} takipte (alış ${sy(gT)} ₺ · fiyat kaynağı ${d.k}${kal !== 1 ? `, Midas farkı ${kal > 1 ? "+" : "−"}%${Math.abs((kal - 1)*100).toFixed(1).replace(".", ",")}` : ""})`); rdTakipKontrol(true); }
 function v658Durum(r){ const k = r.k, a1 = r.a1 ?? .5, a15 = r.a15 ?? .5, d = r.d1 ?? 0;
   if(k == null) return ["⚪", "veri az"];
-  if(k >= 3 && a1 >= .55 && d > 0) return ["🔥", "Büyük giriş: hacim yüksek, alıcılar önde"];
-  if(k >= 1.5 && a15 <= .42 && d < 0) return ["🔻", "Satış baskısı: hacim yüksek, satıcılar önde"];
-  if(k >= 1.5 && a1 >= .55) return ["🟢", "Alıcılar önde, hacim artıyor"];
-  if(k >= 1.5) return ["🌪️", "Hareketli: hacim yüksek, taraflar dengeli"];
-  if(k < .7) return ["🧊", "Durgun: hacim normalin altında"];
-  return ["⚖️", "Dengeli"]; }
-function v658Html(r, o){ const [ik, mt] = v658Durum(r), d$ = v => v >= 1e6 ? (v/1e6).toFixed(1).replace(".", ",") + "M$" : Math.round(v/1e3) + "k$", tl = p => { const v = p*o; return v.toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 6 : v < 100 ? 4 : 2 }) + " ₺"; }, yz = v => v == null ? "—" : "%" + Math.round(v*100);
-  const d1 = r.d1 == null ? "—" : `<b class="${r.d1 >= 0 ? "art" : "az"}">${r.d1 >= 0 ? "+" : "−"}%${Math.abs(r.d1*100).toFixed(1).replace(".", ",")}</b>`, k = r.k == null ? "—" : (r.k >= 10 ? Math.round(r.k) : r.k.toFixed(1).replace(".", ",")) + "x";
-  const den = r.dA + r.dS > 0 ? Math.round(r.dA/(r.dA + r.dS)*100) : null;
-  return `<div class="v658"><b>${ik} ${mt}</b><span>Son 1 saat: hacim <b>${k}</b> normal · alıcı <b>${yz(r.a1)}</b> (son 15 dk ${yz(r.a15)}) · fiyat ${d1}</span>${r.defter ? `<span>Emir defteri ±%2: alış ${d$(r.dA)} / satış ${d$(r.dS)}${den != null ? ` (alış %${den})` : ""}${r.wA ? ` · alış duvarı ${tl(r.wA.p)} (${d$(r.wA.v)})` : ""}${r.wS ? ` · satış duvarı ${tl(r.wS.p)} (${d$(r.wS.v)})` : ""}</span>` : ""}<small>${r.kaynak ? `Kaynak: ${r.kaynak} · ` : ""}Anlık durum, tahmin değil · ${Math.max(0, Math.round((Date.now() - r.t)/1000))} sn önce</small></div>`; }
+  if(k >= 3 && a1 >= .55 && d > 0) return ["🔥", "Para giriyor: çok işlem var, alanlar önde"];
+  if(k >= 1.5 && a15 <= .42 && d < 0) return ["🔻", "Satan çok: çok işlem var, satanlar önde"];
+  if(k >= 1.5 && a1 >= .55) return ["🟢", "Alanlar önde, ilgi artıyor"];
+  if(k >= 1.5) return ["🌪️", "Hareketli ama kararsız: alan da satan da çok"];
+  if(k < .7) return ["🧊", "Sakin: her zamankinden az işlem var"];
+  return ["⚖️", "Sakin ve dengeli"]; }
+function v658Html(r, o){ const [ik, mt] = v658Durum(r), tl = p => { const v = p*o; return v.toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 6 : v < 100 ? 4 : 2 }) + " ₺"; }, para = v => v690Para(v*o), yz = v => v == null ? "—" : "%" + Math.round(v*100);
+  const d1 = r.d1 == null ? "" : ` Fiyat bu saatte <b class="${r.d1 >= 0 ? "art" : "az"}">${r.d1 >= 0 ? "+" : "−"}%${Math.abs(r.d1*100).toFixed(1).replace(".", ",")}</b>.`, k = r.k == null ? null : r.k.toFixed(1).replace(".", ",");
+  const ilgi = r.k == null ? "" : r.k >= 1.3 ? `Son 1 saatte her zamankinin <b>${k} katı</b> alım satım oldu.` : r.k < .8 ? `Son 1 saatte her zamankinden <b>az</b> alım satım oldu.` : `Son 1 saatte <b>her zamanki kadar</b> alım satım oldu.`;
+  const kim = r.a1 == null ? "" : ` Yapılan işlemlerin <b>${yz(r.a1)}</b>'i alım${r.a15 != null && Math.abs(r.a15 - r.a1) >= .05 ? ` (son 15 dakikada ${yz(r.a15)})` : ""}.`;
+  const tr = r.dA + r.dS > 0 ? r.dA/(r.dA + r.dS) : null, yon = tr == null ? "" : tr >= .58 ? "alanlar daha kalabalık" : tr <= .42 ? "satanlar daha kalabalık" : "iki taraf aşağı yukarı eşit";
+  return `<div class="v658"><b>${ik} ${mt}</b><span>${ilgi}${kim}${d1}</span>${r.defter ? `<span>Sırada bekleyenler: <b>${yon}</b> (alış ${para(r.dA)}, satış ${para(r.dS)}).${r.wA ? ` En büyük alıcı <b class="art">${tl(r.wA.p)}</b>'de ${para(r.wA.v)} ile bekliyor.` : ""}${r.wS ? ` En büyük satıcı <b class="az">${tl(r.wS.p)}</b>'de ${para(r.wS.v)} ile bekliyor.` : ""}</span>` : ""}<small>${r.kaynak ? `Kaynak: ${r.kaynak} · ` : ""}Şu anki durum, tahmin değil · ${Math.max(0, Math.round((Date.now() - r.t)/1000))} sn önce</small></div>`; }
+function v690Para(v){ return v >= 1e6 ? (v/1e6).toFixed(1).replace(".", ",") + " milyon ₺" : v >= 1e3 ? Math.round(v/1e3) + " bin ₺" : Math.round(v) + " ₺"; }
 async function v658Doldur(el){ const s = el.dataset.s, o = +el.dataset.o || RD.kur || PZ.usd || 1; try{ const r = await v658Veri(s); if(el.isConnected) el.innerHTML = v658Html(r, o); }catch(e){ if(el.isConnected && !el.querySelector(".v658")) el.innerHTML = `<small class="soluk">akış verisi alınamadı (Binance spot'ta yok olabilir)</small>`; } }
 function v658Tara(){ if(document.hidden) return; document.querySelectorAll(".v658A").forEach(el => { if(Date.now() - (+el.dataset.t || 0) > 58000){ el.dataset.t = Date.now(); v658Doldur(el); } }); }
 setInterval(v658Tara, 4000);
@@ -30857,24 +30860,24 @@ function v690Hesap(a, d, qv){ const f = d.f || a.f; if(!(f > 0)) return null;
   const alt = (d.A || []).filter(x => x.p < f*.995 && x.p > f*.92).sort((x, y) => y.v - x.v)[0], ust = (d.S || []).filter(x => x.p > f*1.01 && x.p < f*1.12).sort((x, y) => x.p - y.p);
   const ustB = ust.length ? ust.reduce((m, x) => x.v > m.v*1.5 ? x : m, ust[0]) : null;
   let st = alt ? alt.p*.99 : f*.93; st = Math.min(Math.max(st, f*.93), f*.985);
-  const tepe = d.h24 > f*1.01 ? d.h24 : null; let hA = f*1.07, neden = "+%7 kuralı";
-  const engel = [ustB && { p:ustB.p, ad:"satış duvarı" }, tepe && { p:tepe, ad:"24 saat tepesi" }].filter(Boolean).sort((x, y) => x.p - y.p)[0];
-  if(engel && engel.p < f*1.07 && engel.p > f*1.025){ hA = engel.p*.997; neden = engel.ad + " önü"; }
+  const tepe = d.h24 > f*1.01 ? d.h24 : null; let hA = f*1.07, neden = "%7 kâr kuralı";
+  const engel = [ustB && { p:ustB.p, ad:"büyük satıcının" }, tepe && { p:tepe, ad:"günün en yükseğinin" }].filter(Boolean).sort((x, y) => x.p - y.p)[0];
+  if(engel && engel.p < f*1.07 && engel.p > f*1.025){ hA = engel.p*.997; neden = engel.ad + " hemen altı"; }
   const risk = 1 - st/f, odul = hA/f - 1, boy = V690_RISK()/Math.max(risk, .01);
   const dipten = d.l24 ? f/d.l24 - 1 : null, den = a.dA + a.dS > 0 ? a.dA/a.dS : null, saat = new Date().getHours(), gece = saat >= 20 || saat < 3;
-  const S = [["Alıcı %55+", a.a1 != null && a.a1 >= .55, a.a1 != null ? "%" + Math.round(a.a1*100) : "—"], ["Hacim 3x+", a.k != null && a.k >= 3, a.k != null ? a.k.toFixed(1).replace(".", ",") + "x" : "—"], ["Dipten +%12 altı", dipten != null && dipten <= .12, dipten != null ? "+%" + Math.round(dipten*100) : "—"], ["Defter alıcıdan yana (1,5:1)", den != null && den >= 1.5, den != null ? den.toFixed(1).replace(".", ",") + ":1" : "—"], ["Günlük işlem 1M $+", qv == null ? null : qv >= 1e6, qv != null ? (qv/1e6).toFixed(1).replace(".", ",") + "M$" : "—"]];
+  const S = [["Alanlar çoğunlukta", a.a1 != null && a.a1 >= .55, a.a1 != null ? "%" + Math.round(a.a1*100) : "—"], ["İlgi her zamankinin 3 katı", a.k != null && a.k >= 3, a.k != null ? a.k.toFixed(1).replace(".", ",") + " kat" : "—"], ["Henüz fazla kaçmamış", dipten != null && dipten <= .12, dipten != null ? "dipten +%" + Math.round(dipten*100) : "—"], ["Sırada bekleyen alıcı fazla", den != null && den >= 1.5, den != null ? den.toFixed(1).replace(".", ",") + " kat" : "—"], ["Yeterince alıcı satıcı var", qv == null ? null : qv >= 1e6, qv != null ? v690Para(qv*(RD.kur || PZ.usd || 1)) + "/gün" : "—"]];
   const ok = S.filter(x => x[1] === true).length, kotu = (a.a15 != null && a.a15 < .4 && den != null && den < 1) || (dipten != null && dipten > .3);
-  const karar = kotu ? ["🔴", "Uzak dur: satıcılar baskın ya da zaten çok koşmuş"] : ok >= 5 || (ok === 4 && qv == null) ? ["🚂", "Tren şartları tamam: plan uygulanabilir"] : ok >= 3 ? ["🟡", "Yarı hazır: eksik şartı bekle"] : ["⚪", "Henüz değil: izle"];
+  const karar = kotu ? ["🔴", "Girme: ya satan çok ya da zaten çok yükselmiş"] : ok >= 5 || (ok === 4 && qv == null) ? ["🚂", "Şartlar tamam: aşağıdaki planla girilebilir"] : ok >= 3 ? ["🟡", "Yarı hazır: eksik şartları bekle"] : ["⚪", "Henüz değil: sadece izle"];
   return { WA:d.A, WS:d.S, f, st, hA, neden, risk, odul, oran:odul/Math.max(risk, .001), boy, alt, ustB, tepe, S, ok, karar, gece }; }
 function v690Html(p, o){ const tl = v => { const x = v*o; return x.toLocaleString("tr-TR", { maximumFractionDigits:x < 1 ? 6 : x < 100 ? 4 : 2 }) + " ₺"; }, y = v => "%" + (v*100).toFixed(1).replace(".", ","), d$ = v => v >= 1e6 ? (v/1e6).toFixed(1).replace(".", ",") + "M$" : Math.round(v/1e3) + "k$";
-  return `<div class="v690 ${p.karar[0] === "🚂" ? "tren" : p.karar[0] === "🔴" ? "kotu" : ""}"><div class="v690U"><b>🧭 ${p.karar[0]} ${p.karar[1]}</b>${p.gece ? `<small class="v690G">🌙 akşam/gece saati: bugün bu saatlerde girişler zayıf kaldı, boyutu yarıya indir</small>` : ""}</div>
+  return `<div class="v690 ${p.karar[0] === "🚂" ? "tren" : p.karar[0] === "🔴" ? "kotu" : ""}"><div class="v690U"><b>🧭 ${p.karar[0]} ${p.karar[1]}</b>${p.gece ? `<small class="v690G">🌙 Akşam saati: bu saatlerde girişler daha az tuttu, girersen az parayla gir</small>` : ""}</div>
     <div class="v690S">${p.S.map(([ad, ok, v]) => `<span class="${ok === true ? "art" : ok === false ? "az" : "soluk"}">${ok === true ? "✓" : ok === false ? "✗" : "?"} ${ad} <i>${v}</i></span>`).join("")}</div>
-    <div class="v690W"><div><small class="art">🛟 Alıcı duvarları (aşağıda tutan emirler)</small>${(p.WA || []).filter(x => x.p < p.f).map(x => `<span>${tl(x.p)} <em>−%${((1 - x.p/p.f)*100).toFixed(1).replace(".", ",")}</em> <b>${d$(x.v)}</b></span>`).join("") || "<span class='soluk'>yakında yok</span>"}</div>
-      <div><small class="az">🧱 Satıcı engelleri (yukarıda bekleyen satışlar)</small>${(p.WS || []).filter(x => x.p > p.f).map(x => `<span>${tl(x.p)} <em>+%${((x.p/p.f - 1)*100).toFixed(1).replace(".", ",")}</em> <b>${d$(x.v)}</b></span>`).join("") || "<span class='soluk'>yakında yok</span>"}${p.tepe ? `<span>24s tepe ${tl(p.tepe)} <em>+%${((p.tepe/p.f - 1)*100).toFixed(1).replace(".", ",")}</em></span>` : ""}</div></div>
-    <div class="v690P"><div><small>🛑 Stop önerisi</small><b class="az">${tl(p.st)}</b><em>−${y(p.risk)} · ${p.alt ? `${tl(p.alt.p)}'deki ${d$(p.alt.v)} alış duvarının altı` : "duvar yok: −%7 kuralı"}</em></div>
-      <div><small>🎯 A hedefi</small><b class="art">${tl(p.hA)}</b><em>+${y(p.odul)} · ${p.neden}${(() => { const w = (p.WS || []).filter(x => x.p > p.f && x.p < p.hA*.998).sort((a, b) => b.v - a.v)[0]; return w ? ` · ⚠️ yolda ${tl(w.p)} duvarı (${d$(w.v)}), önce onu kırması lazım` : ""; })()}${p.ustB && p.ustB.p > p.hA ? ` · sonra ${tl(p.ustB.p)} satış duvarı` : ""}</em></div>
-      <div><small>⚖️ Oran · boyut</small><b>1 : ${p.oran.toFixed(1).replace(".", ",")}</b><em>${V690_RISK()} TL risk için ~${Math.round(p.boy/100)*100} TL${p.oran < 1.5 ? " · oran zayıf" : ""}</em></div></div>
-    <small class="soluk">Anlık okuma, tahmin değil · Midas fiyatı %1–2 farklı olabilir, rakamları Midas alış fiyatına göre uyarla · B yarısı merdivenle.</small></div>`; }
+    <div class="v690W"><div><small class="art">🛟 Aşağıda bekleyen alıcılar (düşerse fiyatı tutabilir)</small>${(p.WA || []).filter(x => x.p < p.f).map(x => `<span>${tl(x.p)} <em>−%${((1 - x.p/p.f)*100).toFixed(1).replace(".", ",")}</em> <b>${v690Para(x.v*o)}</b></span>`).join("") || "<span class='soluk'>yakında yok</span>"}</div>
+      <div><small class="az">🧱 Yukarıda bekleyen satıcılar (çıkarken fiyatı durdurabilir)</small>${(p.WS || []).filter(x => x.p > p.f).map(x => `<span>${tl(x.p)} <em>+%${((x.p/p.f - 1)*100).toFixed(1).replace(".", ",")}</em> <b>${v690Para(x.v*o)}</b></span>`).join("") || "<span class='soluk'>yakında yok</span>"}${p.tepe ? `<span>Günün en yükseği ${tl(p.tepe)} <em>+%${((p.tepe/p.f - 1)*100).toFixed(1).replace(".", ",")}</em></span>` : ""}</div></div>
+    <div class="v690P"><div><small>🛑 Zarar kes (stop)</small><b class="az">${tl(p.st)}</b><em>−${y(p.risk)} · ${p.alt ? `${tl(p.alt.p)}'deki büyük alıcının (${v690Para(p.alt.v*o)}) hemen altı` : "aşağıda güçlü alıcı yok: %7 düşerse çık"}</em></div>
+      <div><small>🎯 Kâr al (yarısı)</small><b class="art">${tl(p.hA)}</b><em>+${y(p.odul)} · ${p.neden}${(() => { const w = (p.WS || []).filter(x => x.p > p.f && x.p < p.hA*.998).sort((a, b) => b.v - a.v)[0]; return w ? ` · ⚠️ yolda ${tl(w.p)}'de büyük satıcı var (${v690Para(w.v*o)}), önce onu geçmesi lazım` : ""; })()}${p.ustB && p.ustB.p > p.hA ? ` · sonra ${tl(p.ustB.p)}'de büyük satıcı` : ""}</em></div>
+      <div><small>⚖️ Değer mi?</small><b>${p.oran >= 2 ? "Dengesi iyi" : p.oran >= 1.5 ? "İdare eder" : "Kazanç az, risk çok"}</b><em>1 TL riske ${p.oran.toFixed(1).replace(".", ",")} TL kazanç · en fazla ${V690_RISK()} TL kaybetmek için ~${Math.round(p.boy/100)*100} TL ile gir</em></div></div>
+    <small class="soluk">Şu anki duruma göre, tahmin değil · Midas fiyatı %1–2 farklı olabilir · Diğer yarısı yükseldikçe stopu yukarı çekerek tutulur.</small></div>`; }
 async function v690Doldur(el){ const s = el.dataset.s, o = +el.dataset.o || RD.kur || PZ.usd || 1, qv = el.dataset.qv ? +el.dataset.qv : null; try{ const [a, d] = await Promise.all([v658Veri(s), v659Veri(s)]); const p = v690Hesap(a, d, qv); if(p && el.isConnected) el.innerHTML = v690Html(p, o); }catch(e){ if(el.isConnected && !el.querySelector(".v690")) el.innerHTML = ""; } }
 function v690Tara(){ if(document.hidden) return; const H = innerHeight; document.querySelectorAll(".v690A").forEach(el => { const r = el.getBoundingClientRect(); if(!el.offsetParent || r.bottom < -400 || r.top > H + 400) return; if(Date.now() - (+el.dataset.t || 0) > 58000){ el.dataset.t = Date.now(); v690Doldur(el); } }); }
 setInterval(v690Tara, 5000); setTimeout(v690Tara, 800);
