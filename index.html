@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.86";
+const SURUM_MORDOR = "v 6.87";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30822,6 +30822,11 @@ async function v684Yaz(){ if(!ME?.id || PZ.dbYok || Date.now() - V684_T < 120000
     const { data: E } = await sb.from("piyasa_analiz").select("id").eq("kaynak", "rdEkran").eq("user_id", ME.id).order("created_at", { ascending:false }).limit(1); if(E?.[0]){ V684_ID = E[0].id; const { data, error } = await sb.from("piyasa_analiz").update({ veri }).eq("id", V684_ID).select("id"); if(!error && data?.length) return; }
     const { data, error } = await sb.from("piyasa_analiz").insert({ user_id:ME.id, sembol:"RADAR", kaynak:"rdEkran", veri }).select("id").single(); if(!error) V684_ID = data?.id || null; }catch(e){ console.log("v6.84", e); } }
 { const eski = rdTara; rdTara = async function(){ const r = await eski.apply(this, arguments); try{ v684Yaz(); }catch(e){} return r; }; }
+
+/* v6.87 MOTTO: radar sayfasinin en ustunde kendi kuralimiz */
+function v687Motto(){ const k = document.getElementById("rdKutu"); if(!k || k.querySelector(".v687")) return; k.insertAdjacentHTML("afterbegin", `<div class="v687"><b>Kayıpları sınırla, kazançlar kendi başının çaresine bakar.</b><span>Stop her zaman girişle birlikte · A yarısı +%7 · B yarısı merdivende · sadece tren</span></div>`); }
+setTimeout(() => { const eski = V3_PANEL.radar; V3_PANEL.radar = function(k){ const r = eski.apply(this, arguments); [0, 600, 2500].forEach(ms => setTimeout(() => { try{ v687Motto(); }catch(e){} }, ms)); return r; }; }, 250);
+{ const st = document.createElement("style"); st.textContent = `.v687{margin:0 0 12px;padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,rgba(232,182,97,.16),rgba(255,154,90,.06));border:1px solid rgba(232,182,97,.45);display:flex;flex-direction:column;gap:3px}.v687 b{font-size:16px;color:#F3CF86;letter-spacing:.01em}.v687 span{font-size:12px;color:#B9B7BE}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
