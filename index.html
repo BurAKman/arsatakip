@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.85";
+const SURUM_MORDOR = "v 6.86";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30711,11 +30711,11 @@ if("serviceWorker" in navigator){
 function v680Sayi(s){ const m = String(s || "").replace(/\s/g, "").match(/[\d.,]+/); if(!m) return NaN; return +m[0].replace(/\./g, "").replace(",", "."); }
 function v680Tl(v){ return !(v > 0) ? "—" : (+v).toLocaleString("tr-TR", { maximumFractionDigits:v < .01 ? 7 : v < 1 ? 5 : v < 100 ? 3 : 2 }) + " ₺"; }
 function v680Duzen(h, x){ const T = document.createElement("template"); T.innerHTML = String(h).trim(); const K = T.content.firstElementChild; if(!K || !K.classList.contains("rdK") || K.querySelector(".v680Ust")) return h;
-  const tren = x.tur === "erken" && +x.dipten <= 12 && (+x.alici || 0) >= 55 && (+x.hk || 0) >= 3;
+  const tren = x.tur === "erken" && +x.dipten <= 12 && (+x.alici || 0) >= 55 && (+x.hk || 0) >= 3 && (+x.qv || 0) >= 1e6;   // v6.86: gunluk hacim en az 1M $ (BEL dersi: sig coinde stop dolmaz)
   K.dataset.tur = tren ? "tren" : (x.tur || ""); K.classList.add("v680"); if(tren) K.classList.add("v685Tren");
   const U = K.querySelector(":scope>.rdKU"), bas = U?.querySelector(".rdKBas"), F = U?.querySelector(".rdKF"), M = U?.querySelector(".rdMBtn"), sab = F?.querySelector(".rdSabir");
   const f = +x.ftl > 0 ? +x.ftl : v680Sayi(F?.querySelector("b")?.textContent); if(!U || !(f > 0)) return h;
-  const ust = document.createElement("div"); ust.className = "v680Ust"; if(bas){ if(tren) bas.insertAdjacentHTML("afterbegin", `<span class="v685TR" title="Dört şart: erken kart · dipten +%12'den az · alıcı %55+ · hacim 3x+">🚂 TREN</span>`); ust.appendChild(bas); } if(F){ F.querySelectorAll("small:not(.rdSabir)").forEach(e => e.remove()); sab?.remove(); ust.appendChild(F); }
+  const ust = document.createElement("div"); ust.className = "v680Ust"; if(bas){ if(tren) bas.insertAdjacentHTML("afterbegin", `<span class="v685TR" title="Beş şart: erken kart, dipten +%12 altı, alıcı %55+, hacim 3x+, günlük işlem 1M $+">🚂 TREN</span>`); ust.appendChild(bas); } if(F){ F.querySelectorAll("small:not(.rdSabir)").forEach(e => e.remove()); sab?.remove(); ust.appendChild(F); }
   // metrik cipleri
   const cip = []; const y = v => (v >= 0 ? "+" : "−") + "%" + Math.abs(+v).toFixed(Math.abs(v) < 10 ? 1 : 0).replace(".", ",");
   if(x.hk != null) cip.push(["Hacim", (+x.hk).toFixed(1).replace(".", ",") + "x", x.hk >= 4 ? "art" : ""]); if(x.m4 != null && isFinite(x.m4)) cip.push(["4 saat", y(x.m4), x.m4 >= 0 ? "art" : "az"]);
@@ -30734,7 +30734,7 @@ function v680Duzen(h, x){ const T = document.createElement("template"); T.innerH
   U.replaceWith(...yeni); const akis = K.querySelector(":scope>.v658A"); const ilk = K.querySelector(":scope>.v650I"); if(ilk && M) M.after(ilk); if(akis) (ilk || M || P).after(akis);
   K.appendChild(D); return K.outerHTML; }
 { const eski = rdKart; rdKart = function(x){ const h = eski.apply(this, arguments); try{ return v680Duzen(h, x); }catch(e){ console.log("v6.80 kart", e); return h; } }; }
-const V680_GR = [["tren", "🚂 Tren", "dört şart tuttu: erken kart · dipten +%12 altı · alıcı %55+ · hacim 3x+. Bin."], ["erken", "🚀 Erken", "testli sinyal: %7 kâr al / %7 zarar durdur"], ["ilk", "🟡 Çok erken", "testte tek başına para ettirmedi, izle"], ["gec", "🔥 Uçmuş", "tepeden alma riski, binme"]];
+const V680_GR = [["tren", "🚂 Tren", "beş şart tuttu: erken kart · dipten +%12 altı · alıcı %55+ · hacim 3x+ · günlük işlem 1M $+. Bin."], ["erken", "🚀 Erken", "testli sinyal: %7 kâr al / %7 zarar durdur"], ["ilk", "🟡 Çok erken", "testte tek başına para ettirmedi, izle"], ["gec", "🔥 Uçmuş", "tepeden alma riski, binme"]];
 function v680Grupla(kutu){ const G = kutu?.querySelector(".rdKartlar"); if(!G) return; const K = [...G.querySelectorAll(":scope>.rdK")]; if(K.length < 2 || G.dataset.v680 === String(K.length) + K.map(k => k.dataset.tur).join()) return;
   G.querySelectorAll(":scope>.v680G").forEach(e => e.remove()); const sira = t => { const i = V680_GR.findIndex(g => g[0] === t); return i < 0 ? 9 : i; };
   K.sort((a, b) => sira(a.dataset.tur) - sira(b.dataset.tur)); let son = null;
