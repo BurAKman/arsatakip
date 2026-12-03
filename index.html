@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.81";
+const SURUM_MORDOR = "v 6.82";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30787,6 +30787,31 @@ v653TrendHtml = function(){ const L = RD.tr || []; if(!L.length) return ""; cons
 .v665S{border-left:3px solid transparent;padding-left:8px!important}.v665S.kore{border-left-color:#FF7828}.v665S.sat{border-left-color:#FF6B6B}.v665S.cift{border-left-color:#E8B661}.v665S.iyi{border-left-color:#4FD08A}.v665S.bozuk{border-left-color:#FF9A5A}
 @media(max-width:700px){.v681Oz{grid-template-columns:repeat(2,1fr)}.v681Iki{grid-template-columns:1fr}}`; document.head.appendChild(st); }
 v665BildirimHtml = (eski => function(){ let h = eski.apply(this, arguments); return h.replace(/<div class="v665S([^"]*)"><small>([\s\S]*?)<\/small><div><b>([^<]*)/g, (m, c, z, b) => { const k = c || (/ÇİFTE|⭐/.test(b) ? " cift" : /^✅|tuttu/.test(b) ? " iyi" : /bozuldu|⚠️/.test(b) ? " bozuk" : ""); return `<div class="v665S${k}"><small>${z}</small><div><b>${b}`; }); })(v665BildirimHtml);
+
+/* v6.82 CIHAZLAR ARASI SENKRON: takip (Aldim), bekleyen emirler ve Midas defteri artik sadece o cihazin tarayicisinda degil, bulutta da (piyasa_analiz, kaynak rdSenk).
+   Her degisiklikte 1,5 sn sonra buluta yazilir; acilista, her 60 sn'de ve sekmeye donuste buluttan okunur. Anahtar basina "son yazan kazanir";
+   ilk senkronda iki cihazdaki kayitlar birlestirilir (hicbir kayit kaybolmaz). */
+const V682_K = ["rdTakip", "rdEmir", "rdDefter"]; let V682_UYG = false, V682_Z = null, V682_ID = null, V682_IS = false;
+const v682T = () => { try{ return JSON.parse(localStorage.getItem("v682T") || "{}") || {}; }catch(e){ return {}; } };
+(function(){ const o = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ o.call(this, k, v); try{ if(this === window.localStorage && !V682_UYG && V682_K.includes(k)){ const T = v682T(); T[k] = Date.now(); o.call(this, "v682T", JSON.stringify(T)); clearTimeout(V682_Z); V682_Z = setTimeout(v682Gonder, 1500); } }catch(e){} }; })();
+function v682Yaz(k, v){ V682_UYG = true; try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} V682_UYG = false; }
+async function v682Gonder(){ if(!ME?.id || PZ.dbYok) return; const veri = { t:Date.now(), T:v682T() }; V682_K.forEach(k => veri[k] = rdOku(k, []));
+  try{ if(V682_ID){ const { data, error } = await sb.from("piyasa_analiz").update({ veri }).eq("id", V682_ID).select("id"); if(!error && data?.length) return; }
+    const { data, error } = await sb.from("piyasa_analiz").insert({ user_id:ME.id, sembol:"SENKRON", kaynak:"rdSenk", veri }).select("id").single(); if(error) throw error; V682_ID = data?.id || null; }catch(e){ console.log("v6.82 gonder", e); } }
+async function v682Al(){ if(!ME?.id || PZ.dbYok || V682_IS) return; V682_IS = true;
+  try{ const { data, error } = await sb.from("piyasa_analiz").select("id,veri,created_at").eq("kaynak", "rdSenk").eq("user_id", ME.id).order("created_at", { ascending:false }).limit(1); if(error) throw error;
+    const R = data?.[0]; if(!R){ if(V682_K.some(k => rdOku(k, []).length)) await v682Gonder(); return; } V682_ID = R.id;
+    const rv = R.veri || {}, LT = v682T(); let degisti = false, gonder = false;
+    for(const k of V682_K){ const rt = +(rv.T?.[k] || 0), lt = +(LT[k] || 0), loc = rdOku(k, []), rem = Array.isArray(rv[k]) ? rv[k] : [];
+      if(!lt && !rt && (loc.length || rem.length)){ const an = x => [x.b, x.t || x.satT || "", x.giris ?? x.alis ?? x.f ?? ""].join("|"), M = new Map(); [...rem, ...loc].forEach(x => M.set(an(x), x)); const B = [...M.values()].sort((a, b) => (b.t || 0) - (a.t || 0));
+        if(JSON.stringify(B) !== JSON.stringify(loc)){ v682Yaz(k, B); degisti = true; } LT[k] = Date.now(); gonder = true; }
+      else if(rt > lt){ if(JSON.stringify(rem) !== JSON.stringify(loc)){ v682Yaz(k, rem); degisti = true; } LT[k] = rt; }
+      else if(lt > rt) gonder = true; }
+    v682Yaz("v682T", LT); if(gonder) await v682Gonder();
+    if(degisti){ try{ toast("📲 Diğer cihazdaki işlemler buraya alındı"); }catch(e){} try{ await rdTakipKontrol(true); }catch(e){} try{ if(document.getElementById("rdKutu") && typeof pzTablo === "function") pzTablo(); }catch(e){} } }
+  catch(e){ console.log("v6.82 al", e); } finally{ V682_IS = false; } }
+setTimeout(() => { v682Al(); setInterval(() => { if(document.visibilityState === "visible") v682Al(); }, 60000); }, 5000);
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") v682Al(); });
 </script>
 </body>
 </html>
