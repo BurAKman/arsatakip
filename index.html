@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 6.93";
+const SURUM_MORDOR = "v 6.94";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30889,6 +30889,43 @@ const v690Yer = (s, o, qv) => `<div class="v690A" data-s="${esc(s)}" data-o="${o
 .v690W{display:grid;grid-template-columns:1fr 1fr;gap:6px}.v690W>div{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-radius:9px;background:rgba(0,0,0,.2);font-size:12px}.v690W small{font-size:10.5px;margin-bottom:2px}.v690W em{font-style:normal;color:#9A98A0;font-size:11px}.v690W b{font-weight:600;color:#C9C7CE;font-size:11px}@media(max-width:640px){.v690W{grid-template-columns:1fr}}
 .v690P{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.v690P>div{padding:7px 9px;border-radius:9px;background:rgba(0,0,0,.2)}.v690P small{display:block;font-size:10.5px;color:#9A98A0}.v690P b{display:block;font-size:14px;margin:1px 0}.v690P em{font-style:normal;font-size:10.5px;color:#8E8C93;line-height:1.35;display:block}
 @media(max-width:640px){.v690P{grid-template-columns:1fr}}`; document.head.appendChild(st); }
+
+/* v6.94 🤖 BAY PIPO: Midas'ta elle uyguladigimiz kurallari 10.000 TL SANAL para ile 7/24 uygulayan bot (bot/baypipo.js, GitHub'da 15 dk'da bir ~13 dk calisir).
+   Eski sanal kasalar (Disiplinli, Piyango, Kumar, Trader, Ana kasa) emekli. Radar modunda tek satir ozet, Islemlerim modunda tam karne. */
+const V694 = { v:null, t:0, yuk:false };
+async function v694Yukle(zorla){ if(!ME?.id || PZ.dbYok || V694.yuk || (!zorla && Date.now() - V694.t < 55000)) return; V694.yuk = true;
+  try{ const { data, error } = await sb.from("piyasa_analiz").select("veri").eq("kaynak", "bayPipo").eq("user_id", ME.id).order("created_at", { ascending:false }).limit(1); if(!error && data?.[0]) V694.v = data[0].veri; V694.t = Date.now(); v694Ciz(); }catch(e){} finally{ V694.yuk = false; } }
+function v694Hesap(V){ const kur = RD.kur || V.acik?.[0]?.kurG || 0, ac = (V.acik || []).map(p => { const f = (p.f || p.g)*(RD.kur || p.kurG), g = p.g*p.kurG, k = (p.kurG && RD.kur ? RD.kur/p.kurG : 1); const deg = p.kalan*(p.f || p.g)*(RD.kur || p.kurG), gel = p.gelir || 0; return { ...p, fTL:f, gTL:g, deg, kz:deg + gel - p.para, yz:(p.f || p.g)/p.g*k - 1 }; });
+  const deger = V.nakit + ac.reduce((t, p) => t + p.deg, 0), G = V.gecmis || [], gun0 = new Date(); gun0.setHours(0, 0, 0, 0);
+  const bugun = G.filter(g => g.ct >= gun0.getTime()).reduce((t, g) => t + g.kz, 0), kaz = G.filter(g => g.kz > 0).length;
+  return { ac, deger, net:deger/V.bas - 1, bugun, n:G.length, isabet:G.length ? kaz/G.length : null, gun:Math.max(1, Math.ceil((Date.now() - V.t0)/864e5)) }; }
+const v694Tl = v => { const a = Math.abs(v); return (v < 0 ? "−" : "") + a.toLocaleString("tr-TR", { maximumFractionDigits:a < 1 ? 6 : a < 100 ? 4 : 0 }) + " ₺"; }, v694Y = v => `<b class="${v >= 0 ? "art" : "az"}">${v >= 0 ? "+" : "−"}%${Math.abs(v*100).toFixed(1).replace(".", ",")}</b>`;
+const v694Sa = t => new Date(t).toLocaleString("tr-TR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" }), v694Dk = t => { const d = Math.round((Date.now() - t)/6e4); return d < 60 ? d + " dk" : Math.round(d/60) + " sa"; };
+function v694Serit(V){ if(!V) return `<button class="v694S" onclick="v689Sec('islem')">🤖 <b>Bay Pipo</b> <small>10.000 ₺ sanal parayla bizim kurallarla 7/24 işlem yapacak · ilk tur bekleniyor…</small></button>`; const H = v694Hesap(V);
+  return `<button class="v694S" onclick="v689Sec('islem')">🤖 <b>Bay Pipo</b> <span>${v694Tl(H.deger)} ${v694Y(H.net)}</span><small>${H.ac.length ? H.ac.map(p => `${p.b} ${p.yz >= 0 ? "+" : "−"}%${Math.abs(p.yz*100).toFixed(1).replace(".", ",")}`).join(" · ") : "nakitte, fırsat kolluyor"} · bugün ${H.bugun >= 0 ? "+" : ""}${v694Tl(H.bugun)} · ${H.n} işlem${H.isabet != null ? ` · isabet %${Math.round(H.isabet*100)}` : ""}</small><em>›</em></button>`; }
+function v694Panel(V){ if(!V) return `<div class="v694"><b>🤖 Bay Pipo</b><p class="soluk">Bot henüz ilk turunu yapmadı. 15 dakika içinde burada görünür.</p></div>`; const H = v694Hesap(V), canli = V.t && Date.now() - V.t < 20*6e4;
+  const acik = H.ac.length ? `<table class="pzT v694T"><thead><tr><th>Coin</th><th class="sag">Alış</th><th class="sag">Şimdi</th><th class="sag">Durum</th><th>Plan</th></tr></thead><tbody>${H.ac.map(p => `<tr><td><b>${esc(p.b)}</b><br><small class="soluk">${v694Tl(p.para)} · ${v694Dk(p.t)} önce</small></td><td class="sag mono">${v694Tl(p.gTL)}</td><td class="sag mono">${v694Tl(p.fTL)}</td><td class="sag">${v694Y(p.yz)}<br><small class="${p.kz >= 0 ? "art" : "az"}">${p.kz >= 0 ? "+" : ""}${v694Tl(p.kz)}</small></td>
+      <td><small>${p.aSat ? `✅ yarısı satıldı · kalan yarı merdivende, stop ${v694Tl(p.st*(RD.kur || p.kurG))}` : `🎯 yarısını ${v694Tl(p.hA*p.kurG)}'den satacak · 🛑 ${v694Tl(p.st*p.kurG)} altına inerse çıkacak`}</small></td></tr>`).join("")}</tbody></table>` : `<p class="soluk">Şu an açık işlem yok; şartları tutan kart yanınca kendisi alacak.</p>`;
+  const G = (V.gecmis || []).slice(0, 12), gec = G.length ? `<table class="pzT v694T"><thead><tr><th>Coin</th><th>Ne oldu</th><th class="sag">Sonuç</th></tr></thead><tbody>${G.map(g => `<tr><td><b>${esc(g.b)}</b><br><small class="soluk">${v694Sa(g.t)} → ${v694Sa(g.ct)}</small></td><td><small>${esc(g.neden || "")}</small></td><td class="sag">${v694Y(g.net)}<br><small class="${g.kz >= 0 ? "art" : "az"}">${g.kz >= 0 ? "+" : ""}${v694Tl(g.kz)}</small></td></tr>`).join("")}</tbody></table>` : `<p class="soluk">Henüz kapanan işlem yok.</p>`;
+  const L = (V.log || []).slice(0, 8);
+  return `<div class="v694"><div class="v694U"><div><b>🤖 Bay Pipo</b><small>Bizim kurallarla 10.000 ₺ <b>sanal</b> parayla 7/24 işlem yapıyor · gerçek para yok · ${canli ? `🟢 ${v694Dk(V.t)} önce baktı` : `🟠 son bakış ${V.t ? v694Dk(V.t) + " önce" : "—"}`}</small></div><button class="pill sade mini" onclick="v694Yukle(true)">↻</button></div>
+    <div class="v694K"><div><small>Kasa değeri</small><b>${v694Tl(H.deger)}</b>${v694Y(H.net)}</div><div><small>Bugün</small><b class="${H.bugun >= 0 ? "art" : "az"}">${H.bugun >= 0 ? "+" : ""}${v694Tl(H.bugun)}</b></div><div><small>Kapanan işlem</small><b>${H.n}</b>${H.isabet != null ? `<em>%${Math.round(H.isabet*100)} kârla kapandı</em>` : ""}</div><div><small>Nakit</small><b>${v694Tl(V.nakit)}</b><em>${H.gun}. gün</em></div></div>
+    <h4>📂 Açık işlemler</h4>${acik}<h4>📜 Kapananlar</h4>${gec}
+    <details><summary>🗒️ Botun günlüğü</summary><ul class="v694L">${L.map(l => `<li><small class="soluk">${v694Sa(l.t)}</small> ${esc(l.m)}</li>`).join("") || "<li class='soluk'>boş</li>"}</ul>
+    <small class="soluk">Kurallar: tren kartı (hacim 3 kat+, 4 saatte +%6 ya da 15 dk patlama, dipten en fazla +%12, alanlar %55+, sırada bekleyen alıcı 1,5 kat+, günde 1M $+ işlem) · zarar kes büyük alıcının hemen altı · yarısı +%7'de (ya da yoldaki satıcının önünde) · kalan yarı merdivenle · her işlemde en fazla kasanın %1,5'i riske girer · en fazla 4 işlem · daha güçlü kart çıkarsa en zayıfla takas · 72 saatte çıkış · komisyon ve kayma hesaba katılı.</small></details></div>`; }
+function v694Ciz(){ const k = document.getElementById("rdKutu"); if(!k || !k.classList.contains("v689")) return; let s = k.querySelector(":scope > .v694S"), p = k.querySelector(":scope > .v694Kap");
+  if(!s){ const d = document.createElement("div"); d.innerHTML = v694Serit(V694.v); s = d.firstElementChild; k.appendChild(s); } else { const h = v694Serit(V694.v); if(s.outerHTML !== h){ const d = document.createElement("div"); d.innerHTML = h; s.replaceWith(d.firstElementChild); } }
+  if(!p){ p = document.createElement("div"); p.className = "v694Kap"; k.appendChild(p); } const h = v694Panel(V694.v); if(p.dataset.h !== h){ const ac = p.querySelector("details")?.open; p.innerHTML = h; p.dataset.h = h; if(ac) p.querySelector("details").open = true; } }
+{ const eski = v689Duzen; v689Duzen = function(){ const r = eski.apply(this, arguments); try{ v694Ciz(); v694Yukle(); }catch(e){} return r; }; }
+setInterval(() => { if(!document.hidden && document.getElementById("rdKutu")) v694Yukle(); }, 30000);
+{ const st = document.createElement("style"); st.textContent = `#rdKutu.v689>.v694S{order:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;text-align:left;padding:9px 14px;border-radius:12px;background:rgba(150,120,255,.08);border:1px solid rgba(150,120,255,.35);color:inherit;cursor:pointer;font:inherit}
+#rdKutu.v689>.v694S small{flex-basis:100%;color:#A8A6B0;font-size:11.5px}#rdKutu.v689>.v694S em{margin-left:auto;font-style:normal;color:#9A98A0}#rdKutu.v689>.v694Kap{order:3}
+#rdKutu[data-v689=islem]>.v694S{display:none!important}#rdKutu[data-v689=radar]>.v694Kap{display:none!important}
+#rdKutu[data-v689=islem]>.v694Kap:not(.a1):not(.a2):not(.a3):not(.a4):not(.a5):not(.a6):not(.a7):not(.a8):not(.a9){display:block!important}
+.v694{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:rgba(150,120,255,.06);border:1px solid rgba(150,120,255,.35)}.v694 h4{margin:6px 0 0;font-size:13px}
+.v694U{display:flex;justify-content:space-between;gap:8px}.v694U small{display:block;color:#A8A6B0;font-size:11.5px}.v694K{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.v694K>div{padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22)}
+.v694K small{display:block;font-size:10.5px;color:#9A98A0}.v694K b{display:block;font-size:15px}.v694K em{font-style:normal;font-size:11px;color:#9A98A0}.v694T td{vertical-align:top}.v694L{margin:6px 0;padding-left:16px;font-size:12px}
+@media(max-width:640px){.v694K{grid-template-columns:1fr 1fr}}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>

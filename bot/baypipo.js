@@ -47,7 +47,7 @@ function plan(a){ const f = a.f, alt = a.bid.filter(x => x.p < f*.995 && x.p > f
   const ust = a.ask.filter(x => x.p > f*1.01 && x.p < f*1.12).sort((x, y) => x.p - y.p), ustB = ust.length ? ust.reduce((m, x) => x.v > m.v*1.5 ? x : m, ust[0]) : null;
   const engel = [ustB?.p, a.tepe > f*1.01 ? a.tepe : null].filter(Boolean).sort((x, y) => x - y)[0]; let hA = f*1.07, hN = "+%7"; if(engel && engel < f*1.07 && engel > f*1.025){ hA = engel*.997; hN = "engel önü"; }
   return { st, hA, hN, duvar:alt ? { p:alt.p, v:Math.round(alt.v) } : null }; }
-async function tara(){ const L = await adaylar(); S.sonTara = { t:Date.now(), n:L.length, L:L.slice(0, 8).map(a => ({ b:a.b, f:a.f*KUR, al:+a.al15.toFixed(2), den:+a.den.toFixed(1), hk:+a.hk.toFixed(1), dip:+a.dipten.toFixed(3) })) };
+async function tara(){ const L = await adaylar(); console.log(`tarama: ${L.length} aday${L.length ? " (" + L.slice(0, 5).map(a => a.b).join(",") + ")" : ""} · kur ${KUR}`); S.sonTara = { t:Date.now(), n:L.length, L:L.slice(0, 8).map(a => ({ b:a.b, f:a.f*KUR, al:+a.al15.toFixed(2), den:+a.den.toFixed(1), hk:+a.hk.toFixed(1), dip:+a.dipten.toFixed(3) })) };
   for(const a of L){ if(S.acik.some(p => p.b === a.b) || Date.now() - (S.son[a.b] || 0) < K.soguk) continue;
     if(S.acik.length >= K.maks){ const guclu = a.al15 >= .6 && a.den >= 2 && a.dipten <= .08; if(!guclu) continue; const z = S.acik.filter(p => !p.aSat && (p.f || p.g)/p.g - 1 < .03).sort((x, y) => ((x.f || x.g)/x.g) - ((y.f || y.g)/y.g))[0]; if(!z) continue;
       sat(z, (z.f || z.g), z.kalan, ""); kapat(z, `takas: yerine daha güçlü ${a.b}`); }
