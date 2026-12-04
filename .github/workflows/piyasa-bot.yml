@@ -8,6 +8,9 @@ on:
 concurrency:
   group: piyasa-bot
   cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
 jobs:
   bot:
     runs-on: ubuntu-latest
@@ -19,6 +22,11 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      # Bay Pipo'nun kendi zamanlayicisi GitHub'da tetiklenmiyor; ana botun her turunda o da baslatilir (ayni anda tek kopya calisir)
+      - name: Bay Pipo'yu tetikle
+        run: gh workflow run baypipo.yml --repo ${{ github.repository }} || true
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Botu calistir
         run: node bot/piyasa-bot.js
         env:
