@@ -906,7 +906,6 @@ async function bulutRadar(eskiDurum){ const B = BULUT = { gor:{}, satGor:{}, tep
     // v7.37 GECE IZLEME (5 Ara 2026, kullanici uyurken): sabit seviyeler; her seviye 6 saatte bir bildirim. Gate coinleri gate API'den.
     try{ B.izUy = B.izUy || {}; for(const k of Object.keys(B.izUy)) if(simdi - B.izUy[k] > 6*3600000) delete B.izUy[k];
       const IZ = [ { b:"EVAA", gate:1, alt:[[30, "20–30 toplama alanına girdi: taban oluşuyor mu bak (2–3 gün yatay + alıcı hacmi), ekleme kademeli"], [20, "20 altına indi: toplama alanının dibi, acele etme"]], ust:[[35, "yukarı kırıyor (35+): hacim geliyorsa ekleme/izleme anı"]] },
-        { b:"ALGO", alt:[[4.941, "maliyete (4,941) geri düştü: stop maliyette, SAT"]], ust:[[5.03, "5,03 satıcı duvarında: yiyorsa tut, geri itilirse kâr al"], [5.30, "5,30 geldi: planın 5,30–5,45 arası SAT"], [5.45, "5,45: kalanı sat"]] },
         { b:"EGLD", alt:[[80, "80 altı: planın çıkış seviyesi, SAT"]], ust:[[97.9, "maliyete (97,9) geldi: planın SAT"]] },
         { b:"VANA", alt:[[24.6, "24,6 dipsiz kuyu kırıldı: SAT"]], ust:[[28, "maliyete (28) geldi: planın SAT"]] },
         { b:"AAVE", alt:[[3500, "3.500 dipsiz kuyu kırıldı: SAT"]], ust:[[4050, "4.050 küçük kâr: planın SAT"], [4230, "4.230 hedef: güçlüyse koştur"]] },
