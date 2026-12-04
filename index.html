@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.14";
+const SURUM_MORDOR = "v 7.15";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31018,12 +31018,12 @@ const V699_ACK = { rad:"şu an patlayanlar", vur:"binilecek trenler", sic:"sert 
    Eski "otomatik sanal takip" kutusu (Bay Pipo geldi) ve eski cikis kurali paragrafi kaldirildi. Bugün seridindeki dugmeyle eski gorunume donulur. */
 const V700_SAG = [".rdTk", ".rdEm", ".v665K", ".v694Kap", ".rdDefter"];
 const v700Acik = () => rdOku("v700", 1) && innerWidth >= 1280 && rdOku("rdPiyasa", "kripto") !== "bist";
-function v700Bugun(){ const T = rdTakip(), E = rdEmir(), L = RD.L || [], tren = L.filter(v698Tren), V = V694.v, H = V ? v694Hesap(V) : null, f = b => { const x = (RD.tum || []).find(o => o.b === b); return x?.ftl ? +x.ftl : null; };
+function v700Bugun(){ const T = rdTakip(), E = rdEmir(), L = RD.L || [], tren = (typeof V712 !== "undefined" && V712.t ? V712.L.filter(z => z.r.sinif === "GIR").map(z => ({ b:z.o.b })) : []), V = V694.v, H = V ? v694Hesap(V) : null, f = b => { const x = (RD.tum || []).find(o => o.b === b); return x?.ftl ? +x.ftl : null; };
   const poz = T.map(o => { const n = f(o.b), k = n && o.giris ? n*(o.kal || 1)/o.giris - 1 : null; return { b:o.b, k, tl:+o.tl || 0 }; }), kz = poz.reduce((t, p) => t + (p.k != null ? p.k*p.tl : 0), 0);
   const Y = v => v == null ? "—" : `<b class="${v >= 0 ? "art" : "az"}">${v >= 0 ? "+" : "−"}%${Math.abs(v*100).toFixed(1).replace(".", ",")}</b>`, dk = RD.t ? Math.round((Date.now() - RD.t)/6e4) : null;
   return `<div class="v700Bugun"><div class="v700H"><small>💼 Midas'ta açık</small>${poz.length ? `<span>${poz.map(p => `${esc(p.b)} ${Y(p.k)}`).join(" · ")}</span><em>${kz >= 0 ? "+" : "−"}${Math.abs(Math.round(kz)).toLocaleString("tr-TR")} ₺ şu an</em>` : `<span class="soluk">açık işlem yok</span>`}</div>
     <div class="v700H"><small>⏳ Bekleyen emir</small><span>${E.length ? E.map(e => esc(e.b)).join(" · ") : `<span class="soluk">yok</span>`}</span></div>
-    <div class="v700H ${tren.length ? "tren" : ""}"><small>🚂 Tren</small><span>${tren.length ? tren.map(x => `<b>${esc(x.b)}</b>`).join(" · ") : `<span class="soluk">şu an yok</span>`}</span><em>${L.length} kart radarda</em></div>
+    <div class="v700H ${tren.length ? "tren" : ""}"><small>🟢 GİR</small><span>${tren.length ? tren.map(x => `<b>${esc(x.b)}</b>`).join(" · ") : `<span class="soluk">şu an yok</span>`}</span><em>${L.length} kart radarda</em></div>
     <div class="v700H"><small>🤖 Bay Pipo</small>${H ? `<span>${Math.round(H.deger).toLocaleString("tr-TR")} ₺ ${Y(H.net)}</span><em>bugün ${H.bugun >= 0 ? "+" : "−"}${Math.abs(Math.round(H.bugun))} ₺ · ${H.ac.length} açık</em>` : `<span class="soluk">ilk tur bekleniyor</span>`}</div>
     <div class="v700H"><small>🕒 Son tarama</small><span>${dk == null ? "—" : dk < 1 ? "az önce" : dk + " dk önce"}</span><em>${new Date().toLocaleDateString("tr-TR", { weekday:"long", day:"numeric", month:"long" })}</em></div>
     <div class="v700M"><i>“Kuralların kayıplarını sınırlarsa, kazançlar kendi başının çaresine bakar!”</i><button onclick="rdYaz('v700',0);v700Duzen();" title="Tek sütunlu eski görünüme dön">↩ eski görünüm</button></div></div>`; }
