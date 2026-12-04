@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.11";
+const SURUM_MORDOR = "v 7.12";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31255,6 +31255,82 @@ try{ if(!V669.some(x => x[0] === "yuv")) V669.push(["yuv", "🪺 Dip yuvası", "
 { const eski = v669Sec; v669Sec = function(t){ const r = eski.apply(this, arguments); if(t === "yuv") v711Yukle(); return r; }; }
 setInterval(() => { try{ if(!document.hidden && rdOku("v669Sek", "") === "yuv") v711Yukle(); }catch(e){} }, 60000);
 { const st = document.createElement("style"); st.textContent = `.v711S{display:flex;flex-direction:column;gap:10px}.v711P{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12px;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.22)}.v711P i{font-style:normal;color:#9A98A0;font-size:11px}`; document.head.appendChild(st); }
+
+/* v7.12 🧭 YENI RADAR: GİR / GÖZLE / UZAK DUR. Butun kaynaklar (radar, vurgun, sicrama, altin, Gecko, Kore listeleme, Sağlam & Ucuz, Dip yuvasi) tek havuzda;
+   her coin 4 baslikta (Teknik · Hikaye & popülerlik · Piyasa havasi · Kalite) puanlanir. Puanlama simdilik kural tabanli (v712Puan);
+   Fable'in gecmis veride test ettigi motor (docs/firsat-motoru.js) gelince window.firsatPuani varsa o kullanilir. */
+const V712 = { L:[], t:0, yuk:false, n:0, i:0, btc:null };
+const V712_MEME = /^(BONK|SHIB|PEPE|FLOKI|WIF|DOGE|MEME|BOME|NEIRO|PNUT|TRUMP|1000SATS|TURBO|PENGU|MOG|BRETT|POPCAT|DOGS|NOT|HMSTR|CAT|ACT|GOAT|MOODENG|CHILLGUY|FARTCOIN|SPX|PEOPLE|BABYDOGE|1MBABYDOGE|1000CAT|1000CHEEMS|MUBARAK|BROCCOLI714|TST)$/;
+function v712Havuz(){ const D = v3Dur(), now = Date.now(), H = new Map(), tum = RD.tum || [], bul = b => tum.find(o => o.b === b);
+  const ekle = (b, kaynak, ek) => { b = String(b || "").toUpperCase(); const x = bul(b); if(!x || /^(BTC|ETH|BNB|USDC|FDUSD)$/.test(b)) return; const o = H.get(b) || { b, s:x.s && /USDT$/.test(x.s) ? x.s : b + "USDT", x, kay:new Set(), ek:{} }; o.kay.add(kaynak); Object.assign(o.ek, ek || {}); H.set(b, o); };
+  (RD.L || []).forEach(x => ekle(x.b, "radar", { tur:x.tur }));
+  (D?.bulut?.vurgun?.L || []).filter(x => x.sinif === "erken" || x.sinif === "sicak").forEach(x => ekle(x.b, "vurgun", { cift:!!x.cift, guclu:!!x.guclu }));
+  (D?.bulut?.buyuk?.L || []).filter(x => now - x.t < 3*36e5).forEach(x => ekle(x.b, "altin"));
+  (D?.bulut?.buyuk?.sicrama?.L || []).filter(x => now - x.t < 3*36e5).forEach(x => ekle(x.b, "sicrama"));
+  (RD.tr || []).slice(0, 15).forEach((b, i) => ekle(b, "gecko", { gecko:i + 1 }));
+  (D?.haber?.listing || []).filter(o => /Upbit|Bithumb/.test(o.borsa) && now - o.t < 48*36e5).forEach(o => [].concat(o.coin || []).forEach(b => ekle(b, "kore", { kore:o.borsa })));
+  (V710.R || []).filter(x => x.durum?.[0] === "al" || x.durum?.[0] === "top").slice(0, 10).forEach(x => ekle(x.b, "saglam"));
+  (V711.R || []).slice(0, 10).forEach(x => ekle(x.b, "yuva", { yuva:x }));
+  return [...H.values()].slice(0, 45); }
+function v712Puan(o, a, d, p){ const x = o.x, f = a.f || d.f, dr = a.dS > 0 ? a.dA/a.dS : null, dip24 = d.l24 ? f/d.l24 - 1 : null, saat = new Date().getHours(), K = o.kay, md = typeof rdMidasD === "function" ? rdMidasD(o.b).d : null;
+  const Y = v => "%" + Math.round(v*100), T = { p:0, n:[] }, Hk = { p:0, n:[] }, Hv = { p:0, n:[] }, Kl = { p:0, n:[] };
+  if(a.a15 != null){ if(a.a15 >= .6){ T.p += 12; T.n.push(`alanlar çok güçlü (${Y(a.a15)})`); } else if(a.a15 >= .55){ T.p += 7; T.n.push(`alanlar önde (${Y(a.a15)})`); } else if(a.a15 < .45){ T.p -= 6; T.n.push(`satanlar önde (alıcı ${Y(a.a15)})`); } else T.n.push(`alıcı-satıcı dengede (${Y(a.a15)})`); }
+  if(a.a1 != null && a.a1 >= .55) T.p += 5;
+  if(a.k != null){ if(a.k >= 3){ T.p += 8; T.n.push(`ilgi ${a.k.toFixed(1).replace(".", ",")} kat`); } else if(a.k >= 1.5){ T.p += 4; T.n.push(`ilgi artıyor (${a.k.toFixed(1).replace(".", ",")} kat)`); } else T.n.push("ilgi düşük"); }
+  if(dr != null){ if(dr >= 2){ T.p += 8; T.n.push(`sırada alıcı ${dr.toFixed(1).replace(".", ",")} kat`); } else if(dr >= 1.3){ T.p += 4; T.n.push(`sırada alıcı fazla (${dr.toFixed(1).replace(".", ",")} kat)`); } else if(dr < .8){ T.p -= 6; T.n.push(`sırada satıcı fazla`); } }
+  if(p){ if(p.engel){ T.p -= 8; T.n.push(`önü kapalı: %${Math.round((p.engel.p/f - 1)*100)} yukarıda ${p.engel.ad}`); } else { T.p += 7; T.n.push("ilk %10'a kadar önü açık"); } }
+  const gec = (dip24 != null && dip24 > .20) || (a.d1 != null && a.d1 > .10), bicak = a.d1 != null && a.d1 < -.03 && (a.a15 ?? .5) < .45, satici = (a.a15 ?? .5) < .42 && dr != null && dr < .8;
+  if(o.ek.gecko){ Hk.p += Math.max(3, 12 - o.ek.gecko*.6); Hk.n.push(`CoinGecko trend #${o.ek.gecko}`); } if(o.ek.kore){ Hk.p += 12; Hk.n.push(`${o.ek.kore} listeleme haberi`); }
+  if(o.ek.cift){ Hk.p += 6; Hk.n.push("çifte sinyal"); } else if(o.ek.guclu){ Hk.p += 3; Hk.n.push("vurgun sinyali"); } if(K.has("sicrama") || K.has("altin")){ Hk.p += 4; Hk.n.push("sıçrama/altın listesinde"); }
+  if(K.has("saglam") || K.has("yuva")){ Hk.p += 3; Hk.n.push(K.has("yuva") ? "dip yuvasında" : "sağlam & ucuz listesinde"); } Hk.p = Math.min(Hk.p, 20); if(!Hk.n.length) Hk.n.push("özel bir haber/ilgi yok");
+  const b1 = V712.btc?.d1, b24 = (RD.tum || []).find(q => q.b === "BTC")?.ch; Hv.p = 5; if(b1 != null){ if(b1 >= 0){ Hv.p += 4; Hv.n.push(`BTC son saat ${b1 >= 0 ? "+" : ""}${(b1*100).toFixed(1).replace(".", ",")}%`); } else if(b1 < -.007){ Hv.p -= 5; Hv.n.push(`BTC düşüyor (${(b1*100).toFixed(1).replace(".", ",")}%)`); } else Hv.n.push("BTC yatay"); }
+  if(b24 != null && b24 >= 0) Hv.p += 2; if(saat >= 3 && saat < 9){ Hv.p += 4; Hv.n.push("sabah saati (tarihte en iyi)"); } else if(saat >= 15 && saat < 20){ Hv.p -= 3; Hv.n.push("öğleden sonra (tarihte zayıf)"); } else if(saat >= 20 || saat < 3){ Hv.p -= 2; Hv.n.push("akşam saati (tarihte zayıf)"); }
+  try{ const yk = v708Yakin(); if(yk){ Hv.p -= 6; Hv.n.push("📅 " + yk); } }catch(e){}
+  const saglam = !!V710_L?.[o.b], meme = V712_MEME.test(o.b), qv = x.qv || 0; Kl.p = 2; if(saglam){ Kl.p += 8; Kl.n.push("yıllardır ayakta sağlam proje"); } else if(meme){ Kl.p -= 4; Kl.n.push("meme coin (hikayesi zayıf)"); }
+  if(qv >= 5e6){ Kl.p += 5; Kl.n.push("hacmi yüksek"); } else if(qv >= 1e6){ Kl.p += 2; Kl.n.push("hacmi orta"); } else { Kl.p -= 4; Kl.n.push("tahtası ince (fitil riski)"); }
+  if(md === "yok") Kl.n.push("Midas'ta yok");
+  const oran = p?.oran ?? 0, puan = Math.round(Math.max(0, T.p) + Hk.p + Math.max(0, Hv.p) + Math.max(0, Kl.p) + (oran >= 2 ? 10 : oran >= 1.5 ? 5 : 0));
+  const uzak = []; if(md === "yok") uzak.push("Midas'ta yok"); if(gec) uzak.push(`geç kalınmış: ${dip24 != null ? "gün dibinden +" + Y(dip24) : "son saatte +" + Y(a.d1)} koşmuş`); if(satici) uzak.push("satıcılar baskın"); if(bicak) uzak.push("düşen bıçak: hâlâ düşüyor"); if(p && oran < 1.2) uzak.push("kazanç riske değmiyor");
+  const bekle = []; if(p?.engel) bekle.push(`${tlx(p.engel.p, o)} üstünde 15 dk kapanış (önündeki ${p.engel.ad} yenilsin)`); if((a.a15 ?? 0) < .58) bekle.push("son 15 dk'da alıcı %60'ın üstüne çıksın"); if(dr == null || dr < 1.3) bekle.push("sırada bekleyen alıcı satıcıdan fazla olsun (1,3 kat+)"); if(p && oran < 2 && !p.engel) bekle.push("daha iyi giriş: alıcı duvarının önüne limit");
+  if(o.ek.yuva) bekle.unshift(`dip yuvası planı: limit ${tlx(o.ek.yuva.giris, o)}`);
+  const gir = !uzak.length && (a.a15 ?? 0) >= .58 && dr != null && dr >= 1.3 && p && !p.engel && oran >= 2 && T.p >= 26 && puan >= 60;
+  const sinif = uzak.length ? "UZAK" : gir ? "GIR" : (puan >= 35 || K.has("yuva") || K.has("saglam")) ? "GOZLE" : "UZAK"; if(sinif === "UZAK" && !uzak.length) uzak.push("puanı düşük: şu an ilgi çekici bir şey yok");
+  return { sinif, puan, T, Hk, Hv, Kl, uzak, bekle, oran, dip24, dr, gec, meme, saglam, md }; }
+function tlx(v, o){ const k = o?.x?.ftl && o?.x?.f ? o.x.ftl/o.x.f : (RD.kur || 1), x = v*k; return x.toLocaleString("tr-TR", { maximumFractionDigits:x < 1 ? 5 : x < 100 ? 3 : 2 }) + " ₺"; }
+async function v712Yukle(zorla){ if(V712.yuk || (!zorla && Date.now() - V712.t < 3*6e4)) return; V712.yuk = true; v712Ciz();
+  try{ try{ V712.btc = await v658Veri("BTCUSDT"); }catch(e){} const P = v712Havuz(), R = []; V712.n = P.length; V712.i = 0;
+    for(let i = 0; i < P.length; i += 4){ await Promise.all(P.slice(i, i + 4).map(async o => { try{ const [a, d] = await Promise.all([v658Veri(o.s), v659Veri(o.s)]); if(!a?.f || !d) return; const p = v690Hesap(a, d, o.x.qv);
+      let r = null; try{ if(typeof window.firsatPuani === "function") r = window.firsatPuani({ o, a, d, p }); }catch(e){} if(!r) r = v712Puan(o, a, d, p); R.push({ o, a, d, p, r }); }catch(e){} finally{ V712.i++; } })); if(i % 12 === 0) v712Ciz(); }
+    R.sort((x, y) => y.r.puan - x.r.puan); V712.L = R; V712.t = Date.now(); }finally{ V712.yuk = false; } v712Ciz(); }
+function v712Kart(z){ const { o, a, d, p, r } = z, k = o.x.ftl && o.x.f ? o.x.ftl/o.x.f : (RD.kur || 1), tl = v => tlx(v, o), y = v => (v >= 0 ? "+" : "−") + "%" + Math.abs(v*100).toFixed(1).replace(".", ","), f = a.f || d.f, md = r.md, s = o.s;
+  const rozet = r.sinif === "GIR" ? ["gir", "🟢 GİR"] : r.sinif === "GOZLE" ? ["gozle", "🟡 GÖZLE"] : ["uzak", "🔴 UZAK DUR"];
+  const bas = (ad, B, esik) => `<div class="v712B ${B.p >= esik ? "ok" : B.p <= 0 ? "kotu" : ""}"><b>${B.p >= esik ? "✓" : B.p <= 0 ? "✗" : "~"} ${ad}</b><span>${B.n.slice(0, 4).map(esc).join(" · ")}</span></div>`;
+  const kay = [...o.kay].map(x => ({ radar:"radar", vurgun:"vurgun", altin:"altın", sicrama:"sıçrama", gecko:"Gecko", kore:"Kore", saglam:"sağlam&ucuz", yuva:"dip yuvası" }[x])).join(" · ");
+  const taban = p?.alt ? `${tl(p.alt.p)} (${v690Para(p.alt.v*k)} alıcı)` : d.l24 ? `${tl(d.l24)} (gün dibi)` : "—", kuyu = d.l90 || d.l30;
+  return `<div class="v712K ${rozet[0]}"><div class="v712U"><b>${esc(o.b)}</b><span class="v712R ${rozet[0]}">${rozet[1]}</span><span class="mono">${tl(f)}</span><span class="v702M ${md === "var" ? "art" : md === "yok" ? "az" : ""}" onclick="event.stopPropagation();rdMidasIsaret('${esc(o.b)}','${md === "var" ? "yok" : "var"}');setTimeout(()=>v712Yukle(true),80)">Midas ${md === "var" ? "✓" : md === "yok" ? "✗" : "?"}</span><small class="soluk">puan ${r.puan} · ${esc(kay)}</small></div>
+    ${r.uzak.length ? `<div class="v712N az">⛔ ${r.uzak.map(esc).join(" · ")}</div>` : r.sinif === "GOZLE" && r.bekle.length ? `<div class="v712N sari">⏳ Bekliyoruz: ${r.bekle.slice(0, 3).map(esc).join(" · ")}</div>` : r.sinif === "GIR" ? `<div class="v712N art">✅ Dört başlık da olumlu: aşağıdaki planla girilebilir</div>` : ""}
+    <div class="v712BB">${bas("Teknik", r.T, 20)}${bas("Hikaye & popülerlik", r.Hk, 6)}${bas("Piyasa havası", r.Hv, 6)}${bas("Kalite", r.Kl, 6)}</div>
+    ${p ? `<div class="v712S"><div><small>📈 Yukarı</small><span>1. hedef <b class="art">${tl(p.hA)}</b> ${y(p.hA/f - 1)}</span><span>2. hedef <b class="art">${tl(p.hB)}</b> ${y(p.hB/f - 1)}</span>${p.engel ? `<span class="az">engel: ${tl(p.engel.p)} ${esc(p.engel.ad)}</span>` : ""}</div>
+      <div><small>📉 Aşağı</small><span>taban <b>${taban}</b></span><span>${kuyu ? `dipsiz kuyu sınırı <b class="az">${tl(kuyu)}</b> (${d.l90 ? "90" : "30"} gün dibi)` : ""}</span></div>
+      <div><small>🧭 Plan</small><span>giriş <b>${tl(Math.min(f, p.alt ? p.alt.p*1.002 : f))}</b></span><span>stop <b class="az">${tl(p.st)}</b> −%${(p.risk*100).toFixed(1).replace(".", ",")}</span><span>boyut <b>~${Math.round(V690_RISK()/Math.max(p.risk, .01)/100)*100} ₺</b> (${V690_RISK()} ₺ risk)</span></div></div>` : ""}
+    <div class="v698B"><button class="pill sade mini" onclick="rdAldim('${esc(o.b)}','${esc(s)}')">🟢 Aldım</button><button class="pill sade mini" onclick="rdEmirVer('${esc(o.b)}','${esc(s)}')">⏳ Emir verdim</button><small class="soluk">1 TL riske ${(r.oran || 0).toFixed(1).replace(".", ",")} TL · alıcı 15dk ${a.a15 != null ? "%" + Math.round(a.a15*100) : "—"} · ilgi ${a.k != null ? a.k.toFixed(1).replace(".", ",") + " kat" : "—"}</small></div></div>`; }
+function v712Html(){ const sek = rdOku("v712Sek", "GIR"), L = V712.L, say = c => L.filter(z => z.r.sinif === c).length, X = L.filter(z => z.r.sinif === sek), dk = V712.t ? Math.round((Date.now() - V712.t)/6e4) : null;
+  const tab = (c, ad, alt) => `<button class="v712T ${c.toLowerCase()} ${sek === c ? "on" : ""}" onclick="rdYaz('v712Sek','${c}');v712Ciz()"><b>${ad} <i>${say(c)}</i></b><small>${alt}</small></button>`;
+  return `<div class="v712"><div class="v712TT">${tab("GIR", "🟢 GİR", "her şey uygun · planla gir")}${tab("GOZLE", "🟡 GÖZLE", "bir şey eksik · tetiği bekle")}${tab("UZAK", "🔴 UZAK DUR", "geç, zayıf ya da riskli")}</div>
+    <div class="v712D"><small class="soluk">${V712.yuk ? `⏳ hesaplanıyor ${V712.i}/${V712.n}…` : dk != null ? `${L.length} coin değerlendirildi · ${dk < 1 ? "az önce" : dk + " dk önce"} · 3 dk'da bir yenilenir` : "ilk hesap birazdan"} · kaynaklar: radar, vurgun, sıçrama, altın, Gecko, Kore, Sağlam & Ucuz, Dip yuvası</small><button class="pill sade mini" onclick="v712Yukle(true)">🔄 Şimdi hesapla</button></div>
+    <div class="v712G">${X.length ? X.map(v712Kart).join("") : `<small class="soluk">${sek === "GIR" ? "Şu an bütün şartları sağlayan fırsat yok. Bu normal: GİR'e az coin düşer, düştüğünde değerlidir." : "Bu sekmede şu an coin yok."}</small>`}</div></div>`; }
+function v712Ciz(){ const k = document.getElementById("rdKutu"); if(!k || rdOku("rdPiyasa", "kripto") === "bist") return; let el = k.querySelector(":scope > .v712"); const h = v712Html(); if(!el){ const d = document.createElement("div"); d.innerHTML = h; el = d.firstElementChild; const ref = k.querySelector(":scope > .v708") || k.querySelector(":scope > .rdSekmeler"); ref ? ref.after(el) : k.prepend(el); return; } const d = document.createElement("div"); d.innerHTML = h; el.replaceWith(d.firstElementChild); }
+{ const eski = v669Duzen; v669Duzen = function(kutu){ const r = eski.apply(this, arguments); try{ v712Ciz(); if(!V712.t) setTimeout(() => v712Yukle(), 1500); }catch(e){ console.log("v712", e); } try{ if(!V710.R) v710Yukle(); if(!V711.R) setTimeout(() => v711Yukle(), 4000); }catch(e){} return r; }; }
+setInterval(() => { try{ if(!document.hidden && document.getElementById("rdKutu") && rdOku("rdPiyasa", "kripto") !== "bist") v712Yukle(); }catch(e){} }, 60000);
+{ const st = document.createElement("style"); st.textContent = `#rdKutu .v669,#rdKutu .v698R,#rdKutu>.v653T,#rdKutu>.v641Kutu{display:none!important}#rdKutu.v700>.v712{grid-column:1;order:2!important}#rdKutu.v689:not(.v700)>.v712{order:2}
+.v712{display:flex;flex-direction:column;gap:10px}.v712TT{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.v712T{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#E6E4EA;cursor:pointer;text-align:left;font:inherit}
+.v712T b{font-size:15px}.v712T i{font-style:normal;font-size:12px;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.1);margin-left:4px}.v712T small{font-size:11px;color:#9A98A0}.v712T.on.gir{border-color:#5BD38A;background:rgba(91,211,138,.1)}.v712T.on.gozle{border-color:#E8C46A;background:rgba(232,196,106,.1)}.v712T.on.uzak{border-color:#FF7A7A;background:rgba(255,122,122,.08)}
+.v712D{display:flex;align-items:center;gap:8px;justify-content:space-between}.v712D small{font-size:11.5px}.v712G{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px}@media(max-width:640px){.v712G{grid-template-columns:1fr}.v712TT{gap:6px}.v712T{padding:8px}}
+.v712K{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-left:4px solid #777}.v712K.gir{border-left-color:#5BD38A;background:rgba(91,211,138,.05)}.v712K.gozle{border-left-color:#E8C46A}.v712K.uzak{border-left-color:#FF7A7A;opacity:.85}
+.v712U{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.v712U>b{font-size:16px}.v712U .mono{font-family:monospace}.v712U small{margin-left:auto;font-size:11px}.v712R{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:8px}.v712R.gir{background:rgba(91,211,138,.18);color:#7BE3A6}.v712R.gozle{background:rgba(232,196,106,.18);color:#F0D27F}.v712R.uzak{background:rgba(255,122,122,.15);color:#FF9A9A}
+.v712N{font-size:12.5px;padding:6px 9px;border-radius:8px;background:rgba(0,0,0,.22)}.v712N.sari{color:#F0D27F}.v712BB{display:grid;grid-template-columns:1fr 1fr;gap:6px}.v712B{display:flex;flex-direction:column;gap:2px;padding:6px 9px;border-radius:8px;background:rgba(0,0,0,.2);font-size:11.5px;color:#9A98A0}.v712B b{font-size:12px;color:#C9C7CE}.v712B.ok b{color:#7BE3A6}.v712B.kotu b{color:#FF9A9A}
+.v712S{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.v712S>div{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-radius:8px;background:rgba(0,0,0,.22);font-size:11.5px;color:#9A98A0}.v712S small{font-size:11px;color:#C9C7CE;margin-bottom:2px}.v712S b{color:#E6E4EA}.v712S b.art{color:#7BE3A6}.v712S b.az,.v712S .az{color:#FF9A9A}
+@media(max-width:640px){.v712BB,.v712S{grid-template-columns:1fr}}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
