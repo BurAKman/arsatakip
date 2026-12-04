@@ -22,8 +22,8 @@ function sim(A, i, D, G){ const n = A.length; if(i + 1 >= n) return null; const 
     if(!aS && z.h >= g*1.07){ gel += .5*g*1.07; kal = .5; aS = true; st = Math.max(st, g); }
     if(z.h > tepe){ tepe = z.h; const k = Math.floor((tepe/g - 1)/D); if(k >= 1) st = Math.max(st, g*(1 + D*(k - 1))); } }
   const z = A[Math.min(n - 1, i + G)]; gel += kal*z.c; return { net:gel/g - 1 - .003, mx }; }
-function simT(A, i){ const n = A.length; if(i + 1 >= n) return null; const g = A[i + 1].o; let st = g*.9, tepe = g;
-  for(let j = i + 1; j < Math.min(n, i + 1 + 336); j++){ const z = A[j]; if(z.l <= st) return st/g - 1 - .003; if(z.h > tepe){ tepe = z.h; const k = tepe/g - 1; if(k >= .2) st = Math.max(st, g*(1 + .6*k)); } }
+function simT(A, i){ const n = A.length; if(i + 1 >= n) return null; const g = A[i + 1].o; let st = g*.7, tepe = g;   // GENIS: felaket stopu -%30, ilk 72 saat baska stop yok
+  for(let j = i + 1; j < Math.min(n, i + 1 + 336); j++){ const z = A[j]; if(z.l <= st) return st/g - 1 - .003; if(z.h > tepe){ tepe = z.h; const k = tepe/g - 1; if(k >= .2) st = Math.max(st, g*(1 + .6*k)); } if(j - i === 72) st = Math.max(st, g*.88); }
   return A[Math.min(n - 1, i + 336)].c/g - 1 - .003; }
 const KURAL = {
   "K0 kontrol (rastgele)": f => f.rnd < .002,
