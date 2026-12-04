@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.20";
+const SURUM_MORDOR = "v 7.21";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31305,8 +31305,8 @@ async function v712Yukle(zorla){ if(V712.yuk || (!zorla && Date.now() - V712.t <
     /* v7.18: bütün TL paritesi coinler sırayla taranır (tur başına ~35 ek coin, 20 dk içinde hepsi); öncelikli havuz her tur */
     const pb = new Set(P0.map(o => o.b)), tum = (RD.tum || []).filter(x => !pb.has(x.b) && !/^(BTC|ETH|BNB|USDC|FDUSD|USDT|TUSD|EUR|PAXG)$/.test(x.b)).filter(x => !RD.tryf || !Object.keys(RD.tryf).length || RD.tryf[x.b]).sort((x, y) => ((V712.C.get(x.b)?.t) || 0) - ((V712.C.get(y.b)?.t) || 0));
     const P = P0.concat(tum.slice(0, 50).map(x => ({ b:x.b, s:x.s && /USDT$/.test(x.s) ? x.s : x.b + "USDT", x, kay:new Set(["tum"]), ek:{} }))); V712.n = P.length; V712.i = 0; V712.tumN = Object.keys(RD.tryf || {}).length || (RD.tum || []).length;
-    for(let i = 0; i < P.length; i += 4){ await Promise.all(P.slice(i, i + 4).map(async o => { try{ const [a, d] = await Promise.all([v658Veri(o.s), v659Veri(o.s)]); if(!a?.f || !d) return; const p = v690Hesap(a, d, o.x.qv);
-      let r = null; try{ if(typeof window.firsatPuaniApp === "function") r = window.firsatPuaniApp({ o, a, d, p }); }catch(e){} if(!r) r = v712Puan(o, a, d, p); R.push({ o, a, d, p, r }); }catch(e){} finally{ V712.i++; } })); if(i % 12 === 0) v712Ciz(); }
+    for(let i = 0; i < P.length; i += 4){ await Promise.all(P.slice(i, i + 4).map(async o => { try{ const [a, d] = await Promise.race([Promise.all([v658Veri(o.s), v659Veri(o.s)]), new Promise((_, j) => setTimeout(() => j("zaman"), 15000))]); if(!a?.f || !d) return; const p = v690Hesap(a, d, o.x.qv);
+      let r = null; try{ if(typeof window.firsatPuaniApp === "function") r = window.firsatPuaniApp({ o, a, d, p }); }catch(e){} if(!r) r = v712Puan(o, a, d, p); R.push({ o, a, d, p, r }); V712.C.set(o.b, { z:{ o, a, d, p, r }, t:Date.now() }); }catch(e){} finally{ V712.i++; } })); { const L = [...V712.C.values()].map(c => c.z); L.sort((x, y) => y.r.puan - x.r.puan); V712.L = L; } v712Ciz(); }
     R.forEach(z => V712.C.set(z.o.b, { z, t:Date.now() })); for(const [b, c] of V712.C) if(Date.now() - c.t > 25*6e4) V712.C.delete(b);
     const L = [...V712.C.values()].map(c => c.z); L.sort((x, y) => y.r.puan - x.r.puan); V712.L = L; V712.t = Date.now(); }finally{ V712.yuk = false; } v712Ciz(); }
 function v712Kart(z){ const { o, a, d, p, r } = z, k = o.x.ftl && o.x.f ? o.x.ftl/o.x.f : (RD.kur || 1), tl = v => tlx(v, o), y = v => (v >= 0 ? "+" : "−") + "%" + Math.abs(v*100).toFixed(1).replace(".", ","), f = a.f || d.f, md = r.md, s = o.s;
