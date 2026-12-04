@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.10";
+const SURUM_MORDOR = "v 7.11";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31220,6 +31220,41 @@ setInterval(() => { try{ if(!document.hidden && rdOku("v669Sek", "") === "sag") 
 .v710G{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.v710K{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-left:3px solid rgba(255,255,255,.2)}
 .v710K.al{border-left-color:#5BD38A;background:rgba(91,211,138,.06)}.v710K.top{border-left-color:#E8C46A}.v710K.dus{border-left-color:#FF7A7A;opacity:.8}.v710A{display:flex;justify-content:space-between;align-items:baseline}.v710A b{font-size:15px}.v710A span{font-family:monospace;font-size:13px}
 .v710K>small{font-size:11px}.v710D{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:11.5px;color:#9A98A0}.v710D b{color:#E6E4EA;font-weight:600}.v710R{font-style:normal;font-size:12px;font-weight:600}`; document.head.appendChild(st); }
+
+/* v7.11 🪺 DIP YUVASI sekmesi: dipte dar bantta sikismis, alicinin sessizce topladigi coinler + hazir gece plani (tools/yuva.cjs'in uygulama hali).
+   Sart: TL paritesi, 24s islem >= 1M$, 1 yillik dibe <= %35, son 48s bant <= %12, fiyat bandin alt %70'inde, 24s alici >= %47, defter ±3 >= 1.
+   Plan: giris = bandin alt bolgesindeki en buyuk alici duvarinin hemen onu · stop = bant dibinin %2 alti · hedef1 = bant tepesi (en az +%5) · hedef2 = ilk buyuk satici kumesinin onu (yoksa +%8). */
+const V711 = { R:null, t:0, yuk:false, n:0 };
+async function v711Yukle(){ if(V711.yuk || (V711.R && Date.now() - V711.t < 20*6e4)) return; V711.yuk = true; const B = "https://api.binance.com/api/v3", R = [];
+  try{ const T = await fetch(`${B}/ticker/24hr`).then(r => r.json()), kur = +T.find(x => x.symbol === "USDTTRY")?.lastPrice || RD.kur || 1, TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3)));
+    const S = T.filter(x => /USDT$/.test(x.symbol) && TRY.has(x.symbol.slice(0, -4)) && +x.quoteVolume >= 1e6 && !/^(USDC|FDUSD|TUSD|EUR|PAXG|XAUT|USD1|BFUSD|RLUSD|EURI|USDE|BTC|ETH|BNB)USDT$/.test(x.symbol)); V711.n = S.length;
+    for(const t of S){ try{ const s = t.symbol, b = s.slice(0, -4), f = +t.lastPrice; const D = await fetch(`${B}/klines?symbol=${s}&interval=1d&limit=365`).then(r => r.ok ? r.json() : null); if(!Array.isArray(D) || D.length < 60) continue;
+      const dip1y = Math.min(...D.map(k => +k[3])), tepe1y = Math.max(...D.map(k => +k[2])), dipten = f/dip1y - 1; if(dipten > .35) continue;
+      const H = await fetch(`${B}/klines?symbol=${s}&interval=1h&limit=48`).then(r => r.ok ? r.json() : null); if(!Array.isArray(H) || H.length < 48) continue;
+      const hi = Math.max(...H.map(k => +k[2])), lo = Math.min(...H.map(k => +k[3])), bant = hi/lo - 1, yer = (f - lo)/(hi - lo || 1); if(bant > .12 || yer > .7) continue;
+      const al24 = H.slice(-24).reduce((a, k) => a + +k[10], 0)/(H.slice(-24).reduce((a, k) => a + +k[7], 0) || 1), al48 = H.reduce((a, k) => a + +k[10], 0)/(H.reduce((a, k) => a + +k[7], 0) || 1); if(al24 < .47) continue;
+      const Dp = await fetch(`${B}/depth?symbol=${s}&limit=1000`).then(r => r.ok ? r.json() : null); if(!Dp) continue; const bids = Dp.bids.map(([p, q]) => [+p, +p*+q]), asks = Dp.asks.map(([p, q]) => [+p, +p*+q]);
+      const a3 = bids.filter(([p]) => p >= f*.97).reduce((a, [, v]) => a + v, 0), s3 = asks.filter(([p]) => p <= f*1.03).reduce((a, [, v]) => a + v, 0), oran = a3/(s3 || 1); if(oran < 1) continue;
+      const kova = (L, a, z) => { const m = new Map(); L.filter(([p]) => p >= a && p <= z).forEach(([p, v]) => { const k = Math.round(p/(f*.005)); m.set(k, (m.get(k) || 0) + v); }); return [...m].map(([k, v]) => ({ p:k*f*.005, v })).sort((x, y) => y.v - x.v); };
+      const altB = kova(bids, lo*.995, lo + (hi - lo)*.35)[0], giris = Math.min(f, altB ? altB.p*1.001 : lo*1.005), stop = lo*.98, ustK = kova(asks, f*1.01, f*1.25), mx = Math.max(...ustK.map(y => y.v), 1), buyuk = ustK.filter(x => x.v >= mx*.5).sort((x, y) => x.p - y.p)[0];
+      const h1 = Math.max(hi*.995, giris*1.05), h2 = buyuk && buyuk.p > h1*1.01 ? buyuk.p*.995 : Math.max(giris*1.08, h1*1.02), risk = 1 - stop/giris, odul = h1/giris - 1, dip7 = Math.min(...D.slice(-7).map(k => +k[3])), yeniDip = dip7 <= dip1y*1.001, r7 = f/+D[D.length - 8][4] - 1;
+      let puan = (1 - Math.min(bant/.12, 1))*20 + Math.max(0, .35 - dipten)*50 + Math.min(oran, 4)*6 + (al24 - .5)*120 + (al48 - .5)*60 + Math.min(odul/Math.max(risk, .01), 4)*5; if(yeniDip) puan -= 6; if(r7 < -.12) puan -= 8;
+      const meme = /^(BONK|SHIB|PEPE|FLOKI|WIF|DOGE|MEME|BOME|NEIRO|PNUT|TRUMP|1000SATS|TURBO|PENGU)$/.test(b);
+      R.push({ b, k:kur, f, dipten, tepedn:1 - f/tepe1y, bant, yer, al24, oran, giris, stop, h1, h2, risk, odul, yeniDip, r7, puan:puan - (meme ? 10 : 0), meme, temel:V710_L?.[b] || null }); await new Promise(z => setTimeout(z, 60)); }catch(e){} }
+    R.sort((a, b) => b.puan - a.puan); V711.R = R; V711.t = Date.now(); }catch(e){ console.log("v711", e); } finally{ V711.yuk = false; } v711Ciz(); }
+function v711Html(){ const R = V711.R, P = v => "%" + (Math.abs(v)*100).toFixed(1).replace(".", ","), tl = (v, k) => { const x = v*k; return x.toLocaleString("tr-TR", { maximumFractionDigits:x < 1 ? 5 : x < 100 ? 3 : 1 }) + " ₺"; };
+  if(!R) return `<div class="v711S"><b>🪺 Dip yuvası</b> <small class="soluk">yükleniyor… (125 coin taranıyor, ~1 dk)</small></div>`;
+  return `<div class="v711S"><div class="v710U"><b>🪺 Dip yuvası</b><small class="soluk">Dipte dar bantta sıkışmış, alıcının topladığı ${R.length} coin (${V711.n} TL paritesi tarandı) · ${Math.round((Date.now() - V711.t)/6e4)} dk önce · Plan: gece yuvanın dibine limit, sabaha dolarsa dolar · 🔒 sağlam proje · 🎲 meme</small></div>
+    <div class="v710G">${R.slice(0, 15).map((x, i) => `<div class="v710K ${x.al24 >= .53 && x.oran >= 1.5 ? "al" : x.yeniDip || x.r7 < -.12 ? "dus" : "top"}"><div class="v710A"><b>${i + 1}. ${esc(x.b)} ${x.temel ? "🔒" : x.meme ? "🎲" : ""}</b><span>${tl(x.f, x.k)}</span></div>${x.temel ? `<small class="soluk">${esc(x.temel)}</small>` : ""}
+      <div class="v710D"><span>1y dipten <b>+${P(x.dipten)}</b></span><span>48s bant <b>${P(x.bant)}</b></span><span>alıcı 24s <b class="${x.al24 >= .53 ? "art" : ""}">${P(x.al24)}</b></span><span>defter <b class="${x.oran >= 1.5 ? "art" : ""}">${x.oran.toFixed(1).replace(".", ",")}:1</b></span><span>7 gün <b class="${x.r7 >= 0 ? "art" : "az"}">${x.r7 >= 0 ? "+" : "−"}${P(x.r7)}</b></span><span>${x.yeniDip ? '<b class="az">bu hafta yeni dip</b>' : "dip tutuyor"}</span></div>
+      <div class="v711P"><span>🛒 Limit <b>${tl(x.giris, x.k)}</b></span><span>🛑 Stop <b class="az">${tl(x.stop, x.k)}</b> <i>−${P(x.risk)}</i></span><span>🎯 1 <b class="art">${tl(x.h1, x.k)}</b> <i>+${P(x.odul)}</i></span><span>🚀 2 <b class="art">${tl(x.h2, x.k)}</b> <i>+${P(x.h2/x.giris - 1)}</i></span></div>
+      <em class="v710R">puan ${Math.round(x.puan)} · 1 TL riske ${(x.odul/Math.max(x.risk, .001)).toFixed(1).replace(".", ",")} TL</em></div>`).join("")}</div></div>`; }
+function v711Ciz(){ document.querySelectorAll(".v711S").forEach(el => { const d = document.createElement("div"); d.innerHTML = v711Html(); el.replaceWith(d.firstElementChild); }); }
+try{ if(!V669.some(x => x[0] === "yuv")) V669.push(["yuv", "🪺 Dip yuvası", ".v711S"]); V699_ACK.yuv = "gece emri için dipteki sıkışmalar"; }catch(e){}
+{ const eski = v669Duzen; v669Duzen = function(kutu){ try{ if(kutu && !kutu.querySelector(".v711S")){ const d = document.createElement("div"); d.innerHTML = v711Html(); kutu.appendChild(d.firstElementChild); } }catch(e){} const r = eski.apply(this, arguments); try{ if(rdOku("v669Sek", "") === "yuv") v711Yukle(); }catch(e){} return r; }; }
+{ const eski = v669Sec; v669Sec = function(t){ const r = eski.apply(this, arguments); if(t === "yuv") v711Yukle(); return r; }; }
+setInterval(() => { try{ if(!document.hidden && rdOku("v669Sek", "") === "yuv") v711Yukle(); }catch(e){} }, 60000);
+{ const st = document.createElement("style"); st.textContent = `.v711S{display:flex;flex-direction:column;gap:10px}.v711P{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12px;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.22)}.v711P i{font-style:normal;color:#9A98A0;font-size:11px}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
