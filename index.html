@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.13";
+const SURUM_MORDOR = "v 7.14";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31300,14 +31300,14 @@ function tlx(v, o){ const k = o?.x?.ftl && o?.x?.f ? o.x.ftl/o.x.f : (RD.kur || 
 async function v712Yukle(zorla){ if(V712.yuk || (!zorla && Date.now() - V712.t < 3*6e4)) return; V712.yuk = true; v712Ciz();
   try{ try{ V712.btc = await v658Veri("BTCUSDT"); }catch(e){} const P = v712Havuz(), R = []; V712.n = P.length; V712.i = 0;
     for(let i = 0; i < P.length; i += 4){ await Promise.all(P.slice(i, i + 4).map(async o => { try{ const [a, d] = await Promise.all([v658Veri(o.s), v659Veri(o.s)]); if(!a?.f || !d) return; const p = v690Hesap(a, d, o.x.qv);
-      let r = null; try{ if(typeof window.firsatPuani === "function") r = window.firsatPuani({ o, a, d, p }); }catch(e){} if(!r) r = v712Puan(o, a, d, p); R.push({ o, a, d, p, r }); }catch(e){} finally{ V712.i++; } })); if(i % 12 === 0) v712Ciz(); }
+      let r = null; try{ if(typeof window.firsatPuaniApp === "function") r = window.firsatPuaniApp({ o, a, d, p }); }catch(e){} if(!r) r = v712Puan(o, a, d, p); R.push({ o, a, d, p, r }); }catch(e){} finally{ V712.i++; } })); if(i % 12 === 0) v712Ciz(); }
     R.sort((x, y) => y.r.puan - x.r.puan); V712.L = R; V712.t = Date.now(); }finally{ V712.yuk = false; } v712Ciz(); }
 function v712Kart(z){ const { o, a, d, p, r } = z, k = o.x.ftl && o.x.f ? o.x.ftl/o.x.f : (RD.kur || 1), tl = v => tlx(v, o), y = v => (v >= 0 ? "+" : "−") + "%" + Math.abs(v*100).toFixed(1).replace(".", ","), f = a.f || d.f, md = r.md, s = o.s;
   const rozet = r.sinif === "GIR" ? ["gir", "🟢 GİR"] : r.sinif === "GOZLE" ? ["gozle", "🟡 GÖZLE"] : ["uzak", "🔴 UZAK DUR"];
-  const bas = (ad, B, esik) => `<div class="v712B ${B.p >= esik ? "ok" : B.p <= 0 ? "kotu" : ""}"><b>${B.p >= esik ? "✓" : B.p <= 0 ? "✗" : "~"} ${ad}</b><span>${B.n.slice(0, 4).map(esc).join(" · ")}</span></div>`;
+  const bas = (ad, B, esik) => { const ok = B.ok != null ? B.ok : B.p >= esik, kotu = B.tavan ? B.p <= B.tavan*.2 : B.p <= 0; return `<div class="v712B ${ok ? "ok" : kotu ? "kotu" : ""}"><b>${ok ? "✓" : kotu ? "✗" : "~"} ${ad}${B.tavan ? ` <i>${B.p}/${B.tavan}</i>` : ""}</b><span>${B.n.slice(0, 4).map(esc).join(" · ")}</span></div>`; };
   const kay = [...o.kay].map(x => ({ radar:"radar", vurgun:"vurgun", altin:"altın", sicrama:"sıçrama", gecko:"Gecko", kore:"Kore", saglam:"sağlam&ucuz", yuva:"dip yuvası" }[x])).join(" · ");
   const taban = p?.alt ? `${tl(p.alt.p)} (${v690Para(p.alt.v*k)} alıcı)` : d.l24 ? `${tl(d.l24)} (gün dibi)` : "—", kuyu = d.l90 || d.l30;
-  return `<div class="v712K ${rozet[0]}"><div class="v712U"><b>${esc(o.b)}</b><span class="v712R ${rozet[0]}">${rozet[1]}</span><span class="mono">${tl(f)}</span><span class="v702M ${md === "var" ? "art" : md === "yok" ? "az" : ""}" onclick="event.stopPropagation();rdMidasIsaret('${esc(o.b)}','${md === "var" ? "yok" : "var"}');setTimeout(()=>v712Yukle(true),80)">Midas ${md === "var" ? "✓" : md === "yok" ? "✗" : "?"}</span><small class="soluk">puan ${r.puan} · ${esc(kay)}</small></div>
+  return `<div class="v712K ${rozet[0]}"><div class="v712U"><b>${esc(o.b)}</b><span class="v712R ${rozet[0]}">${rozet[1]}</span><span class="mono">${tl(f)}</span><span class="v702M ${md === "var" ? "art" : md === "yok" ? "az" : ""}" onclick="event.stopPropagation();rdMidasIsaret('${esc(o.b)}','${md === "var" ? "yok" : "var"}');setTimeout(()=>v712Yukle(true),80)">Midas ${md === "var" ? "✓" : md === "yok" ? "✗" : "?"}</span><small class="soluk">puan ${r.puan}${r.motor ? " · test edilmiş motor" : ""} · ${esc(kay)}</small></div>${r.rejim ? `<div class="v712N ${r.rejim === "iyi" ? "art" : r.rejim === "kotu" ? "az" : "sari"}">🌦️ Piyasa havası: <b>${{ iyi:"iyi", kotu:"kötü", karisik:"karışık", bilinmiyor:"bilinmiyor" }[r.rejim]}</b> · geçmişte bu tür kurulumlar: isabet %${r.bI}, ortalama ${r.bO >= 0 ? "+" : "−"}%${Math.abs(r.bO).toFixed(2).replace(".", ",")} (masraf sonrası, defter/hikâye hariç)${r.hedef ? ` · hedef +%${r.hedef.h1} / +%${r.hedef.h2}, ${r.hedef.sure} saat` : ""}${r.boyutTL ? ` · önerilen boyut ~${r.boyutTL} ₺` : ""}</div>` : ""}
     ${r.uzak.length ? `<div class="v712N az">⛔ ${r.uzak.map(esc).join(" · ")}</div>` : r.sinif === "GOZLE" && r.bekle.length ? `<div class="v712N sari">⏳ Bekliyoruz: ${r.bekle.slice(0, 3).map(esc).join(" · ")}</div>` : r.sinif === "GIR" ? `<div class="v712N art">✅ Dört başlık da olumlu: aşağıdaki planla girilebilir</div>` : ""}
     <div class="v712BB">${bas("Teknik", r.T, 20)}${bas("Hikaye & popülerlik", r.Hk, 6)}${bas("Piyasa havası", r.Hv, 6)}${bas("Kalite", r.Kl, 6)}</div>
     ${p ? `<div class="v712S"><div><small>📈 Yukarı</small><span>1. hedef <b class="art">${tl(p.hA)}</b> ${y(p.hA/f - 1)}</span><span>2. hedef <b class="art">${tl(p.hB)}</b> ${y(p.hB/f - 1)}</span>${p.engel ? `<span class="az">engel: ${tl(p.engel.p)} ${esc(p.engel.ad)}</span>` : ""}</div>
@@ -31364,6 +31364,20 @@ function v713Ciz(){ const k = document.getElementById("rdKutu"); if(!k || rdOku(
 setInterval(() => { try{ v713Tara(); }catch(e){} }, 5000); setInterval(() => { try{ if(document.getElementById("rdKutu")) v713Ciz(); }catch(e){} }, 30000);
 { const st = document.createElement("style"); st.textContent = `.v713{display:flex;flex-direction:column;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(255,214,90,.05);border:1px solid rgba(255,214,90,.3);margin:6px 0}#rdKutu.v700>.v713{grid-column:1;order:1!important}#rdKutu.v689:not(.v700)>.v713{order:1}
 .v713U{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}.v713U small{font-size:11px}.v713U button:first-of-type{margin-left:auto}.v713L{display:flex;flex-direction:column;gap:5px}.v713S{display:flex;flex-direction:column;gap:2px;padding:7px 10px;border-radius:9px;background:rgba(0,0,0,.22);font-size:12px;border-left:3px solid #E8C46A}.v713S.gir{border-left-color:#5BD38A;background:rgba(91,211,138,.08)}.v713S b.art{color:#7BE3A6}.v713S b.az{color:#FF9A9A}.v713S button{align-self:flex-start;margin-top:3px}`; document.head.appendChild(st); }
+
+/* v7.14 FABLE MOTORU BAGLANDI: v712 artik docs/firsat-motoru.js (firsatPuani) ile karar verir; rejim (BTC 7g + 20g ort.) eklendi. */
+const V714 = { t:0, btc7g:null, btcOrt20:null, btc4h:null };
+async function v714Rejim(){ if(Date.now() - V714.t < 15*6e4) return; try{ const B = "https://api.binance.com/api/v3"; const [D, H] = await Promise.all([fetch(`${B}/klines?symbol=BTCUSDT&interval=1d&limit=21`).then(r => r.json()), fetch(`${B}/klines?symbol=BTCUSDT&interval=1h&limit=5`).then(r => r.json())]);
+  const c = D.map(k => +k[4]), f = c[c.length - 1]; V714.btc7g = (f/c[c.length - 8] - 1)*100; V714.btcOrt20 = (f/(c.slice(-20).reduce((a, b) => a + b, 0)/20) - 1)*100; V714.btc4h = (+H[H.length - 1][4]/+H[0][1] - 1)*100; V714.t = Date.now(); }catch(e){} }
+function v714Girdi(z){ const { o, a, d, p } = z, x = o.x, tum = RD.tum || [], md = typeof rdMidasD === "function" ? rdMidasD(o.b).d : null; let mk = null; try{ const e = v708Liste().find(e => e.sev === "büyük" && e.m > Date.now()); if(e) mk = Math.round((e.m - Date.now())/6e4); }catch(er){}
+  const kl = (RD.L || []).find(q => q.b === o.b);
+  return { b:o.b, f:a.f || d.f, a, d, ch:x.ch, qv:x.qv, m4:kl?.m4 != null ? kl.m4/100 : null, volx15:null, btc1h:V712.btc?.d1 != null ? V712.btc.d1*100 : null, btc4h:V714.btc4h, btc24:tum.find(q => q.b === "BTC")?.ch ?? null, btc7g:V714.btc7g, btcOrt20:V714.btcOrt20,
+    yukari24:tum.length ? tum.filter(q => q.ch > 0).length/tum.length*100 : null, hourTR:new Date().getHours(), makroDk:mk, inGeckoRank:o.ek.gecko || null, koreListing:!!o.ek.kore, vurgunCift:!!o.ek.cift, kardesKosu:false,
+    isMeme:V712_MEME.test(o.b), isSaglam:!!V710_L?.[o.b], yeniGun:d.gun ?? null, midas:md === "var" ? true : md === "yok" ? false : null, plan:p ? { risk:p.risk, odul:p.odul, oran:p.oran, engel:p.engel } : null, riskTL:V690_RISK() }; }
+function v714Cevir(s, z){ const B = x => ({ p:x.puan, tavan:x.tavan, ok:x.ok, n:x.neden.map(t => t.replace(/^[✓✗•] /, "")) }); return { sinif:s.sinif, puan:s.puan, T:B(s.basliklar.teknik), Hk:B(s.basliklar.hikaye), Hv:B(s.basliklar.hava), Kl:B(s.basliklar.kalite), uzak:s.uzakNeden, bekle:s.bekle, oran:z.p?.oran ?? 0, md:typeof rdMidasD === "function" ? rdMidasD(z.o.b).d : null, rejim:s.rejim, bI:s.beklenenIsabet, bO:s.beklenenOrt, hedef:s.hedef, boyutTL:s.boyutTL, motor:"fable" }; }
+window.firsatPuaniApp = z => { if(typeof window.firsatPuani !== "function") return null; return v714Cevir(window.firsatPuani(v714Girdi(z)), z); };
+{ const eski = v712Yukle; v712Yukle = async function(){ await v714Rejim(); return eski.apply(this, arguments); }; }
 </script>
+<script src="docs/firsat-motoru.js?v=1"></script>
 </body>
 </html>
