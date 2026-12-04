@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.24";
+const SURUM_MORDOR = "v 7.25";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31272,9 +31272,9 @@ function v712Havuz(){ const D = v3Dur(), now = Date.now(), H = new Map(), tum = 
   (V710.R || []).filter(x => x.durum?.[0] === "al" || x.durum?.[0] === "top").slice(0, 10).forEach(x => ekle(x.b, "saglam"));
   (V711.R || []).slice(0, 10).forEach(x => ekle(x.b, "yuva", { yuva:x }));
   try{ rdTakip().forEach(t => ekle(t.b, "pozisyon")); rdEmir().forEach(e => ekle(e.b, "emir")); }catch(e){}
-  try{ (rdOku("v712Elle", []) || []).forEach(b => ekle(b, "pozisyon")); }catch(e){}
+  try{ (rdOku("v712Elle", []) || []).forEach(b => ekle(b, "elle")); }catch(e){}
   V712.gecmis = V712.gecmis || {}; for(const b of H.keys()) V712.gecmis[b] = now; for(const [b, t] of Object.entries(V712.gecmis)){ if(now - t > 2*36e5){ delete V712.gecmis[b]; continue; } if(!H.has(b)) ekle(b, "son2saat"); }
-  const oncelik = o => (o.kay.has("pozisyon") || o.kay.has("emir") ? 0 : o.kay.has("son2saat") ? 2 : 1); return [...H.values()].sort((x, y) => oncelik(x) - oncelik(y)).slice(0, 50); }
+  const oncelik = o => (o.kay.has("pozisyon") || o.kay.has("emir") || o.kay.has("elle") ? 0 : o.kay.has("son2saat") ? 2 : 1); return [...H.values()].sort((x, y) => oncelik(x) - oncelik(y)).slice(0, 50); }
 function v712Puan(o, a, d, p){ const x = o.x, f = a.f || d.f, dr = a.dS > 0 ? a.dA/a.dS : null, dip24 = d.l24 ? f/d.l24 - 1 : null, saat = new Date().getHours(), K = o.kay, md = typeof rdMidasD === "function" ? rdMidasD(o.b).d : null;
   const Y = v => "%" + Math.round(v*100), T = { p:0, n:[] }, Hk = { p:0, n:[] }, Hv = { p:0, n:[] }, Kl = { p:0, n:[] };
   if(a.a15 != null){ if(a.a15 >= .6){ T.p += 12; T.n.push(`alanlar çok güçlü (${Y(a.a15)})`); } else if(a.a15 >= .55){ T.p += 7; T.n.push(`alanlar önde (${Y(a.a15)})`); } else if(a.a15 < .45){ T.p -= 6; T.n.push(`satanlar önde (alıcı ${Y(a.a15)})`); } else T.n.push(`alıcı-satıcı dengede (${Y(a.a15)})`); }
@@ -31314,7 +31314,7 @@ function v712Kart(z){ const { o, a, d, p, r } = z, k = o.x.ftl && o.x.f ? o.x.ft
   const poz = o.kay.has("pozisyon"); if(poz && r.sinif !== "GIR") rozet[1] = r.sinif === "GOZLE" ? "🟡 EKLEME YOK" : "🔴 EKLEME YOK"; if(poz) rozet[1] += " · 💼 elinde";
   const H1 = r.hedef ? f*(1 + r.hedef.h1/100) : p?.hA, H2 = r.hedef ? f*(1 + r.hedef.h2/100) : p?.hB, yeniYok = r.rejim === "kotu" && r.sinif !== "GIR"; z.H1 = H1;
   const bas = (ad, B, esik) => { const ok = B.ok != null ? B.ok : B.p >= esik, kotu = B.tavan ? B.p <= B.tavan*.2 : B.p <= 0; return `<div class="v712B ${ok ? "ok" : kotu ? "kotu" : ""}"><b>${ok ? "✓" : kotu ? "✗" : "~"} ${ad}${B.tavan ? ` <i>${B.p}/${B.tavan}</i>` : ""}</b><span>${B.n.slice(0, 4).map(esc).join(" · ")}</span></div>`; };
-  const kay = [...o.kay].map(x => ({ radar:"radar", vurgun:"vurgun", altin:"altın", sicrama:"sıçrama", gecko:"Gecko", kore:"Kore", saglam:"sağlam&ucuz", yuva:"dip yuvası", pozisyon:"💼 pozisyonun", emir:"⏳ emrin", son2saat:"son 2 saatte listedeydi" }[x])).join(" · ");
+  const kay = [...o.kay].map(x => ({ radar:"radar", vurgun:"vurgun", altin:"altın", sicrama:"sıçrama", gecko:"Gecko", kore:"Kore", saglam:"sağlam&ucuz", yuva:"dip yuvası", pozisyon:"💼 pozisyonun", emir:"⏳ emrin", elle:"➕ elle eklendi", tum:"genel tarama", son2saat:"son 2 saatte listedeydi" }[x])).join(" · ");
   const taban = p?.alt ? `${tl(p.alt.p)} (${v690Para(p.alt.v*k)} alıcı)` : d.l24 ? `${tl(d.l24)} (gün dibi)` : "—", kuyu = d.l90 || d.l30;
   return `<div class="v712K ${rozet[0]}"><div class="v712U"><b>${esc(o.b)}</b><span class="v712R ${rozet[0]}">${rozet[1]}</span><span class="mono">${tl(f)}</span><span class="v702M ${md === "var" ? "art" : md === "yok" ? "az" : ""}" onclick="event.stopPropagation();rdMidasIsaret('${esc(o.b)}','${md === "var" ? "yok" : "var"}');setTimeout(()=>v712Yukle(true),80)">Midas ${md === "var" ? "✓" : md === "yok" ? "✗" : "?"}</span><small class="soluk">puan ${r.puan}${r.motor ? " · test edilmiş motor" : ""} · ${esc(kay)}</small></div>${r.rejim ? `<div class="v712N ${r.rejim === "iyi" ? "art" : r.rejim === "kotu" ? "az" : "sari"}">🌦️ Piyasa havası: <b>${{ iyi:"iyi", kotu:"kötü", karisik:"karışık", bilinmiyor:"bilinmiyor" }[r.rejim]}</b> · geçmişte bu tür kurulumlar: isabet %${r.bI}, ortalama ${r.bO >= 0 ? "+" : "−"}%${Math.abs(r.bO).toFixed(2).replace(".", ",")} (masraf sonrası, defter/hikâye hariç)${r.hedef ? ` · hedef +%${r.hedef.h1} / +%${r.hedef.h2}, ${r.hedef.sure} saat` : ""}${r.boyutTL ? ` · önerilen boyut ~${r.boyutTL} ₺` : ""}</div>` : ""}${v717Ol(z)}
     ${poz ? `<div class="v712N">💼 <b>Elindeki pozisyon:</b> ${r.sinif === "GIR" ? "şartlar hâlâ güçlü, planla taşı." : "aşağıdaki karar YENİ giriş/ekleme için; elindekini kendi planınla yönet:"} stop ${p ? tl(p.st) : "—"} altında 15 dk kapanış → çık · ${H1 ? `${tl(H1)} gelirse yarısını sat` : ""}. Panik yok, stop taşınmaz.</div>` : ""}
@@ -31343,7 +31343,7 @@ function v717Ol(z){ try{ if(typeof window.olasilikHaritasi !== "function") retur
 function v719B(t){ return String(t || "").replace(/^🚂\s*Vurgun adayı:/, "👀 Hareket var:").replace(/^⭐\s*ÇİFTE SİNYAL:/, "👀 Çifte hareket:"); }
 function v719G(t){ return String(t || "").replace(/\s*·?\s*Plan:\s*(dolunca\s*)?stop\s*−%8,\s*satış\s*\+%10/g, " · Karar: GİR / GÖZLE / UZAK DUR kartına bak").replace(/Erken uyarı; kumar parası, stop şart/g, "Erken uyarı · karar kartta"); }
 /* v7.23: kalabalık sekmede hepsi kart olmasın: pozisyon/emir + en yüksek puanlılar kart, kalanı tek satırlık çip (tıkla → kart açılır) */
-function v723Liste(X, sek){ const pz = z => z.o.kay.has("pozisyon") || z.o.kay.has("emir"), Y = X.slice().sort((a, b) => (pz(b) - pz(a)) || (b.r.puan - a.r.puan)), N = sek === "GIR" ? 99 : sek === "GOZLE" ? 10 : 4;
+function v723Liste(X, sek){ const pz = z => z.o.kay.has("pozisyon") || z.o.kay.has("emir") || z.o.kay.has("elle"), Y = X.slice().sort((a, b) => (pz(b) - pz(a)) || (b.r.puan - a.r.puan)), N = sek === "GIR" ? 99 : sek === "GOZLE" ? 10 : 4;
   const K = Y.filter((z, i) => pz(z) || i < N || z.o.b === V712.ac), C = Y.filter(z => !K.includes(z)); if(!C.length) return K.map(v712Kart).join("");
   const neden = z => (z.r.uzak?.[0] || z.r.bekle?.[0] || "").replace(/^(geç kalınmış: |puanı düşük: )/, "").slice(0, 38);
   return K.map(v712Kart).join("") + `<div class="v723C"><small class="soluk">Diğer ${C.length} coin (puana göre · tıkla, kartı açılsın)</small><div>${C.map(z => `<button onclick="V712.ac='${esc(z.o.b)}';v712Ciz()" title="${esc(neden(z))}"><b>${esc(z.o.b)}</b> <i>${z.r.puan}</i> <small>${esc(neden(z))}</small></button>`).join("")}</div></div>`; }
