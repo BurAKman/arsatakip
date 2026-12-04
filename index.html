@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.34";
+const SURUM_MORDOR = "v 7.35";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31344,10 +31344,10 @@ function v717Ol(z){ try{ if(typeof window.olasilikHaritasi !== "function") retur
 function v719B(t){ return String(t || "").replace(/^🚂\s*Vurgun adayı:/, "👀 Hareket var:").replace(/^⭐\s*ÇİFTE SİNYAL:/, "👀 Çifte hareket:"); }
 function v719G(t){ return String(t || "").replace(/\s*·?\s*Plan:\s*(dolunca\s*)?stop\s*−%8,\s*satış\s*\+%10/g, " · Karar: GİR / GÖZLE / UZAK DUR kartına bak").replace(/Erken uyarı; kumar parası, stop şart/g, "Erken uyarı · karar kartta"); }
 /* v7.23: kalabalık sekmede hepsi kart olmasın: pozisyon/emir + en yüksek puanlılar kart, kalanı tek satırlık çip (tıkla → kart açılır) */
-function v723Liste(X, sek){ const pz = z => z.o.kay.has("pozisyon") || z.o.kay.has("emir") || z.o.kay.has("elle") || z.o.kay.has("canli"), Y = X.slice().sort((a, b) => (pz(b) - pz(a)) || (b.r.puan - a.r.puan)), N = sek === "GIR" ? 99 : sek === "GOZLE" ? 10 : 4;
+function v723Liste(X, sek){ const pz = z => z.o.kay.has("pozisyon") || z.o.kay.has("emir"), Y = X.slice().sort((a, b) => (pz(b) - pz(a)) || (b.r.puan - a.r.puan)), N = sek === "GIR" ? 99 : sek === "GOZLE" ? 10 : 4;
   const K = Y.filter((z, i) => pz(z) || i < N || z.o.b === V712.ac), C = Y.filter(z => !K.includes(z)); if(!C.length) return K.map(v712Kart).join("");
   const neden = z => (z.r.uzak?.[0] || z.r.bekle?.[0] || "").replace(/^(geç kalınmış: |puanı düşük: )/, "").slice(0, 38);
-  return K.map(v712Kart).join("") + `<div class="v723C"><small class="soluk">Diğer ${C.length} coin (puana göre · tıkla, kartı açılsın)</small><div>${C.map(z => `<button onclick="V712.ac='${esc(z.o.b)}';v712Ciz()" title="${esc(neden(z))}"><b>${esc(z.o.b)}</b> <i>${z.r.puan}</i> <small>${esc(neden(z))}</small></button>`).join("")}</div></div>`; }
+  return K.map(v712Kart).join("") + `<div class="v723C"><small class="soluk">Diğer ${C.length} coin (puan yüksekten düşüğe · tıkla, kartı açılsın)</small><div>${C.map(z => `<button onclick="V712.ac='${esc(z.o.b)}';v712Ciz()" title="${esc(neden(z))}"><b>${esc(z.o.b)}</b> <i>${z.r.puan}</i> <small>${esc(neden(z))}</small></button>`).join("")}</div></div>`; }
 { const st = document.createElement("style"); st.textContent = `.v723C{grid-column:1/-1;margin-top:6px}.v723C>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.v723C button{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:4px 8px;color:inherit;cursor:pointer;font-size:12px;text-align:left}.v723C button:hover{border-color:rgba(255,255,255,.3)}.v723C i{font-style:normal;opacity:.6}.v723C small{opacity:.55;margin-left:4px}`; document.head.appendChild(st); }
 /* v7.25: tek coini hemen hesapla (canlı nöbet sinyali / "Kartı aç") */
 async function v725Tek(b){ const x = (RD.tum || []).find(o => o.b === b); if(!x) return null; V712.C = V712.C || new Map();
