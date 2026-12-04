@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.07";
+const SURUM_MORDOR = "v 7.08";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31143,6 +31143,52 @@ setInterval(() => { try{ if(!document.hidden) v704Ciz(); }catch(e){} }, 300000);
 .v704F{display:flex;gap:6px;flex-wrap:wrap}.v704F input,.v704F select{background:#17161b;color:#E6E4EA;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:5px 8px;font:inherit;font-size:12.5px}#v704B{width:110px!important;flex:0 0 110px}#v704K{width:auto!important;flex:0 0 auto}#v704N{flex:1 1 160px;width:auto!important;min-width:140px}.v704F input,.v704F select{margin:0!important}.v704F button{padding:5px 12px;border-radius:8px;border:1px solid rgba(120,200,255,.5);background:rgba(120,200,255,.1);color:#BFE3FF;font:inherit;font-size:12.5px;cursor:pointer}
 .v704S{padding:8px 0;border-top:1px solid rgba(255,255,255,.07);font-size:12.5px}.v704U{display:flex;align-items:baseline;gap:8px}.v704U button{margin-left:auto;background:none;border:0;color:#77757C;cursor:pointer;font-size:15px}.v704S p{margin:3px 0;color:#C9C7CE;line-height:1.45}.v704Son em{font-style:normal;margin-left:6px;color:#E6E4EA}
 #rdKutu.v700 .v700Sag>.v704{display:flex!important}`; document.head.appendChild(st); }
+/* v7.08 (4 Ara 2026) KATLAMA KURALI + MIDAS DERSLERI + 📅 TAKVIM
+   1) Kart plani: ilk kâr hedefi en az +%10 (yarisi), ikinci hedef +%30 ya da yukaridaki buyuk saticinin hemen onu. +%10'dan once buyuk satici/tepe varsa "yol kapali".
+   2) Stop: en buyuk alici duvarinin %2 alti (Midas'ta ince tahtada igne payi; MEGA dersi). Ekran basindaysan 15 dk kapanisina bak, ayrilirken emir gir.
+   3) 📅 Takvim: ABD verileri (TradingView takvimi, bot 6 saatte bir ceker) + 5 yillik arastirmadan cikan kurallar (tools/makro.cjs, 150 olay). */
+{ const eski = v690Hesap; v690Hesap = function(a, d, qv){ const p = eski.apply(this, arguments); if(!p) return p; try{ const f = p.f;
+    let st = p.alt ? p.alt.p*.98 : f*.93; st = Math.min(Math.max(st, f*.92), f*.98);
+    const hA = f*1.10, buyuk = (d.S || []).filter(x => x.p > f*1.025).sort((x, y) => y.v - x.v)[0], ort = (d.S || []).length ? (d.S || []).reduce((t, x) => t + x.v, 0)/(d.S || []).length : 0;
+    const engelL = [...(d.S || []).filter(x => x.p > f*1.025 && x.p < hA && x.v >= Math.max(ort*2, (buyuk?.v || 0)*.6)).map(x => ({ p:x.p, v:x.v, ad:"büyük satıcı" })), ...(p.tepe && p.tepe > f*1.025 && p.tepe < hA ? [{ p:p.tepe, ad:"günün en yükseği" }] : [])].sort((x, y) => x.p - y.p);
+    const uzak = (d.S || []).filter(x => x.p > f*1.12 && x.p < f*1.35).sort((x, y) => y.v - x.v)[0], hB = uzak && uzak.v >= ort*2 ? uzak.p*.997 : f*1.30;
+    const risk = 1 - st/f, odul = hA/f - 1; Object.assign(p, { st, hA, hB, risk, odul, oran:odul/Math.max(risk, .001), boy:V690_RISK()/Math.max(risk, .01), neden:"en az %10 kuralı (katlama)", engel:engelL[0] || null, hBneden:uzak && uzak.v >= ort*2 ? "büyük satıcının hemen önü" : "+%30 hedefi" });
+    if(p.engel && p.karar[0] === "🚂") p.karar = ["🟡", `Yol kapalı: önce ${p.engel.ad} geçilsin`]; }catch(e){} return p; }; }
+v690Html = function(p, o){ const tl = v => { const x = v*o; return x.toLocaleString("tr-TR", { maximumFractionDigits:x < 1 ? 6 : x < 100 ? 4 : 2 }) + " ₺"; }, y = v => "%" + (v*100).toFixed(1).replace(".", ",");
+  return `<div class="v690 ${p.karar[0] === "🚂" ? "tren" : p.karar[0] === "🔴" ? "kotu" : ""}"><div class="v690U"><b>🧭 ${p.karar[0]} ${p.karar[1]}</b>${p.gece ? `<small class="v690G">🌙 Akşam saati: bu saatlerde girişler daha az tuttu, girersen az parayla gir</small>` : ""}${v708Yakin() ? `<small class="v690G">📅 ${esc(v708Yakin())}</small>` : ""}</div>
+    <div class="v690S">${p.S.map(([ad, ok, v]) => `<span class="${ok === true ? "art" : ok === false ? "az" : "soluk"}">${ok === true ? "✓" : ok === false ? "✗" : "?"} ${ad} <i>${v}</i></span>`).join("")}</div>
+    <div class="v690W"><div><small class="art">🛟 Aşağıda bekleyen alıcılar (düşerse fiyatı tutabilir)</small>${(p.WA || []).filter(x => x.p < p.f).map(x => `<span>${tl(x.p)} <em>−%${((1 - x.p/p.f)*100).toFixed(1).replace(".", ",")}</em> <b>${v690Para(x.v*o)}</b></span>`).join("") || "<span class='soluk'>yakında yok</span>"}</div>
+      <div><small class="az">🧱 Yukarıda bekleyen satıcılar (çıkarken fiyatı durdurabilir)</small>${(p.WS || []).filter(x => x.p > p.f).map(x => `<span>${tl(x.p)} <em>+%${((x.p/p.f - 1)*100).toFixed(1).replace(".", ",")}</em> <b>${v690Para(x.v*o)}</b></span>`).join("") || "<span class='soluk'>yakında yok</span>"}${p.tepe ? `<span>Günün en yükseği ${tl(p.tepe)} <em>+%${((p.tepe/p.f - 1)*100).toFixed(1).replace(".", ",")}</em></span>` : ""}</div></div>
+    <div class="v690P v708P"><div><small>🛑 Zarar kes</small><b class="az">${tl(p.st)}</b><em>−${y(p.risk)} · ${p.alt ? `${tl(p.alt.p)}'deki büyük alıcının (${v690Para(p.alt.v*o)}) %2 altı (Midas iğne payı)` : "aşağıda güçlü alıcı yok: %7 düşerse çık"} · ekran başındaysan 15 dk kapanışına bak, ayrılırken emir gir</em></div>
+      <div><small>🎯 Kâr al 1 (yarısı)</small><b class="art">${tl(p.hA)}</b><em>+${y(p.odul)} · ${p.neden}${p.engel ? ` · ⚠️ yol kapalı: ${tl(p.engel.p)}'de ${p.engel.ad}${p.engel.v ? ` (${v690Para(p.engel.v*o)})` : ""}, önce onu geçmesi lazım` : ""}</em></div>
+      <div><small>🚀 Kâr al 2 (kalan yarı)</small><b class="art">${tl(p.hB)}</b><em>+${y(p.hB/p.f - 1)} · ${p.hBneden} · 1. hedef gelince stopu giriş fiyatına çek</em></div>
+      <div><small>⚖️ Değer mi?</small><b>${p.oran >= 2 ? "Dengesi iyi" : p.oran >= 1.5 ? "İdare eder" : "Kazanç az, risk çok"}</b><em>1 TL riske ${p.oran.toFixed(1).replace(".", ",")} TL kazanç · en fazla ${V690_RISK()} TL kaybetmek için ~${Math.round(p.boy/100)*100} TL ile gir</em></div></div>
+    <small class="soluk">Şu anki duruma göre, tahmin değil · Midas fiyatı %1–2 farklı olabilir · 50–100 TL'lik kâr için çıkılmaz: hedef en az %10.</small></div>`; };
+
+const V708_KURAL = [
+  [/Tarım dışı/i, "büyük", "NFP: 5 yılda en sakin büyük veri (altcoin ilk 15 dk ~%0,3–0,6). İlk 15 dk %1'den fazla düşerse 15. dakikada al (tarihte +%0,8, %60 kazandı). Yükselişi kovalama."],
+  [/enflasyon \(|Çekirdek enflasyon/i, "büyük", "TÜFE: en sert oynatan (altcoin ilk saatte ~%1,5, en kötü 15 dk −%9). İlk yön genelde devam eder (%87): yönüne git, tersine oynama. Sıkı stopları önceden gevşet."],
+  [/Fed faiz kararı|Fed basın/i, "büyük", "Fed: ilk yön genelde ilk saat sürer; Fed düşüşünde dipten alma (tarihte çoğu kez devam etti, %42 kazandı). Ertesi sabahı bekle."],
+  [/PCE|İşsizlik oranı|ÜFE|Perakende|ISM|Fed başkanı|Büyüme|TCMB/i, "orta", "Orta veri: birkaç dakika oynatabilir, genelde ±%1'in altında."],
+  [/./, "küçük", "Küçük veri: genelde etkisiz."]];
+function v708Tur(ad){ return V708_KURAL.find(([re]) => re.test(ad)) || V708_KURAL[V708_KURAL.length - 1]; }
+function v708Liste(){ const now = Date.now(), L = (PZ.bot?.row?.durum?.takvim?.L || []).filter(e => e.onem >= 1 && (e.u === "US" || (e.u === "TR" && /TCMB/.test(e.ad)))).map(e => ({ ...e, m:v3Ms(e.t) })).filter(e => e.m && e.m > now - 2*36e5 && e.m < now + 10*864e5).sort((a, b) => a.m - b.m);
+  const G = []; L.forEach(e => { const g = G.find(x => x.m === e.m); const tr = v708Tur(e.ad); if(g){ if(!g.ad.includes(e.ad)) g.ad.push(e.ad); if(["büyük", "orta", "küçük"].indexOf(tr[1]) < ["büyük", "orta", "küçük"].indexOf(g.sev)){ g.sev = tr[1]; g.kural = tr[2]; } } else G.push({ m:e.m, ad:[e.ad], sev:tr[1], kural:tr[2], u:e.u }); }); return G; }
+function v708Yakin(){ try{ const now = Date.now(), e = v708Liste().find(x => x.sev !== "küçük" && x.m > now - 15*6e4 && x.m < now + 90*6e4); if(!e) return ""; const dk = Math.round((e.m - now)/6e4); return `${dk > 0 ? dk + " dk sonra" : "şu an"} ${e.ad[0]}: veriden 15 dk önce ve sonra yeni işlem açma.`; }catch(e){ return ""; } }
+function v708Html(){ const G = v708Liste(), now = Date.now(), gun = m => { const d = new Date(m), b = new Date(); b.setHours(0, 0, 0, 0); const fark = Math.round((new Date(d).setHours(0, 0, 0, 0) - b)/864e5); return fark === 0 ? "Bugün" : fark === 1 ? "Yarın" : d.toLocaleDateString("tr-TR", { weekday:"short", day:"numeric", month:"short" }); }, sa = m => new Date(m).toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit" });
+  const ac = rdOku("v708Ac", 0), onemli = G.filter(e => e.sev !== "küçük"), ust = (onemli.length ? onemli : G).slice(0, 4);
+  return `<div class="v708"><div class="v708U"><b>📅 Takvim</b>${ust.length ? ust.map(e => `<span class="v708E ${e.sev} ${e.m < now ? "gecti" : e.m - now < 90*6e4 ? "yakin" : ""}">${gun(e.m)} ${sa(e.m)} · ${esc(e.ad.slice(0, 2).join(", "))}</span>`).join("") : `<span class="soluk">önümüzdeki 10 günde önemli veri görünmüyor (takvim 6 saatte bir güncellenir)</span>`}<button onclick="rdYaz('v708Ac', rdOku('v708Ac',0)?0:1); v708Ciz(true)">${ac ? "▲ kapat" : "▼ hepsi + kurallar"}</button></div>
+    ${ac ? `<div class="v708L">${G.map(e => `<div class="v708S ${e.sev} ${e.m < now ? "gecti" : ""}"><b>${gun(e.m)} ${sa(e.m)}</b><span>${esc(e.ad.join(" · "))}</span><em>${esc(e.kural)}</em></div>`).join("") || "<small class='soluk'>liste boş</small>"}
+      <small class="soluk">Genel kural: veriden 15 dk önce ve sonra yeni işlem açma · Midas'taki sıkı OCO stoplarını veri öncesi kaldır (fitil süpürür) · 2024'ten beri tepkiler yarıya indi · Kurallar 2021–2026 arası 150 veri gününden (BTC + 8 altcoin).</small></div>` : ""}</div>`; }
+function v708Ciz(zorla){ const k = document.getElementById("rdKutu"); if(!k || rdOku("rdPiyasa", "kripto") === "bist") return; let el = k.querySelector(":scope > .v708"); const h = v708Html();
+  if(!el){ const bg = k.querySelector(":scope > .v700Bugun"); bg ? bg.insertAdjacentHTML("afterend", h) : k.insertAdjacentHTML("afterbegin", h); return; } if(zorla || el.outerHTML !== h){ const d = document.createElement("div"); d.innerHTML = h; el.replaceWith(d.firstElementChild); } }
+{ const eski = v700Duzen; v700Duzen = function(){ const r = eski.apply(this, arguments); try{ v708Ciz(); }catch(e){} return r; }; }
+setInterval(() => { try{ if(!document.hidden) v708Ciz(); }catch(e){} }, 60000);
+{ const st = document.createElement("style"); st.textContent = `.v708{display:flex;flex-direction:column;gap:6px;padding:8px 14px;border-radius:12px;background:rgba(120,160,255,.05);border:1px solid rgba(120,160,255,.25);margin:6px 0}#rdKutu.v700>.v708{grid-column:1/-1;order:-3!important}
+.v708U{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}.v708U button{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.15);color:#C9C7CE;border-radius:8px;padding:3px 9px;cursor:pointer;font:inherit;font-size:11.5px}
+.v708E{padding:2px 8px;border-radius:7px;background:rgba(0,0,0,.25);font-size:12px}.v708E.büyük{color:#FFB37A;border:1px solid rgba(255,154,90,.45)}.v708E.orta{color:#E6E4EA}.v708E.küçük{color:#8E8C93}.v708E.yakin{background:rgba(255,90,90,.18);color:#FF9C9C}.v708E.gecti{opacity:.5}
+.v708L{display:flex;flex-direction:column;gap:4px}.v708S{display:grid;grid-template-columns:130px minmax(0,1fr);gap:2px 10px;padding:5px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12px}.v708S em{grid-column:2;font-style:normal;color:#9A98A0;font-size:11.5px}.v708S.büyük b{color:#FFB37A}.v708S.gecti{opacity:.5}
+.v708P{grid-template-columns:repeat(4,1fr)!important}@media(max-width:900px){.v708P{grid-template-columns:1fr 1fr!important}}@media(max-width:640px){.v708P{grid-template-columns:1fr!important}.v708S{grid-template-columns:1fr}.v708S em{grid-column:1}}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
