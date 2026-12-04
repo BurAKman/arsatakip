@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.16";
+const SURUM_MORDOR = "v 7.18";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30718,7 +30718,7 @@ function v680Duzen(h, x){ const T = document.createElement("template"); T.innerH
   K.dataset.tur = tren ? "tren" : (x.tur || ""); K.classList.add("v680"); if(tren) K.classList.add("v685Tren");
   const U = K.querySelector(":scope>.rdKU"), bas = U?.querySelector(".rdKBas"), F = U?.querySelector(".rdKF"), M = U?.querySelector(".rdMBtn"), sab = F?.querySelector(".rdSabir");
   const f = +x.ftl > 0 ? +x.ftl : v680Sayi(F?.querySelector("b")?.textContent); if(!U || !(f > 0)) return h;
-  const ust = document.createElement("div"); ust.className = "v680Ust"; if(bas){ if(tren) bas.insertAdjacentHTML("afterbegin", `<span class="v685TR" title="Beş şart: erken kart, dipten +%12 altı, alıcı %55+, hacim 3x+, günlük işlem 1M $+">🚂 TREN</span>`); ust.appendChild(bas); } if(F){ F.querySelectorAll("small:not(.rdSabir)").forEach(e => e.remove()); sab?.remove(); ust.appendChild(F); }
+  const ust = document.createElement("div"); ust.className = "v680Ust"; if(bas){ { const z = (typeof V712 !== "undefined" && V712.C?.get(x.b)?.z) || (V712?.L || []).find(q => q.o.b === x.b), sn = z?.r?.sinif; /* v7.18: eski "TREN" yerine yeni karar */ if(sn) bas.insertAdjacentHTML("afterbegin", `<span class="v685TR" style="${sn === "GIR" ? "" : sn === "GOZLE" ? "background:#b8860b" : "background:#8b2c2c"}" title="Yeni sistem (test edilmiş motor) kararı">${sn === "GIR" ? "🟢 GİR" : sn === "GOZLE" ? "🟡 GÖZLE" : "🔴 UZAK DUR"}</span>`); } ust.appendChild(bas); } if(F){ F.querySelectorAll("small:not(.rdSabir)").forEach(e => e.remove()); sab?.remove(); ust.appendChild(F); }
   // metrik cipleri
   const cip = []; const y = v => (v >= 0 ? "+" : "−") + "%" + Math.abs(+v).toFixed(Math.abs(v) < 10 ? 1 : 0).replace(".", ",");
   if(x.hk != null) cip.push(["Hacim", (+x.hk).toFixed(1).replace(".", ",") + "x", x.hk >= 4 ? "art" : ""]); if(x.m4 != null && isFinite(x.m4)) cip.push(["4 saat", y(x.m4), x.m4 >= 0 ? "art" : "az"]);
