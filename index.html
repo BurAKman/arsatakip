@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.05";
+const SURUM_MORDOR = "v 7.06";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31122,6 +31122,7 @@ try{ if(!rdOku("v704Tohum2", 0)){ rdYaz("v704Tohum2", 1); const L = rdGozlem(), 
   [{ b:"AXS", t:T, f:30.50, karar:"girmedik", not:"30 günlük dipte güçlü alım (15 dk %79, 1h hacim 2,7x) ama 30,55–30,76'daki ~900 bin TL'lik satıcı kümesini kıramadı; tetik 30,80 üstü kapanıştı." },
    { b:"INIT", t:T + 6e4, f:5.39, karar:"girmedik", not:"Çift tepe (5,48/5,50) kırılmadı; 00:00'da alanlar %40, hacim söndü. Tetik 5,50 üstü 15 dk kapanıştı." }]
    .forEach(g => { if(!L.some(x => x.b === g.b && Math.abs(x.t - g.t) < 15*6e4)) L.push({ id:g.b + g.t, ...g }); }); rdYaz("rdGozlem", L); } }catch(e){}
+try{ if(!rdOku("v704Tohum3", 0)){ rdYaz("v704Tohum3", 1); const L = rdGozlem(), T = Date.parse("2026-12-04T10:33:00+03:00"); if(!L.some(x => x.b === "MEME" && Math.abs(x.t - T) < 6e5)) L.push({ id:"MEME" + T, b:"MEME", t:T, f:0.0199, karar:"sanal", not:"Sanal işlem: 0,0199'dan alındı varsay. 0,0196 destek üç kez tuttu. Stop 0,0193, kâr al 0,0205 (0,0200–0,0202'de ~840 bin TL satıcı)." }); rdYaz("rdGozlem", L); } }catch(e){}
 const V704 = {};
 async function v704Sonra(g){ const c = V704[g.id]; if(c && Date.now() - c.t < 3e5) return c; try{ const iv = Date.now() - g.t > 3*864e5 ? "1h" : "15m", r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${g.b}USDT&interval=${iv}&startTime=${g.t}&limit=1000`).then(x => x.ok ? x.json() : null); if(!Array.isArray(r) || !r.length) throw 0;
     const o = +r[0][1], h = Math.max(...r.map(k => +k[2])), l = Math.min(...r.map(k => +k[3])), s = +r[r.length - 1][4]; return V704[g.id] = { t:Date.now(), h:h/o - 1, l:l/o - 1, s:s/o - 1 }; }catch(e){ return V704[g.id] = { t:Date.now(), hata:1 }; } }
@@ -31130,7 +31131,7 @@ function v704Html(){ const L = rdGozlem().slice().sort((a, b) => b.t - a.t), Y =
     return `<div class="v704S"><div class="v704U"><b>${esc(g.b)}</b><small class="soluk">${sa(g.t)} · ${(+g.f).toLocaleString("tr-TR", { maximumFractionDigits:g.f < 1 ? 5 : 2 })} ₺ · ${esc(g.karar)}</small><button title="sil" onclick="if(confirm('Gözlem silinsin mi?')){rdYaz('rdGozlem', rdGozlem().filter(x=>x.id!=='${esc(g.id)}'));v704Ciz();}">×</button></div><p>${esc(g.not || "")}</p>
       <div class="v704Son">${c && !c.hata ? `o andan beri: en yüksek ${Y(c.h)} · en düşük ${Y(c.l)} · şimdi ${Y(c.s)} <em>${ne}</em>` : c?.hata ? `<small class="soluk">sonrası alınamadı</small>` : `<small class="soluk">sonrası hesaplanıyor…</small>`}</div></div>`; };
   return `<details class="v704" ${rdOku("v704Ac", 1) ? "open" : ""} ontoggle="rdYaz('v704Ac', this.open?1:0)"><summary>📓 <b>Gözlem defteri</b> <small class="soluk">${L.length} not · girmediklerimiz de kayıtta</small></summary>
-    <div class="v704F"><input id="v704B" placeholder="Coin (ör. INIT)" maxlength="12"><select id="v704K"><option>girmedik</option><option>girdik</option></select><input id="v704N" placeholder="Neden? (ör. 5,48'de çift tepe)"><button onclick="v704Ekle()">Ekle</button></div>${L.slice(0, 20).map(sat).join("") || `<small class="soluk">Henüz gözlem yok.</small>`}</details>`; }
+    <div class="v704F"><input id="v704B" placeholder="Coin (ör. INIT)" maxlength="12"><select id="v704K"><option>girmedik</option><option>girdik</option><option>sanal</option></select><input id="v704N" placeholder="Neden? (ör. 5,48'de çift tepe)"><button onclick="v704Ekle()">Ekle</button></div>${L.slice(0, 20).map(sat).join("") || `<small class="soluk">Henüz gözlem yok.</small>`}</details>`; }
 function v704Ekle(){ const b = (document.getElementById("v704B")?.value || "").trim().toUpperCase(), n = (document.getElementById("v704N")?.value || "").trim(), k = document.getElementById("v704K")?.value || "girmedik"; if(!/^[A-Z0-9]{2,12}$/.test(b)) return toast("Coin adını yaz (ör. INIT)");
   const x = (RD.tum || []).find(o => o.b === b), f = x?.ftl ? +x.ftl : null; if(!f) return toast(b + " fiyatı bulunamadı (Binance TR'de olmayabilir)"); const L = rdGozlem(); L.push({ id:b + Date.now(), b, t:Date.now(), f, karar:k, not:n }); rdYaz("rdGozlem", L); v704Ciz(); }
 async function v704Ciz(){ const k = document.getElementById("rdKutu"); if(!k || rdOku("rdPiyasa", "kripto") === "bist") return; const yer = k.querySelector(".v700Sag") || k; let el = yer.querySelector(":scope > .v704");
