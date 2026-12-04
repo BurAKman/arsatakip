@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.32";
+const SURUM_MORDOR = "v 7.33";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31023,7 +31023,7 @@ function v700Bugun(){ const T = rdTakip(), E = rdEmir(), L = RD.L || [], tren = 
   const Y = v => v == null ? "—" : `<b class="${v >= 0 ? "art" : "az"}">${v >= 0 ? "+" : "−"}%${Math.abs(v*100).toFixed(1).replace(".", ",")}</b>`, dk = RD.t ? Math.round((Date.now() - RD.t)/6e4) : null;
   return `<div class="v700Bugun"><div class="v700H"><small>💼 Midas'ta açık</small>${poz.length ? `<span>${poz.map(p => `${esc(p.b)} ${Y(p.k)}`).join(" · ")}</span><em>${kz >= 0 ? "+" : "−"}${Math.abs(Math.round(kz)).toLocaleString("tr-TR")} ₺ şu an</em>` : `<span class="soluk">açık işlem yok</span>`}</div>
     <div class="v700H"><small>⏳ Bekleyen emir</small><span>${E.length ? E.map(e => esc(e.b)).join(" · ") : `<span class="soluk">yok</span>`}</span></div>
-    <div class="v700H ${tren.length ? "tren" : ""}"><small>🟢 GİR</small><span>${tren.length ? tren.map(x => `<b>${esc(x.b)}</b>`).join(" · ") : `<span class="soluk">şu an yok</span>`}</span><em>${L.length} kart radarda</em></div>
+    <div class="v700H ${tren.length ? "tren" : ""}"><small>🟢 GİR</small><span>${tren.length ? tren.map(x => `<b>${esc(x.b)}</b>`).join(" · ") : `<span class="soluk">şu an yok</span>`}</span><em>${(() => { try{ const Q = V712.L || [], c = k => Q.filter(z => z.r.sinif === k).length; return Q.length ? `🟡 GÖZLE ${c("GOZLE")} · 🔴 UZAK ${c("UZAK")}` : "radar hesaplanıyor"; }catch(e){ return ""; } })()}</em></div>
     <div class="v700H"><small>🤖 Bay Pipo</small>${H ? `<span>${Math.round(H.deger).toLocaleString("tr-TR")} ₺ ${Y(H.net)}</span><em>bugün ${H.bugun >= 0 ? "+" : "−"}${Math.abs(Math.round(H.bugun))} ₺ · ${H.ac.length} açık</em>` : `<span class="soluk">ilk tur bekleniyor</span>`}</div>
     <div class="v700H"><small>🕒 Son tarama</small><span>${dk == null ? "—" : dk < 1 ? "az önce" : dk + " dk önce"}</span><em>${new Date().toLocaleDateString("tr-TR", { weekday:"long", day:"numeric", month:"long" })}</em></div>
     <div class="v700M"><i>“Kuralların kayıplarını sınırlarsa, kazançlar kendi başının çaresine bakar!”</i><button onclick="rdYaz('v700',0);v700Duzen();" title="Tek sütunlu eski görünüme dön">↩ eski görünüm</button></div></div>`; }
