@@ -66,7 +66,7 @@ Okuma:
 | saatlik hacim <0,7 kat | 34 / 32 | 23 / 21 | 26 / 23 | 12 / 11 | 8 / 7 |
 | saatlik hacim ≥6 kat | 34 / 36 | 27 / 28 | 32 / 33 | 19 / 19 | 15 / 15 |
 
-1. **Oynaklık (24s bant) açık ara en önemli girdi.** +%5'e 24 saatte varma ihtimali sakin coinde %10, çok oynak coinde %35. Ama dikkat: oynak coinde **stop ihtimali de aynı ölçüde artar** (+5/−3'te stop: %27 → %60). Oynaklık "ne kadar", yön değil.
+1. **Oynaklık (24s bant) açık ara en önemli girdi.** +%5'e 24 saatte varma ihtimali sakin coinde %10, çok oynak coinde %35. Ama dikkat: oynak coinde **stop ihtimali de aynı ölçüde artar** (+5/−3'te stop: %30 → %60). Oynaklık "ne kadar", yön değil.
 2. **Rejim** tek başına bakınca küçük görünür (çünkü kötü günlerde oynaklık artar ve bu ikisi birbirini örter). **Aynı bantta** karşılaştırınca net ve iki dönemde aynı yönde. Bant %6–11 arası coinler, tüm veri:
 
 | | iyi rejim | karışık | kötü rejim |
@@ -119,7 +119,7 @@ Evet, ama iki yöne birden. Sinyal mumu coinin oynaklığını o an artırıyor;
 | bant %9 · kötü rejim | %24 / %52 | %28 / %59 |
 | bant %18 · kötü rejim | %31 / %57 | %31 / %63 |
 
-Koşulsuz: sinyal anında +5/−3 (24s) hedef **%31 / %30** (eğitim/test), stop **%57**; beklenti **−%0,4…−%0,5**. Fırsat raporundaki "S olayı rastgeleden iyi değil" bulgusuyla aynı: isabet artıyor, kayıp da. Sinyal anındaki tek kullanışlı bilgi: **karar 24 saat içinde verilir** (+5/−3'te %90'dan fazlası sonuçlanıyor) — beklemek gerekmez.
+Koşulsuz: sinyal anında +5/−3 (24s) hedef **%31 / %30** (eğitim/test), stop **%57**; beklenti **−%0,4…−%0,5**. Fırsat raporundaki "S olayı rastgeleden iyi değil" bulgusuyla aynı: isabet artıyor, kayıp da. Sinyal anındaki tek kullanışlı bilgi: **karar 24 saat içinde verilir** (+5/−3'te işlemlerin ~%88'i ilk 24 saatte hedef ya da stopla sonuçlanıyor) — beklemek gerekmez.
 
 ### 2.5 24 saatlik beklenen aralık
 
@@ -143,7 +143,7 @@ Gözlemler:
 - **Çok oynak coin (bant >%22) ortalamada geri veriyor:** ortanca −%1,2. "Dün %30 oynayan" coinin ertesi günü yazı-turadan kötü.
 - Bant büyüdükçe aralık büyür ama **orantılı değil**: bant %3,7 → %70'lik aralık 6,6 puan; bant %29 → 14,4 puan. Sakin coin beklenenden çok, oynak coin beklenenden az oynar (ortalamaya dönüş).
 - Rejim aralığı az değiştirir (bant %8'de iyi: −4,9 … +4,3 · kötü: −4,7 … +3,9); yukarı ucu kötü rejimde ~0,4 puan kısalır.
-- **Sinyal anında** aralık ~%20–30 genişler ve ortanca belirgin ekside: bant %9,4'te kapanış −6,1 … +4,7 (ortanca **−%1,3**), tepe ortancası +%3,7, dip ortancası −%4,3.
+- **Sinyal anında** aralık ~%15–20 genişler ve ortanca belirgin ekside: bant %9,4'te kapanış −6,1 … +4,7 (ortanca **−%1,3**), tepe ortancası +%3,7, dip ortancası −%4,3.
 - **Pratik kullanım:** +%5 hedef koyduğun coinin 24 saatlik tepe ortancası +%2,7 ise, hedefin "normal bir günde" gelmeyeceğini önceden bilirsin; hedefi p75 civarına (+%4,9) koymak %25, p50'ye koymak %50 ihtimal demek (stop hesaba katılmadan).
 
 ### 2.6 En iyi hedef / stop mesafesi var mı?
@@ -161,10 +161,10 @@ Gözlemler:
 
 - Test döneminde 63 hücrenin tamamı **−0,31 ile −0,39 arasında**: hedefi +%2'den +%15'e, stopu −%2'den −%10'a çekmek sonucu **0,08 puan** oynatıyor. Eğitimde dar stop ~0,3 puan daha iyi; testte bu fark yok.
 - Rejim × bant kırılımında (5 bant grubu × 3 rejim + hepsi, tüm anlar ve sinyal anları): **126 bileşimden iki dönemde de artı olan sayısı 0** (tek istisna: sinyal · kötü rejim · sakin coin hücresinde 1 bileşim, n≈500 — tesadüf payı içinde).
-- Eğitimde "en iyi" görünen çift testte tutmuyor. Örnek: kötü rejim · bant >%15'te eğitimin en iyisi +12/−10/48s **+%0,36** → testte **−%0,57**. İyi rejimde test dönemi geniş hedefleri ödüllendirdi (+15/−10/48s: +%0,2…+0,7) ama aynı çift eğitimde −%0,6…−%1,0. **İnce ayarlı hedef/stop, geçmişe uydurmadır.**
+- Eğitimde "en iyi" görünen çift testte tutmuyor. Örnek: kötü rejim · bant >%15'te eğitimin en iyisi +12/−10/48s **+%0,36** → testte **−%0,57**. İyi rejimde test dönemi geniş hedefleri ödüllendirdi (+15/−10/48s: +%0,27) ama aynı çift eğitimde −%0,99. **İnce ayarlı hedef/stop, geçmişe uydurmadır.**
 - Fırsat raporunun 2.4 bulgusuyla aynı sonuç, bu kez 36 kat fazla örnekle: **hedef/stop beklentiyi değil, mizacı ayarlar** — sık küçük kazanç mı, seyrek büyük kazanç mı.
 
-**Motorun "önerilen" çifti nasıl seçiliyor?** Pratik ızgarada (hedef %3–10, stop %3–8, 24/48 saat; 60 çift) *eğitim ve test beklentisinin kötüsü* en yüksek olan çift aranır; ona 0,05 puan yakın olanlar "eşdeğer" sayılır ve içlerinden senin varsayılan tarzına (+%5/−%3/24s) en yakını gösterilir. Sonuç çoğu hücrede **+%4…+%5 / −%3 / 24 saat**, beklenti −%0,3…−%0,6. Çıkarılacak tek sağlam ders: **geniş stop hiçbir hücrede işe yaramadı; −%3 civarı dar stop "en az kötü".** Motor bu yüzden öneriyle birlikte her zaman `duz` bayrağını ve ızgaranın en iyi–en kötü aralığını da döndürür.
+**Motorun "önerilen" çifti nasıl seçiliyor?** Pratik ızgarada (hedef %3–10, stop %3–8, 24/48 saat; 60 çift) *eğitim ve test beklentisinin kötüsü* en yüksek olan çift aranır; ona 0,05 puan yakın olanlar "eşdeğer" sayılır ve içlerinden senin varsayılan tarzına (+%5/−%3/24s) en yakını gösterilir. Sonuç çoğu hücrede **+%4…+%5 / −%3 / 24 saat**, beklenti −%0,3…−%0,6. Çıkarılacak tek temkinli ders: **geniş stop hiçbir yerde belirgin fayda sağlamadı; −%3 civarı dar stop eğitimde ~0,3 puan daha iyi, testte eşit — yani "en az kötü".** (Eşdeğerler arasından +%5/−%3'e yakın olanı seçmek bir tercih, ölçüm değil.) Motor bu yüzden öneriyle birlikte her zaman `duz` bayrağını ve ızgaranın en iyi–en kötü aralığını da döndürür.
 
 | Önerilen (tüm anlar) | çift | beklenti: eğitim · test | 60 çiftin aralığı |
 |---|---|---|---|
