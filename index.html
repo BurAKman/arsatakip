@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.15";
+const SURUM_MORDOR = "v 7.16";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31271,7 +31271,9 @@ function v712Havuz(){ const D = v3Dur(), now = Date.now(), H = new Map(), tum = 
   (D?.haber?.listing || []).filter(o => /Upbit|Bithumb/.test(o.borsa) && now - o.t < 48*36e5).forEach(o => [].concat(o.coin || []).forEach(b => ekle(b, "kore", { kore:o.borsa })));
   (V710.R || []).filter(x => x.durum?.[0] === "al" || x.durum?.[0] === "top").slice(0, 10).forEach(x => ekle(x.b, "saglam"));
   (V711.R || []).slice(0, 10).forEach(x => ekle(x.b, "yuva", { yuva:x }));
-  return [...H.values()].slice(0, 45); }
+  try{ rdTakip().forEach(t => ekle(t.b, "pozisyon")); rdEmir().forEach(e => ekle(e.b, "emir")); }catch(e){}
+  V712.gecmis = V712.gecmis || {}; for(const b of H.keys()) V712.gecmis[b] = now; for(const [b, t] of Object.entries(V712.gecmis)){ if(now - t > 2*36e5){ delete V712.gecmis[b]; continue; } if(!H.has(b)) ekle(b, "son2saat"); }
+  const oncelik = o => (o.kay.has("pozisyon") || o.kay.has("emir") ? 0 : o.kay.has("son2saat") ? 2 : 1); return [...H.values()].sort((x, y) => oncelik(x) - oncelik(y)).slice(0, 50); }
 function v712Puan(o, a, d, p){ const x = o.x, f = a.f || d.f, dr = a.dS > 0 ? a.dA/a.dS : null, dip24 = d.l24 ? f/d.l24 - 1 : null, saat = new Date().getHours(), K = o.kay, md = typeof rdMidasD === "function" ? rdMidasD(o.b).d : null;
   const Y = v => "%" + Math.round(v*100), T = { p:0, n:[] }, Hk = { p:0, n:[] }, Hv = { p:0, n:[] }, Kl = { p:0, n:[] };
   if(a.a15 != null){ if(a.a15 >= .6){ T.p += 12; T.n.push(`alanlar çok güçlü (${Y(a.a15)})`); } else if(a.a15 >= .55){ T.p += 7; T.n.push(`alanlar önde (${Y(a.a15)})`); } else if(a.a15 < .45){ T.p -= 6; T.n.push(`satanlar önde (alıcı ${Y(a.a15)})`); } else T.n.push(`alıcı-satıcı dengede (${Y(a.a15)})`); }
@@ -31305,7 +31307,7 @@ async function v712Yukle(zorla){ if(V712.yuk || (!zorla && Date.now() - V712.t <
 function v712Kart(z){ const { o, a, d, p, r } = z, k = o.x.ftl && o.x.f ? o.x.ftl/o.x.f : (RD.kur || 1), tl = v => tlx(v, o), y = v => (v >= 0 ? "+" : "−") + "%" + Math.abs(v*100).toFixed(1).replace(".", ","), f = a.f || d.f, md = r.md, s = o.s;
   const rozet = r.sinif === "GIR" ? ["gir", "🟢 GİR"] : r.sinif === "GOZLE" ? ["gozle", "🟡 GÖZLE"] : ["uzak", "🔴 UZAK DUR"];
   const bas = (ad, B, esik) => { const ok = B.ok != null ? B.ok : B.p >= esik, kotu = B.tavan ? B.p <= B.tavan*.2 : B.p <= 0; return `<div class="v712B ${ok ? "ok" : kotu ? "kotu" : ""}"><b>${ok ? "✓" : kotu ? "✗" : "~"} ${ad}${B.tavan ? ` <i>${B.p}/${B.tavan}</i>` : ""}</b><span>${B.n.slice(0, 4).map(esc).join(" · ")}</span></div>`; };
-  const kay = [...o.kay].map(x => ({ radar:"radar", vurgun:"vurgun", altin:"altın", sicrama:"sıçrama", gecko:"Gecko", kore:"Kore", saglam:"sağlam&ucuz", yuva:"dip yuvası" }[x])).join(" · ");
+  const kay = [...o.kay].map(x => ({ radar:"radar", vurgun:"vurgun", altin:"altın", sicrama:"sıçrama", gecko:"Gecko", kore:"Kore", saglam:"sağlam&ucuz", yuva:"dip yuvası", pozisyon:"💼 pozisyonun", emir:"⏳ emrin", son2saat:"son 2 saatte listedeydi" }[x])).join(" · ");
   const taban = p?.alt ? `${tl(p.alt.p)} (${v690Para(p.alt.v*k)} alıcı)` : d.l24 ? `${tl(d.l24)} (gün dibi)` : "—", kuyu = d.l90 || d.l30;
   return `<div class="v712K ${rozet[0]}"><div class="v712U"><b>${esc(o.b)}</b><span class="v712R ${rozet[0]}">${rozet[1]}</span><span class="mono">${tl(f)}</span><span class="v702M ${md === "var" ? "art" : md === "yok" ? "az" : ""}" onclick="event.stopPropagation();rdMidasIsaret('${esc(o.b)}','${md === "var" ? "yok" : "var"}');setTimeout(()=>v712Yukle(true),80)">Midas ${md === "var" ? "✓" : md === "yok" ? "✗" : "?"}</span><small class="soluk">puan ${r.puan}${r.motor ? " · test edilmiş motor" : ""} · ${esc(kay)}</small></div>${r.rejim ? `<div class="v712N ${r.rejim === "iyi" ? "art" : r.rejim === "kotu" ? "az" : "sari"}">🌦️ Piyasa havası: <b>${{ iyi:"iyi", kotu:"kötü", karisik:"karışık", bilinmiyor:"bilinmiyor" }[r.rejim]}</b> · geçmişte bu tür kurulumlar: isabet %${r.bI}, ortalama ${r.bO >= 0 ? "+" : "−"}%${Math.abs(r.bO).toFixed(2).replace(".", ",")} (masraf sonrası, defter/hikâye hariç)${r.hedef ? ` · hedef +%${r.hedef.h1} / +%${r.hedef.h2}, ${r.hedef.sure} saat` : ""}${r.boyutTL ? ` · önerilen boyut ~${r.boyutTL} ₺` : ""}</div>` : ""}
     ${r.uzak.length ? `<div class="v712N az">⛔ ${r.uzak.map(esc).join(" · ")}</div>` : r.sinif === "GOZLE" && r.bekle.length ? `<div class="v712N sari">⏳ Bekliyoruz: ${r.bekle.slice(0, 3).map(esc).join(" · ")}</div>` : r.sinif === "GIR" ? `<div class="v712N art">✅ Dört başlık da olumlu: aşağıdaki planla girilebilir</div>` : ""}
