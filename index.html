@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.22";
+const SURUM_MORDOR = "v 7.23";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31399,7 +31399,8 @@ function v714Girdi(z){ const { o, a, d, p } = z, x = o.x, tum = RD.tum || [], md
     isMeme:V712_MEME.test(o.b), isSaglam:!!V710_L?.[o.b], yeniGun:d.gun ?? null, midas:md === "var" ? true : md === "yok" ? false : null, plan:p ? { risk:p.risk, odul:p.odul, oran:p.oran, engel:p.engel } : null, riskTL:V690_RISK() }; }
 function v714Cevir(s, z){ const B = x => ({ p:x.puan, tavan:x.tavan, ok:x.ok, n:x.neden.map(t => t.replace(/^[✓✗•] /, "")) }); return { sinif:s.sinif, puan:s.puan, T:B(s.basliklar.teknik), Hk:B(s.basliklar.hikaye), Hv:B(s.basliklar.hava), Kl:B(s.basliklar.kalite), uzak:s.uzakNeden, bekle:s.bekle, oran:z.p?.oran ?? 0, md:typeof rdMidasD === "function" ? rdMidasD(z.o.b).d : null, rejim:s.rejim, bI:s.beklenenIsabet, bO:s.beklenenOrt, hedef:s.hedef, boyutTL:s.boyutTL, motor:"fable" }; }
 window.firsatPuaniApp = z => { if(typeof window.firsatPuani !== "function") return null; return v714Cevir(window.firsatPuani(v714Girdi(z)), z); };
-{ const eski = v712Yukle; v712Yukle = async function(){ await v714Rejim(); return eski.apply(this, arguments); }; }
+{ const eski = v712Yukle; v712Yukle = async function(){ try{ await Promise.race([v714Rejim(), new Promise(r => setTimeout(r, 8000))]); }catch(e){} return eski.apply(this, arguments); }; }
+setInterval(() => { try{ if(!V712.yuk && document.querySelector("#rdKutu > .v712")) v712Ciz(); }catch(e){} }, 30000);   /* v7.23: "x dk önce" yazısı canlı kalsın */
 </script>
 <script src="docs/firsat-motoru.js?v=1"></script>
 <script src="docs/olasilik-motoru.js?v=1"></script>
