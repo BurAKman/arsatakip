@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.23";
+const SURUM_MORDOR = "v 7.24";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31328,7 +31328,7 @@ function v712Html(){ const sek = rdOku("v712Sek", "GIR"), L = V712.L, say = c =>
   const tab = (c, ad, alt) => `<button class="v712T ${c.toLowerCase()} ${sek === c ? "on" : ""}" onclick="rdYaz('v712Sek','${c}');v712Ciz()"><b>${ad} <i>${say(c)}</i></b><small>${alt}</small></button>`;
   return `<div class="v712"><div class="v712TT">${tab("GIR", "🟢 GİR", "her şey uygun · planla gir")}${tab("GOZLE", "🟡 GÖZLE", "bir şey eksik · tetiği bekle")}${tab("UZAK", "🔴 UZAK DUR", "geç, zayıf ya da riskli")}</div>
     <div class="v712D"><small class="soluk">${V712.yuk ? `⏳ hesaplanıyor ${V712.i}/${V712.n}…` : dk != null ? `${L.length}/${V712.tumN || "?"} coin değerlendirildi · ${dk < 1 ? "az önce" : dk + " dk önce"} · 3 dk\'da bir yenilenir, bütün TL coinleri sırayla taranır` : "ilk hesap birazdan"} · kaynaklar: radar, vurgun, sıçrama, altın, Gecko, Kore, Sağlam & Ucuz, Dip yuvası</small><button class="pill sade mini" onclick="v712Yukle(true)">🔄 Şimdi hesapla</button><button class="pill sade mini" onclick="v717Ekle()">➕ Coin ekle</button></div>
-    <div class="v712G">${X.length ? X.map(v712Kart).join("") : `<small class="soluk">${sek === "GIR" ? "Şu an bütün şartları sağlayan fırsat yok. Bu normal: GİR'e az coin düşer, düştüğünde değerlidir." : "Bu sekmede şu an coin yok."}</small>`}</div></div>`; }
+    <div class="v712G">${X.length ? v723Liste(X, sek) : `<small class="soluk">${sek === "GIR" ? "Şu an bütün şartları sağlayan fırsat yok. Bu normal: GİR'e az coin düşer, düştüğünde değerlidir." : "Bu sekmede şu an coin yok."}</small>`}</div></div>`; }
 /* v7.18: Fable olasılık haritası kartta + elle coin ekleme (radar kaynaklarında olmayan coin de değerlendirilsin) */
 function v717Ekle(){ const b = String(prompt("Hangi coin radarda değerlendirilsin? (ör. MORPHO) — boş bırakıp yazarsan listeden çıkar: -MORPHO", "") || "").trim().toUpperCase().replace(/(USDT|TRY)$/, ""); if(!b) return; let L = rdOku("v712Elle", []) || [];
   if(b[0] === "-"){ L = L.filter(x => x !== b.slice(1)); toast(`${b.slice(1)} elle listesinden çıktı`); } else { if(!(RD.tum || []).some(o => o.b === b)){ toast(`${b} TL paritesinde bulunamadı`); return; } if(!L.includes(b)) L.push(b); toast(`${b} radara eklendi, hesaplanıyor…`); } rdYaz("v712Elle", L); v712Yukle(true); }
@@ -31342,6 +31342,12 @@ function v717Ol(z){ try{ if(typeof window.olasilikHaritasi !== "function") retur
 /* v7.19: eski bildirim metinleri yeni sisteme göre gösterilir (🚂 tren / sabit −%8 planı yok) */
 function v719B(t){ return String(t || "").replace(/^🚂\s*Vurgun adayı:/, "👀 Hareket var:").replace(/^⭐\s*ÇİFTE SİNYAL:/, "👀 Çifte hareket:"); }
 function v719G(t){ return String(t || "").replace(/\s*·?\s*Plan:\s*(dolunca\s*)?stop\s*−%8,\s*satış\s*\+%10/g, " · Karar: GİR / GÖZLE / UZAK DUR kartına bak").replace(/Erken uyarı; kumar parası, stop şart/g, "Erken uyarı · karar kartta"); }
+/* v7.23: kalabalık sekmede hepsi kart olmasın: pozisyon/emir + en yüksek puanlılar kart, kalanı tek satırlık çip (tıkla → kart açılır) */
+function v723Liste(X, sek){ const pz = z => z.o.kay.has("pozisyon") || z.o.kay.has("emir"), Y = X.slice().sort((a, b) => (pz(b) - pz(a)) || (b.r.puan - a.r.puan)), N = sek === "GIR" ? 99 : sek === "GOZLE" ? 10 : 4;
+  const K = Y.filter((z, i) => pz(z) || i < N || z.o.b === V712.ac), C = Y.filter(z => !K.includes(z)); if(!C.length) return K.map(v712Kart).join("");
+  const neden = z => (z.r.uzak?.[0] || z.r.bekle?.[0] || "").replace(/^(geç kalınmış: |puanı düşük: )/, "").slice(0, 38);
+  return K.map(v712Kart).join("") + `<div class="v723C"><small class="soluk">Diğer ${C.length} coin (puana göre · tıkla, kartı açılsın)</small><div>${C.map(z => `<button onclick="V712.ac='${esc(z.o.b)}';v712Ciz()" title="${esc(neden(z))}"><b>${esc(z.o.b)}</b> <i>${z.r.puan}</i> <small>${esc(neden(z))}</small></button>`).join("")}</div></div>`; }
+{ const st = document.createElement("style"); st.textContent = `.v723C{grid-column:1/-1;margin-top:6px}.v723C>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.v723C button{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:4px 8px;color:inherit;cursor:pointer;font-size:12px;text-align:left}.v723C button:hover{border-color:rgba(255,255,255,.3)}.v723C i{font-style:normal;opacity:.6}.v723C small{opacity:.55;margin-left:4px}`; document.head.appendChild(st); }
 function v712Ciz(){ const k = document.getElementById("rdKutu"); if(!k || rdOku("rdPiyasa", "kripto") === "bist") return; let el = k.querySelector(":scope > .v712"); const h = v712Html(); if(!el){ const d = document.createElement("div"); d.innerHTML = h; el = d.firstElementChild; const ref = k.querySelector(":scope > .v708") || k.querySelector(":scope > .rdSekmeler"); ref ? ref.after(el) : k.prepend(el); return; } const d = document.createElement("div"); d.innerHTML = h; el.replaceWith(d.firstElementChild); }
 { const eski = v669Duzen; v669Duzen = function(kutu){ const r = eski.apply(this, arguments); try{ v712Ciz(); if(!V712.t) setTimeout(() => v712Yukle(), 1500); }catch(e){ console.log("v712", e); } try{ if(!V710.R) v710Yukle(); if(!V711.R) setTimeout(() => v711Yukle(), 4000); }catch(e){} return r; }; }
 setInterval(() => { try{ if(!document.hidden && document.getElementById("rdKutu") && rdOku("rdPiyasa", "kripto") !== "bist") v712Yukle(); }catch(e){} }, 60000);
