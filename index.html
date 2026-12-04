@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.33";
+const SURUM_MORDOR = "v 7.34";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -29632,7 +29632,7 @@ async function rdTara(elle){
     const esik = +rdOku("rdEsik", 0) || 0, gor = rdOku("rdGor", {}), G = rdOku("rdGecmis", []), yeni = S.filter(x => x.tur === "erken" && (x.skor || 0) >= esik && !(Date.now() - (gor[x.b] || 0) < 12*3600000)), bildir = yeni.filter(x => rdMidasD(x.b).d !== "yok");
     if(yeni.length){ yeni.forEach(x => { gor[x.b] = Date.now(); G.unshift({ b:x.b, s:x.s, q:x.q, f:x.f, t:Date.now(), hk:x.hk, m4:x.m4, tur:x.tur, skor:x.skor }); }); rdYaz("rdGor", gor); rdYaz("rdGecmis", G.slice(0, 40));
       const msg = bildir.slice(0, 3).map(x => `${x.tur === "ilk" ? "🟡 çok erken " : ""}${x.b} (skor ${x.skor}) 4 saatte +${x.m4}% · hacim ${x.hk}x${x.neden?.length ? " · " + x.neden.slice(0, 2).join(", ") : ""}`).join(" · ");
-      if(msg){ try{ toast("🚀 Hacim patlaması: " + msg); }catch(e){} } try{ if(msg && window.Notification && Notification.permission === "granted") new Notification("🚀 Arsa Takip · Patlama radarı", { body:msg + "\nErken uyarı; kumar parası, stop şart." }); }catch(e){}
+      /* v7.34: eski "Patlama radarı" bildirimi kalktı; hareketli coin yeni motordan geçer, sadece GİR çıkarsa bildirim */ bildir.slice(0, 3).forEach(x => { try{ v725Tek(x.b).then(z => { if(z?.r?.sinif === "GIR"){ const m = `${x.b}: yeni sistem GİR dedi (puan ${z.r.puan}) · kartı aç, plana bak`; try{ toast("🟢 " + m); }catch(e){} try{ if(window.Notification && Notification.permission === "granted") new Notification("🟢 GİR · " + x.b, { body:m }); }catch(e){} try{ v713Ses(); }catch(e){} } }).catch(() => {}); }catch(e){} });
       try{ await pzEkle("piyasa_analiz", { sembol:"RADAR", kaynak:"btrRadar", veri:{ t:Date.now(), L:yeni.map(x => ({ b:x.b, s:x.s, f:x.f, hk:x.hk, m4:x.m4, tur:x.tur, skor:x.skor, neden:x.neden, fon:x.fon, oi:x.oi, dd7:x.dd7, alici:x.alici, iv15:x.iv15 ?? null, aday:x.aday || null, t:Date.now() })) } }); }catch(e){} }
   } finally { RD.is = false; if(PZ.sekme === "radar" && document.getElementById("rdKutu")) V3_PANEL.radar(document.getElementById("rdKutu").parentElement); }
 }
