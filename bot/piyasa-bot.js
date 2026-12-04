@@ -903,6 +903,20 @@ async function bulutRadar(eskiDurum){ const B = BULUT = { gor:{}, satGor:{}, tep
         if(Y.iz > 0 && f <= Y.iz) neden = `kalan yarı: iz süren stop (${Y.iz.toPrecision(5)} ₺) kırıldı`; else if(simdi - o.t > 10*86400000) neden = "kalan yarı: 10 gün doldu"; }
       else if(!bMod && tepeK >= .07) neden = `kâr al (+%7 göründü, tepe +%${(tepeK*100).toFixed(1)})`; else if(kz <= -(+o.sl || .07) && !B.yarim[key]) neden = `zarar kes (−%${Math.round((+o.sl || .07)*100)})`; else if(!B.yarim[key] && simdi - o.t > 96*3600000) neden = "96 saat doldu";   // v6.40/6.42: uygulamadaki kuralla ayni
       if(neden){ B.satGor[o.b + "|" + o.t] = simdi; sat.push({ b:o.b, neden, kz:+(kz*100).toFixed(1), tl:o.tl, bulut:1 }); } }
+    // v7.37 GECE IZLEME (5 Ara 2026, kullanici uyurken): sabit seviyeler; her seviye 6 saatte bir bildirim. Gate coinleri gate API'den.
+    try{ B.izUy = B.izUy || {}; for(const k of Object.keys(B.izUy)) if(simdi - B.izUy[k] > 6*3600000) delete B.izUy[k];
+      const IZ = [ { b:"EVAA", gate:1, alt:[[30, "20–30 toplama alanına girdi: taban oluşuyor mu bak (2–3 gün yatay + alıcı hacmi), ekleme kademeli"], [20, "20 altına indi: toplama alanının dibi, acele etme"]], ust:[[35, "yukarı kırıyor (35+): hacim geliyorsa ekleme/izleme anı"]] },
+        { b:"ALGO", alt:[[4.60, "4,60 ekleme seviyen geldi (plan: 1.300 TL), stop 4,35 sabit"], [4.35, "4,35 dipsiz kuyu stopu kırıldı: 15 dk kapanış altındaysa SAT"]], ust:[[5.03, "5,03 satıcı duvarında: yiyorsa tut, geri itilirse kâr al"], [5.37, "5,37 hedef: stopu maliyete çek, koştur"]] },
+        { b:"EGLD", alt:[[80, "80 altı: planın çıkış seviyesi, SAT"]], ust:[[97.9, "maliyete (97,9) geldi: planın SAT"]] },
+        { b:"VANA", alt:[[24.6, "24,6 dipsiz kuyu kırıldı: SAT"]], ust:[[28, "maliyete (28) geldi: planın SAT"]] },
+        { b:"AAVE", alt:[[3500, "3.500 dipsiz kuyu kırıldı: SAT"]], ust:[[4050, "4.050 küçük kâr: planın SAT"], [4230, "4.230 hedef: güçlüyse koştur"]] },
+        { b:"FLOKI", ust:[[0.00076, "maliyete geldi: SAT"]] } ];
+      for(const z of IZ){ let f = null;
+        if(z.gate){ try{ const j = await jget(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${z.b}_USDT`); f = +j?.[0]?.last*UT; }catch(e){} } else if(FY[z.b]?.f > 0) f = FY[z.b].f*UT;
+        if(!(f > 0)) continue;
+        for(const [sv, m] of z.alt || []) if(f <= sv && !B.izUy[z.b + "<" + sv]){ B.izUy[z.b + "<" + sv] = simdi; sat.push({ b:z.b, neden:`📉 ${f.toPrecision(5)} ₺ · ${m}`, kz:0, tl:0, bulut:1, plan:1 }); }
+        for(const [sv, m] of z.ust || []) if(f >= sv && !B.izUy[z.b + ">" + sv]){ B.izUy[z.b + ">" + sv] = simdi; sat.push({ b:z.b, neden:`📈 ${f.toPrecision(5)} ₺ · ${m}`, kz:0, tl:0, bulut:1, plan:1 }); } }
+      console.log("gece izleme:", IZ.map(z => z.b).join(","), "uyari:", sat.filter(x => x.plan).length); }catch(e){ console.log("gece izleme hata", e.message); }
     if(sat.length){ await sb("piyasa_analiz", "POST", [{ user_id:UID, sembol:"RADAR_SAT", kaynak:"rdSat", veri:{ t:simdi, L:sat, bulut:1 } }]); console.log(`bulut takip SAT: ${sat.map(x => x.b + " " + x.kz + "%").join(", ")}`); }
     B.midasYok = V?.midasYok || []; console.log(`bulut takip: ${(V?.L || []).length} coin izlendi (son senkron ${V?.t ? Math.round((simdi - V.t)/60000) + " dk once" : "yok"}, ${(r || []).length} satir)${B.midasYok.length ? ` · Midas'ta yok: ${B.midasYok.join(", ")}` : ""}`); }catch(e){ console.log("bulut takip:", e.message); }
   // --- 2) radar taramasi
