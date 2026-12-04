@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.09";
+const SURUM_MORDOR = "v 7.10";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31189,6 +31189,37 @@ setInterval(() => { try{ if(!document.hidden) v708Ciz(); }catch(e){} }, 60000);
 .v708E{padding:2px 8px;border-radius:7px;background:rgba(0,0,0,.25);font-size:12px}.v708E.büyük{color:#FFB37A;border:1px solid rgba(255,154,90,.45)}.v708E.orta{color:#E6E4EA}.v708E.küçük{color:#8E8C93}.v708E.yakin{background:rgba(255,90,90,.18);color:#FF9C9C}.v708E.gecti{opacity:.5}
 .v708L{display:flex;flex-direction:column;gap:4px}.v708S{display:grid;grid-template-columns:130px minmax(0,1fr);gap:2px 10px;padding:5px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12px}.v708S em{grid-column:2;font-style:normal;color:#9A98A0;font-size:11.5px}.v708S.büyük b{color:#FFB37A}.v708S.gecti{opacity:.5}
 .v708P{grid-template-columns:repeat(4,1fr)!important}@media(max-width:900px){.v708P{grid-template-columns:1fr 1fr!important}}@media(max-width:640px){.v708P{grid-template-columns:1fr!important}.v708S{grid-template-columns:1fr}.v708S em{grid-column:1}}`; document.head.appendChild(st); }
+
+/* v7.10 💎 SAGLAM & UCUZ sekmesi: yillardir ayakta, gercek kullanimi olan coinlerden bugun dipte olanlar (tools/temel.cjs'in uygulama hali).
+   Puan = ucuzluk (1 yillik tepeden dusus, dibe yakinlik) + toparlanma isareti (RSI yukari, hacim artisi, alici). 15 dk'da bir, sekme aciksa yenilenir. */
+const V710_L = { OP:"Optimism · Ethereum L2 (Base'in altyapısı)", APT:"Aptos · L1 zincir", LDO:"Lido · ETH staking lideri, gelirli", PENDLE:"Pendle · faiz piyasası, gelirli", IMX:"Immutable · oyun zinciri", SEI:"Sei · L1 zincir", SAND:"Sandbox · metaverse", AAVE:"Aave · en büyük borç verme, gelirli", ETH:"Ethereum", SOL:"Solana", LINK:"Chainlink · fiyat verisi standardı", AVAX:"Avalanche · L1", DOT:"Polkadot", ADA:"Cardano", NEAR:"NEAR · L1 + yapay zeka", ATOM:"Cosmos", ARB:"Arbitrum · en büyük L2", INJ:"Injective · finans zinciri", SUI:"Sui · L1", UNI:"Uniswap · en büyük DEX, gelirli", TIA:"Celestia · veri katmanı", RENDER:"Render · GPU ağı", FET:"Fetch/ASI · yapay zeka", TAO:"Bittensor · yapay zeka", HBAR:"Hedera · kurumsal", ALGO:"Algorand", FIL:"Filecoin · depolama", ICP:"Internet Computer", STX:"Stacks · Bitcoin L2", ENA:"Ethena · gelirli", ONDO:"Ondo · tokenize tahvil", JUP:"Jupiter · Solana DEX, gelirli", TON:"Toncoin · Telegram", XRP:"XRP", LTC:"Litecoin", BCH:"Bitcoin Cash", TRX:"Tron · gelirli", XLM:"Stellar", ETC:"Ethereum Classic", GRT:"The Graph", CRV:"Curve", EGLD:"MultiversX", AR:"Arweave", WLD:"Worldcoin", PYTH:"Pyth · fiyat verisi", JTO:"Jito · gelirli", RUNE:"THORChain" };
+const V710 = { R:null, t:0, yuk:false };
+async function v710Yukle(){ if(V710.yuk || (V710.R && Date.now() - V710.t < 15*6e4)) return; V710.yuk = true; const B = "https://api.binance.com/api/v3", R = [];
+  try{ const kur = RD.kur || PZ.usd || 1; for(const [b, ad] of Object.entries(V710_L)){ try{ const s = b + "USDT"; const [D, H, A] = await Promise.all([fetch(`${B}/klines?symbol=${s}&interval=1d&limit=365`).then(r => r.ok ? r.json() : null), fetch(`${B}/klines?symbol=${s}&interval=1h&limit=24`).then(r => r.ok ? r.json() : null), fetch(`${B}/aggTrades?symbol=${s}&limit=1000`).then(r => r.ok ? r.json() : null)]);
+      if(!Array.isArray(D) || D.length < 120) continue; const c = D.map(k => +k[4]), q = D.map(k => +k[7]), n = c.length, f = c[n - 1], tepe = Math.max(...D.map(k => +k[2])), dip = Math.min(...D.map(k => +k[3])), dip30 = Math.min(...D.slice(-30).map(k => +k[3]));
+      const rs = e => { let g = 0, l = 0; for(let i = e - 14; i < e; i++){ const d = c[i] - c[i - 1]; d > 0 ? g += d : l -= d; } return 100 - 100/(1 + g/(l || 1e-9)); }, rsi = rs(n), rsi3 = rs(n - 3);
+      const q7 = q.slice(-7).reduce((a, x) => a + x, 0)/7, q30 = q.slice(-30).reduce((a, x) => a + x, 0)/30, r7 = f/c[n - 8] - 1, r30 = f/c[n - 31] - 1;
+      const al24 = Array.isArray(H) ? H.reduce((a, k) => a + +k[10], 0)/(H.reduce((a, k) => a + +k[7], 0) || 1) : null, A1 = (A || []).filter(z => Date.now() - z.T < 36e5), al1 = A1.length > 20 ? A1.filter(z => !z.m).reduce((p, z) => p + z.p*z.q, 0)/(A1.reduce((p, z) => p + z.p*z.q, 0) || 1) : null;
+      const tepedn = 1 - f/tepe, dipten = f/dip - 1, hac = q7/(q30 || 1);
+      let puan = Math.min(tepedn, .8)*50 + Math.max(0, .5 - dipten)*30; if(rsi >= 30 && rsi <= 50 && rsi > rsi3) puan += 10; if(rsi < 30) puan += 4; if(hac > 1.15) puan += 6; if(al24 != null && al24 >= .53) puan += 6; if(al1 != null && al1 >= .58) puan += 4; if(r7 < -.08) puan -= 8; if(f/dip30 - 1 < .03) puan -= 4;
+      const durum = al1 != null && al1 >= .6 && hac >= 1.2 && rsi > rsi3 ? ["al", "🟢 Alım başladı"] : r7 < -.08 && rsi < rsi3 ? ["dus", "🔻 Düşüş sürüyor"] : hac >= 1.15 || (rsi >= 30 && rsi <= 50 && rsi > rsi3) ? ["top", "🟡 Toparlanma izi"] : ["izle", "👀 İzle"];
+      R.push({ b, ad, ftl:f*kur, tepedn, dipten, r7, r30, rsi, yukari:rsi > rsi3, hac, al24, al1, puan, durum }); await new Promise(z => setTimeout(z, 80)); }catch(e){} }
+    R.sort((a, b) => b.puan - a.puan); V710.R = R; V710.t = Date.now(); }finally{ V710.yuk = false; } v710Ciz(); }
+function v710Html(){ const R = V710.R, P = v => "%" + Math.round(Math.abs(v)*100), tl = v => v.toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 4 : v < 100 ? 2 : 0 }) + " ₺";
+  if(!R) return `<div class="v710S"><b>💎 Sağlam & Ucuz</b> <small class="soluk">yükleniyor… (yaklaşık 30 sn)</small></div>`;
+  return `<div class="v710S"><div class="v710U"><b>💎 Sağlam & Ucuz</b><small class="soluk">Yıllardır ayakta, gerçek kullanımı olan ${R.length} coin · bugün dipte olanlar üstte · ${Math.round((Date.now() - V710.t)/6e4)} dk önce · ucuz olması yükseleceği anlamına gelmez: 🟢 "alım başladı" olanı bekle</small></div>
+    <div class="v710G">${R.map((x, i) => `<div class="v710K ${x.durum[0]}"><div class="v710A"><b>${i + 1}. ${esc(x.b)}</b><span>${tl(x.ftl)}</span></div><small class="soluk">${esc(x.ad)}</small>
+      <div class="v710D"><span>1 yılın tepesinden <b class="az">−${P(x.tepedn)}</b></span><span>1 yılın dibinden <b>+${P(x.dipten)}</b></span><span>7 gün <b class="${x.r7 >= 0 ? "art" : "az"}">${x.r7 >= 0 ? "+" : "−"}${P(x.r7)}</b></span><span>RSI <b>${Math.round(x.rsi)} ${x.yukari ? "↗" : "↘"}</b></span><span>hacim <b class="${x.hac >= 1.15 ? "art" : ""}">${x.hac.toFixed(1).replace(".", ",")} kat</b></span><span>alıcı 1s <b class="${x.al1 >= .58 ? "art" : x.al1 != null && x.al1 < .45 ? "az" : ""}">${x.al1 != null ? "%" + Math.round(x.al1*100) : "—"}</b></span></div>
+      <em class="v710R">${x.durum[1]} · puan ${Math.round(x.puan)}</em></div>`).join("")}</div></div>`; }
+function v710Ciz(){ document.querySelectorAll(".v710S").forEach(el => { const d = document.createElement("div"); d.innerHTML = v710Html(); el.replaceWith(d.firstElementChild); }); }
+try{ if(!V669.some(x => x[0] === "sag")) V669.push(["sag", "💎 Sağlam & Ucuz", ".v710S"]); V699_ACK.sag = "dipteki sağlam coinler"; }catch(e){}
+{ const eski = v669Duzen; v669Duzen = function(kutu){ try{ if(kutu && !kutu.querySelector(".v710S")){ const d = document.createElement("div"); d.innerHTML = v710Html(); kutu.appendChild(d.firstElementChild); } }catch(e){} const r = eski.apply(this, arguments); try{ if(rdOku("v669Sek", "") === "sag") v710Yukle(); }catch(e){} return r; }; }
+{ const eski = v669Sec; v669Sec = function(t){ const r = eski.apply(this, arguments); if(t === "sag") v710Yukle(); return r; }; }
+setInterval(() => { try{ if(!document.hidden && rdOku("v669Sek", "") === "sag") v710Yukle(); }catch(e){} }, 60000);
+{ const st = document.createElement("style"); st.textContent = `.v710S{display:flex;flex-direction:column;gap:10px}.v710U{display:flex;flex-direction:column;gap:2px}.v710U small{font-size:11.5px}
+.v710G{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.v710K{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-left:3px solid rgba(255,255,255,.2)}
+.v710K.al{border-left-color:#5BD38A;background:rgba(91,211,138,.06)}.v710K.top{border-left-color:#E8C46A}.v710K.dus{border-left-color:#FF7A7A;opacity:.8}.v710A{display:flex;justify-content:space-between;align-items:baseline}.v710A b{font-size:15px}.v710A span{font-family:monospace;font-size:13px}
+.v710K>small{font-size:11px}.v710D{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:11.5px;color:#9A98A0}.v710D b{color:#E6E4EA;font-weight:600}.v710R{font-style:normal;font-size:12px;font-weight:600}`; document.head.appendChild(st); }
 </script>
 </body>
 </html>
