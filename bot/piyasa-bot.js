@@ -944,27 +944,35 @@ async function bulutRadar(eskiDurum){ const B = BULUT = { gor:{}, satGor:{}, tep
    Yeni sinyal: (1) telefona bildirim (bildirimTuru'nda "av" olayi; ayni coin 6 saatte bir, turda en fazla 4 coin), (2) ileriye donuk kayit: piyasa_analiz kaynak=avSinyal (giris/stop/hedef + butun kontrol degerleri).
    24 ve 48 saat sonra 5 dk mumlardan "hedef mi stop mu once geldi" bakilir: piyasa_analiz kaynak=avSonuc (ayni sembol kimligi). Ozet sayac: durum.bulut.av.karne. Dokum: tools/av-karne.cjs */
 const AV = require("./av-cekirdek.js");
+/* Binance istek agirligi (IP basi dakikada 6000): botun diger isleri de ayni butceyi kullanir. 5 Ara 09:15 turunda av taramasi butceyi asip sonraki ticker istegini 429'a dusurdu (tur coktu).
+   Bu yuzden av kendi isteklerinde kullanilan agirligi (x-mbx-used-weight-1m) okur; 2500'u gecince dakika basina kadar bekler, 429/418 gorurse taramayi o tur BIRAKIR (yeniden denemez). */
+const AVW = { w:0, t:0 };
+const avDakika = async (neden) => { const kalan = 60000 - (Date.now() % 60000) + 1500; console.log(`firsat avi: agirlik ${AVW.w} (${neden}), ${Math.round(kalan/1000)} sn bekleniyor`); await bekle(kalan); AVW.w = 0; };
+async function avGet(yol){ if(AVW.w > 2500 && Date.now() - AVW.t < 60000) await avDakika("istek oncesi"); const r = await fetch(BN + yol), w = +r.headers.get("x-mbx-used-weight-1m"); if(w > 0){ AVW.w = w; AVW.t = Date.now(); }
+  if(r.status === 429 || r.status === 418){ AVW.dur = true; throw new Error("Binance sinir " + r.status); } if(!r.ok) throw new Error(r.status + " " + yol.split("?")[0]); return r.json(); }
 async function avTara(){ const B = BULUT; if(!B) return; const simdi = Date.now(), V = B.av = { gor:{}, acik:[], karne:{}, ...(B.av || {}) }, ALTI = 6*3600000;
   for(const k of Object.keys(V.gor)) if(simdi - V.gor[k] > ALTI) delete V.gor[k];
   // --- 1) eski sinyallerin sonucu (24s / 48s): hedef mi stop mu once
   for(const e of V.acik){ for(const saat of [24, 48]){ if(e["s" + saat] || simdi - e.t < saat*3600000 + 10*60000) continue;
-      try{ const M = await jget(`${BN}/api/v3/klines?symbol=${e.s}&interval=5m&startTime=${Math.ceil(e.t/300000)*300000}&limit=${saat*12}`, 2), r = AV.sonuc(M, e, saat);
+      try{ if(AVW.dur) break; const M = await avGet(`/api/v3/klines?symbol=${e.s}&interval=5m&startTime=${Math.ceil(e.t/300000)*300000}&limit=${saat*12}`), r = AV.sonuc(M, e, saat);
         if(!r){ if(simdi - e.t > 80*3600000) e["s" + saat] = "veri yok"; continue; }
         await sb("piyasa_analiz", "POST", [{ user_id:UID, sembol:e.id, kaynak:"avSonuc", veri:{ id:e.id, b:e.b, tur:e.tur, alt:e.alt || null, t:e.t, f:e.f, st:e.st, hd:e.hd, ...r } }]);
         e["s" + saat] = r.ilk; const Kn = V.karne[e.tur] = V.karne[e.tur] || {}; Kn["n" + saat] = (Kn["n" + saat] || 0) + 1; Kn[r.ilk + saat] = (Kn[r.ilk + saat] || 0) + 1; Kn["top" + saat] = +((Kn["top" + saat] || 0) + r.getiri).toFixed(4);
         console.log(`firsat avi sonuc: ${e.b} ${AV.EMOJI[e.tur]} ${saat}s -> ${r.ilk}${r.dk != null ? " (" + r.dk + " dk)" : ""} · en iyi ${(r.mfe*100).toFixed(1)}% · en kotu ${(r.mae*100).toFixed(1)}% · getiri ${(r.getiri*100).toFixed(1)}%`); }catch(er){ console.log("firsat avi sonuc:", e.b, er.message.slice(0, 120)); } } }
   V.acik = V.acik.filter(e => !e.s48 && simdi - e.t < 90*3600000).slice(-200);
   // --- 2) tarama
-  const T = await jget(`${BN}/api/v3/ticker/24hr`); if(!Array.isArray(T)) return;
+  const T = await avGet("/api/v3/ticker/24hr"); if(!Array.isArray(T)) return;
   const kur = +(T.find(x => x.symbol === "USDTTRY")?.lastPrice) || 0, btc24 = +(T.find(x => x.symbol === "BTCUSDT")?.priceChangePercent), S = AV.onEleme(T, { midasYok:B.midasYok });
-  const A = (await havuz(S, 6, async t => { const m = AV.akis(await jget(`${BN}/api/v3/klines?symbol=${t.s}&interval=5m&limit=12`, 2), t); return m ? { ...t, m } : null; })).filter(Boolean);
-  const aday = A.filter(x => AV.akisAday(x.m)).sort((a, b) => b.m.al - a.m.al).slice(0, 40); let derin = 0;
-  const R = (await havuz(aday, 3, async x => { const [G, D] = await Promise.all([jget(`${BN}/api/v3/klines?symbol=${x.s}&interval=1d&limit=30`, 2), jget(`${BN}/api/v3/depth?symbol=${x.s}&limit=1000`, 2)]); const g = AV.gunluk(G, x.m.f); let d = AV.defter(D, x.m.f, x.m.h24, x.qv);
-    if(d && !AV.defterYeterli(d) && derin < 8){ derin++; try{ d = AV.defter(await jget(`${BN}/api/v3/depth?symbol=${x.s}&limit=5000`, 2), x.m.f, x.m.h24, x.qv) || d; }catch(e){} }   // 1000 kademe -%6/+%10'u kapsamiyorsa derin defter (agirlik 250; turda en fazla 8)
+  const A = (await havuz(S, 4, async t => { if(AVW.dur) return null; const m = AV.akis(await avGet(`/api/v3/klines?symbol=${t.s}&interval=5m&limit=12`), t); return m ? { ...t, m } : null; })).filter(Boolean);
+  // defter pahali (agirlik 50; derin 250): sadece akis sartlari en az bir kurala yetenler (AV.akisAday: alici >= %55 VE hacim >= 0,5 kat VE elenmemis), en fazla 25 coin, derin defter en fazla 4
+  const aday = A.filter(x => AV.akisAday(x.m)).sort((a, b) => b.m.al - a.m.al).slice(0, 25); let derin = 0;
+  const R = (await havuz(aday, 2, async x => { if(AVW.dur) return null; const G = await avGet(`/api/v3/klines?symbol=${x.s}&interval=1d&limit=30`), D = await avGet(`/api/v3/depth?symbol=${x.s}&limit=1000`), g = AV.gunluk(G, x.m.f); let d = AV.defter(D, x.m.f, x.m.h24, x.qv);
+    if(d && !AV.defterYeterli(d) && derin < 4){ derin++; try{ d = AV.defter(await avGet(`/api/v3/depth?symbol=${x.s}&limit=5000`), x.m.f, x.m.h24, x.qv) || d; }catch(e){} }   // 1000 kademe -%6/+%10'u kapsamiyorsa derin defter
     return { ...x, g, d, kr:AV.karar(x.m, g, d) }; })).filter(Boolean);
+  if(AVW.dur){ console.log("firsat avi: Binance sinir uyarisi, bu tur birakildi"); return; }
   const Sn = R.filter(x => x.kr.tur && x.kr.plan), yeni = Sn.filter(x => !(simdi - (V.gor[x.b] || 0) < ALTI)).sort((a, b) => (a.kr.tur === b.kr.tur ? b.m.al - a.m.al : a.kr.tur === "tren" ? -1 : 1));
   V.t = simdi; V.son = { evren:S.length, olculen:A.length, aday:aday.length, defter:R.length, derin, sinyal:Sn.map(x => AV.EMOJI[x.kr.tur] + x.b) };
-  console.log(`firsat avi: ${S.length} coin on eleme · ${A.length} akis olculdu · ${aday.length} aday defter (${derin} derin) · ${Sn.length} sinyal${Sn.length ? ": " + V.son.sinyal.join(", ") : ""} · ${yeni.length} yeni · izlenen ${V.acik.length}`);
+  console.log(`firsat avi: ${S.length} coin on eleme · ${A.length} akis olculdu · ${aday.length} aday defter (${derin} derin) · ${Sn.length} sinyal${Sn.length ? ": " + V.son.sinyal.join(", ") : ""} · ${yeni.length} yeni · izlenen ${V.acik.length} · agirlik ${AVW.w}`);
   for(const [tur, Kn] of Object.entries(V.karne)) if(Kn.n24) console.log(`firsat avi karne ${AV.EMOJI[tur]}: 24s n=${Kn.n24} hedef ${Kn.hedef24 || 0} / stop ${Kn.stop24 || 0} / hicbiri ${Kn.yok24 || 0} · ort ${(Kn.top24/Kn.n24*100).toFixed(2)}%${Kn.n48 ? ` | 48s n=${Kn.n48} hedef ${Kn.hedef48 || 0} / stop ${Kn.stop48 || 0} / hicbiri ${Kn.yok48 || 0} · ort ${(Kn.top48/Kn.n48*100).toFixed(2)}%` : ""}`);
   if(!yeni.length || !(kur > 0)) return;
   const d4 = v => +(+v).toFixed(4), p6 = v => +(+v).toPrecision(6), tr = new Date(simdi + 3*3600000), satirlar = yeni.map(x => { const p = x.kr.plan, m = x.m, d = x.d, id = `AV:${x.b}:${simdi}`;
@@ -2094,10 +2102,11 @@ async function bildirimTuru(x){ const eski = x.eskiD?.bildirim || {}, gon = { ..
   await buyukGun().catch(e => console.log("buyuk gun hata:", e.message));
   await kirilimTara().catch(e => console.log("trend kirilimi hata:", e.message));
   await vurgunTara().catch(e => console.log("vurgun modu hata:", e.message));
-  await avTara().catch(e => console.log("firsat avi hata:", e.message));
   // v6.9 radar push'u agir islerden ONCE: bulunan sinyal hemen telefona (son turdaki bildirim cagrisi ayni anahtarlari tekrar gondermez)
-  let BLD0 = null; try{ const e0 = satir?.durum || {}, R0 = await radarOku(e0); BLD0 = await bildirimTuru({ eskiD:e0, midasYok:BULUT?.midasYok || [], sadeceRadar:true, yeniD:{ radar:R0.radar, radarSat:R0.radarSat, vurgun:BULUT?.vurgun, av:BULUT?.av } }); }catch(e){ console.log("erken radar bildirimi:", e.message); }
+  let BLD0 = null; try{ const e0 = satir?.durum || {}, R0 = await radarOku(e0); BLD0 = await bildirimTuru({ eskiD:e0, midasYok:BULUT?.midasYok || [], sadeceRadar:true, yeniD:{ radar:R0.radar, radarSat:R0.radarSat, vurgun:BULUT?.vurgun } }); }catch(e){ console.log("erken radar bildirimi:", e.message); }
   const OTO = await otoTakip(satir?.durum, BULUT?.S, { ...(satir?.durum?.bildirim?.radarOk || {}), ...(BLD0?.radarOk || {}) }).catch(e => { console.log("oto takip hata:", e.message); return satir?.durum?.oto || null; }); if(BULUT) delete BULUT.S;
+  // v7.42 firsat avi: erken radar bildiriminden SONRA (onu geciktirmesin); bildirimi turun sonundaki bildirimTuru gonderir. Agirlik yuksekse sonraki agir isler (coinler/tara) icin dakika basi beklenir.
+  await avTara().catch(e => console.log("firsat avi hata:", e.message)); if(AVW.dur || (AVW.w > 3000 && Date.now() - AVW.t < 60000)) await avDakika("tarama sonrasi");
   const TRARSIV = await trArsiv(satir?.durum?.trArsiv);
   const BISTAKSAM = await bistAksam(satir?.durum?.bistAksam).catch(e => { console.log("BIST aksam:", e.message); return satir?.durum?.bistAksam || null; });
   const COINAD = await coinAdYukle(satir?.durum?.coinAd).catch(e => { console.log("coin adlari:", e.message); return satir?.durum?.coinAd || null; });

@@ -51,8 +51,8 @@ function akis(M5, t){
 }
 const gecMi = m => (m.dip24 != null && m.dip24 > ESIK.gecDip) || (m.d1 != null && m.d1 > ESIK.gecSaat);
 const bicakMi = m => m.d1 != null && m.d1 < ESIK.bicakSaat && (m.al ?? .5) < ESIK.bicakAl;
-/* derinlik istemeye deger mi? (akis sartlarinin en gevsegi: kucuk kar) */
-const akisAday = m => !!m && m.al != null && m.al >= ESIK.kucuk.al && m.s15 >= ESIK.ciro15Min && !gecMi(m) && !bicakMi(m);
+/* derinlik istemeye deger mi? (akis sartlarinin en gevsegi: kucuk kar = alici >= %55 ve hacim >= 0,5 kat) */
+const akisAday = m => !!m && m.al != null && m.al >= ESIK.kucuk.al && m.k != null && m.k >= ESIK.kucukK && m.s15 >= ESIK.ciro15Min && !gecMi(m) && !bicakMi(m);
 
 /* gunluk mumlar (son 30) -> 30g tepe/dip */
 function gunluk(G, f){
