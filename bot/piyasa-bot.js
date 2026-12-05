@@ -908,8 +908,8 @@ async function bulutRadar(eskiDurum){ const B = BULUT = { gor:{}, satGor:{}, tep
       const IZ = [ { b:"EVAA", gate:1, alt:[[30, "20–30 toplama alanına girdi: taban oluşuyor mu bak (2–3 gün yatay + alıcı hacmi), ekleme kademeli"], [20, "20 altına indi: toplama alanının dibi, acele etme"]], ust:[[35, "yukarı kırıyor (35+): hacim geliyorsa ekleme/izleme anı"]] },
         { b:"ALGO", alt:[[4.88, "4,88 stop kırıldı (maliyet 5,20): 15 dk kapanış altındaysa SAT"]], ust:[[5.65, "5,65 1. hedef: yarısını sat"], [5.95, "5,95 2. hedef: kalanı sat"]] },
         { b:"EGLD", alt:[[80, "80 altı: planın çıkış seviyesi, SAT"]], ust:[[97.9, "maliyete (97,9) geldi: planın SAT"]] },
-        { b:"VANA", alt:[[24.6, "24,6 dipsiz kuyu kırıldı: SAT"]], ust:[[28, "maliyete (28) geldi: planın SAT"]] },
-        { b:"AAVE", alt:[[3500, "3.500 dipsiz kuyu kırıldı: SAT"]], ust:[[4050, "4.050 küçük kâr: planın SAT"], [4230, "4.230 hedef: güçlüyse koştur"]] },
+        { b:"VANA", alt:[[27.2, "27,2 stop: alıcılar döndü, SAT"]], ust:[[29.0, "29,0 hedef geldi: SAT (limit emrin dolmuş olmalı)"]] },
+        { b:"AAVE", alt:[[3860, "3.860 stop: alıcı duvarı kırıldı, SAT"]], ust:[[4190, "4.190 hedef geldi: SAT (limit emrin dolmuş olmalı)"]] },
         { b:"FLOKI", ust:[[0.00076, "maliyete geldi: SAT"]] } ];
       for(const z of IZ){ let f = null;
         if(z.gate){ try{ const j = await jget(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${z.b}_USDT`); f = +j?.[0]?.last*UT; }catch(e){} } else if(FY[z.b]?.f > 0) f = FY[z.b].f*UT;
