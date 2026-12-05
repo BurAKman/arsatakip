@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.46";
+const SURUM_MORDOR = "v 7.47";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30067,7 +30067,7 @@ async function v658Veri(s){ const o = V658[s]; if(o?.f && Date.now() - o.t < 550
     let dA = 0, dS = 0, wA = null, wS = null;
     for(const [pp, qq] of D?.bids || []){ const v = +pp*+qq; if(+pp >= f*.98) dA += v; if(+pp >= f*.95 && (!wA || v > wA.v)) wA = { p:+pp, v }; }
     for(const [pp, qq] of D?.asks || []){ const v = +pp*+qq; if(+pp <= f*1.02) dS += v; if(+pp <= f*1.05 && (!wS || v > wS.v)) wS = { p:+pp, v }; }
-    const r = { t:Date.now(), f, k:nor > 0 ? s1/nor : null, a1:s1 ? a1/s1 : null, a15:s15 ? a15/s15 : null, d1:f1 ? f/f1 - 1 : null, s1, dA, dS, wA, wS, defter:!!D?.bids };
+    const r = { t:Date.now(), f, k:nor > 0 ? s1/nor : null, a1:s1 ? a1/s1 : null, a15:s15 ? a15/s15 : null, d1:f1 ? f/f1 - 1 : null, s1, s15, dA, dS, wA, wS, defter:!!D?.bids };
     V658[s] = r; return r; })();
   V658[s] = { ...(o || {}), p }; try{ return await p; }catch(e){ if(V658[s]) delete V658[s].p; throw e; } }
 // v6.76 Binance spot'ta olmayan coinler (RITUAL gibi) icin Upbit KRW yedegi: ayni alanlar, fiyatlar USDT karsiligina cevrilir (Upbit KRW-USDT kuru)
@@ -31307,7 +31307,7 @@ async function v712Yukle(zorla){ if(V712.yuk || (!zorla && Date.now() - V712.t <
     const pb = new Set(P0.map(o => o.b)), tum = (RD.tum || []).filter(x => !pb.has(x.b) && !/^(BTC|ETH|BNB|USDC|FDUSD|USDT|TUSD|EUR|PAXG)$/.test(x.b)).filter(x => !RD.tryf || !Object.keys(RD.tryf).length || RD.tryf[x.b]).sort((x, y) => ((V712.C.get(x.b)?.t) || 0) - ((V712.C.get(y.b)?.t) || 0));
     const P = P0.concat(tum.slice(0, 60).map(x => ({ b:x.b, s:x.s && /USDT$/.test(x.s) ? x.s : x.b + "USDT", x, kay:new Set(["tum"]), ek:{} }))); V712.n = P.length; V712.i = 0; V712.hN = 0; V712.hM = ""; try{ const pr = await fetch("https://api.binance.com/api/v3/ping"); V712.ping = pr.status; }catch(e){ V712.ping = "bağlantı yok"; } V712.tumN = Object.keys(RD.tryf || {}).length || (RD.tum || []).length;
     for(let i = 0; i < P.length; i += 4){ await Promise.all(P.slice(i, i + 4).map(async o => { try{ const [a, d] = await Promise.race([Promise.all([v658Veri(o.s), v659Veri(o.s)]), new Promise((_, j) => setTimeout(() => j("zaman"), 15000))]); if(!a?.f || !d) return; const p = v690Hesap(a, d, o.x.qv);
-      let r = null; try{ if(typeof window.firsatPuaniApp === "function") r = window.firsatPuaniApp({ o, a, d, p }); }catch(e){} if(!r) r = v712Puan(o, a, d, p); R.push({ o, a, d, p, r }); V712.C.set(o.b, { z:{ o, a, d, p, r }, t:Date.now() }); }catch(e){ V712.hN = (V712.hN || 0) + 1; V712.hM = String(e?.message || e).slice(0, 60); } finally{ V712.i++; } })); { const L = [...V712.C.values()].map(c => c.z); L.sort((x, y) => y.r.puan - x.r.puan); V712.L = L; } v712Ciz(); }
+      let r = null; try{ if(typeof window.firsatPuaniApp === "function") r = window.firsatPuaniApp({ o, a, d, p }); }catch(e){} if(!r) r = v712Puan(o, a, d, p); const z = { o, a, d, p, r }; try{ await v747Olc(z); }catch(e){} R.push(z); V712.C.set(o.b, { z, t:Date.now() }); }catch(e){ V712.hN = (V712.hN || 0) + 1; V712.hM = String(e?.message || e).slice(0, 60); } finally{ V712.i++; } })); { const L = [...V712.C.values()].map(c => c.z); L.sort((x, y) => y.r.puan - x.r.puan); V712.L = L; } v712Ciz(); }
     R.forEach(z => V712.C.set(z.o.b, { z, t:Date.now() })); for(const [b, c] of V712.C) if(Date.now() - c.t > 25*6e4) V712.C.delete(b);
     const L = [...V712.C.values()].map(c => c.z); L.sort((x, y) => y.r.puan - x.r.puan); V712.L = L; V712.t = Date.now(); try{ v740Bildir(L); }catch(e){} }finally{ V712.yuk = false; } v712Ciz(); }
 function v712Kart(z){ const { o, a, d, p, r } = z, k = o.x.ftl && o.x.f ? o.x.ftl/o.x.f : (RD.kur || 1), tl = v => tlx(v, o), y = v => (v >= 0 ? "+" : "−") + "%" + Math.abs(v*100).toFixed(1).replace(".", ","), f = a.f || d.f, md = r.md, s = o.s;
@@ -31436,37 +31436,36 @@ function v746Yukle(){ if(V746.is || (V746.ad && Date.now() - V746.ad.t < 24*3600
   (async () => { const M = {}; for(let i = 0; i < S.length; i += 80){ try{ const r = await fetch(`https://data-api.binance.vision/api/v3/exchangeInfo?symbols=${encodeURIComponent(JSON.stringify(S.slice(i, i + 80).map(b => b + "TRY")))}`); if(!r.ok) continue; const j = await r.json();
         (j?.symbols || []).forEach(q => { const t = +(q.filters || []).find(x => x.filterType === "PRICE_FILTER")?.tickSize; if(t > 0) M[String(q.symbol).slice(0, -3)] = t; }); }catch(e){} }
     if(Object.keys(M).length){ V746.ad = { t:Date.now(), M }; rdYaz("v746Adim", V746.ad); } })().catch(() => {}).finally(() => { V746.is = false; }); }
-function v740Tur(z){ try{ const { o, a, d, p } = z, f = a.f || d.f; if(!p || !(f > 0)) return null; v746Yukle();
-  const md = typeof rdMidasD === "function" ? rdMidasD(o.b).d : null; if(md === "yok") return null; const qv = o.x?.qv || 0; if(qv < 1e6) return null;
-  const al = a.a15, dr = a.dS > 0 ? a.dA/a.dS : null, k = a.k, dip24 = d.l24 ? f/d.l24 - 1 : null, d1 = a.d1;
-  const gec = (dip24 != null && dip24 > .20) || (d1 != null && d1 > .08), bicak = d1 != null && d1 < -.03 && (al ?? .5) < .45; if(gec || bicak) return null;
-  const engelPct = p.engel ? p.engel.p/f - 1 : null, yolAcik = engelPct == null || engelPct >= .06;
-  const dus30 = d.h30 ? 1 - f/d.h30 : null, altCeyrek = d.h30 && d.l30 ? f <= d.l30 + (d.h30 - d.l30)*.25 : false;
-  /* v7.41 sıkılaştırma (5 Ara öğlen: hafta sonu düşük hacimde 30 coin birden GİR yandı): her şart kontrol listesine yazılır, hepsi ✓ olmalı */
-  const K = (ad, ok, deger) => ({ ad, ok:!!ok, deger });
-  const qTL = RD.tryq?.[o.b] ?? null, ftl = RD.tryf?.[o.b] || null, adimF = V746.ad?.M?.[o.b] || null, adim = adimF && ftl ? adimF/ftl : null, mTL = v => v == null ? "TL paritesi yok" : v >= 1e6 ? (v/1e6).toFixed(1).replace(".", ",") + "M ₺/gün" : Math.round(v/1e3) + " bin ₺/gün";
-  const trT = K("Midas/TR tahtası canlı (≥5M ₺/gün)", qTL != null && qTL >= 5e6, mTL(qTL)), trK = K("Midas/TR tahtası canlı (≥2M ₺/gün)", qTL != null && qTL >= 2e6, mTL(qTL)), adK = K("Fiyat adımı ≤%0,4", adim != null && adim <= .004, adim != null ? "%" + (adim*100).toFixed(2).replace(".", ",") : "—");
-  const dipL = [K("30 günlük tepeden en az −%50 düşmüş", dus30 != null && dus30 >= .50, dus30 != null ? "−%" + Math.round(dus30*100) : "—"), K("30 günlük aralığın alt çeyreğinde", altCeyrek, d.l30 ? "dibin +%" + Math.round((f/d.l30 - 1)*100) + " üstü" : "—"),
-    K("Alıcılar baskın (15 dk ≥%60)", al != null && al >= .60, al != null ? "%" + Math.round(al*100) : "—"), K("Sırada alıcı satıcının ≥1,5 katı", dr != null && dr >= 1.5, dr != null ? dr.toFixed(1).replace(".", ",") + ":1" : "—"),
-    K("Hacim canlı (≥1,5 kat)", k != null && k >= 1.5, k != null ? k.toFixed(1).replace(".", ",") + " kat" : "—"), K("Önü en az %6 açık", yolAcik, engelPct != null ? "ilk büyük satıcı +%" + (engelPct*100).toFixed(1).replace(".", ",") : "açık"), K("Günlük işlem ≥3M $", qv >= 3e6, (qv/1e6).toFixed(1).replace(".", ",") + "M $"), trT];
-  if(dipL.every(x => x.ok)) return { tur:"tren", alt:"dip toplama", neden:`30 günlük tepeden −%${Math.round(dus30*100)}, dipte topluyorlar · alıcı %${Math.round(al*100)} · defter ${dr.toFixed(1).replace(".", ",")}:1`, kontrol:dipL };
-  const alimL = [K("Alıcılar çok baskın (15 dk ≥%62)", al != null && al >= .62, al != null ? "%" + Math.round(al*100) : "—"), K("Sırada alıcı satıcının ≥1,5 katı", dr != null && dr >= 1.5, dr != null ? dr.toFixed(1).replace(".", ",") + ":1" : "—"),
-    K("Hacim patlaması (≥3 kat)", k != null && k >= 3, k != null ? k.toFixed(1).replace(".", ",") + " kat" : "—"), K("Erken (gün dibinden ≤%10)", dip24 != null && dip24 <= .10, dip24 != null ? "+%" + Math.round(dip24*100) : "—"), K("Önü en az %6 açık", yolAcik, engelPct != null ? "ilk büyük satıcı +%" + (engelPct*100).toFixed(1).replace(".", ",") : "açık"), K("Günlük işlem ≥3M $", qv >= 3e6, (qv/1e6).toFixed(1).replace(".", ",") + "M $"), trT];
-  if(alimL.every(x => x.ok)) return { tur:"tren", alt:"güçlü alım", neden:`hacim ${k.toFixed(1).replace(".", ",")} kat · alıcı %${Math.round(al*100)} · defter ${dr.toFixed(1).replace(".", ",")}:1 · gün dibinden +%${Math.round(dip24*100)}`, kontrol:alimL };
-  const hedefPct = p.hA/f - 1;
-  const kL = [K("Yakın alıcı duvarı var (taban)", !!p.alt, p.alt ? "%" + ((1 - p.alt.p/f)*100).toFixed(1).replace(".", ",") + " altta" : "yok"), K("Stop dar (risk ≤%3,5)", p.risk <= .035, "−%" + (p.risk*100).toFixed(1).replace(".", ",")), K("Hedefe en az +%4 yol", hedefPct >= .04, "+%" + (hedefPct*100).toFixed(1).replace(".", ",")),
-    K("Kâr/risk ≥2", p.oran >= 2, p.oran.toFixed(1).replace(".", ",")), K("Alıcılar önde (≥%55)", al != null && al >= .55, al != null ? "%" + Math.round(al*100) : "—"), K("Defter alıcıdan yana (≥1,3)", dr != null && dr >= 1.3, dr != null ? dr.toFixed(1).replace(".", ",") + ":1" : "—"), trK, adK];
-  if(kL.every(x => x.ok)) return { tur:"kucuk", alt:"duvardan duvara", neden:`altta alıcı duvarı, üstte +%${(hedefPct*100).toFixed(1).replace(".", ",")} yol · kâr/risk ${p.oran.toFixed(1).replace(".", ",")} · alıcı %${Math.round(al*100)}`, kontrol:kL };
-  return null; }catch(e){ return null; } }
+/* v7.47 TEK BEYİN (5 Ara 2026): GİR kararı artık bulut botuyla AYNI kodla verilir: bot/av-cekirdek.js (window.AVC). Eşik değişecekse sadece o dosyada değişir.
+   v747Olc(z): tarama sırasında her coin için akış ölçüleri (v658/v659 verisinden) → akış ön elemesini (alıcı ≥%55, hacim ≥0,5 kat, geç/bıçak değil), TL tahtasını (≥2M ₺) ve Midas'ı geçenlere
+   1000 kademe emir defteri (ağırlık 50; dakikada en fazla 15 coin, yetmezse 5000 kademe en fazla 2) → AVC.defter (%0,5 kovalı duvar + büyüklük şartı, %1 dilimli ağır satıcı, ±%3 denge) → AVC.karar.
+   Duvar kalıcılığı: her defter okuması localStorage'a (v747Duvar, son 50 dk) yazılır; duvar ≥10 dk önceki bir taramada da aynı bölgedeyse "kalıcı". 💰 için şart, 🚂 için bilgi satırı.
+   💰 hedefi artık sabit +%10 değil: ilk ağır satıcı kümesinin hemen önü (yoksa +%8). Kontrol listesi, plan ve bildirim bu karardan gelir. */
+const V747 = { g:(() => { try{ return rdOku("v747Duvar", {}) || {}; }catch(e){ return {}; } })(), n:0, nd:0, t0:0 };
+async function v747Olc(z){ if(typeof AVC === "undefined") return; const { o, a, d } = z, f = a.f || d.f; if(!(f > 0)) return; v746Yukle(); const now = Date.now(); if(now - V747.t0 > 60000){ V747.t0 = now; V747.n = 0; V747.nd = 0; }
+  const m = { f, s1:a.s1 || 0, s15:a.s15 || 0, al:a.a15 ?? null, al1:a.a1 ?? null, d1:a.d1 ?? null, k:a.k ?? null, dip24:d.l24 ? f/Math.min(d.l24, f) - 1 : null, h24:Math.max(d.h24 || 0, f), qv:o.x?.qv || 0 };
+  const g = AVC.gunlukHL(d.h30, d.l30, f), ftl = RD.tryf?.[o.b] || null, qTL = RD.tryq?.[o.b] ?? null, adF = V746.ad?.M?.[o.b] || null, tr = { qTL:qTL || 0, adim:adF && ftl ? adF/ftl : null };
+  const md = typeof rdMidasD === "function" ? rdMidasD(o.b).d : null; let D = null, kal;
+  if(md !== "yok" && /USDT$/.test(o.s || "") && AVC.akisAday(m) && tr.qTL >= AVC.ESIK.trKucuk && V747.n < 15){ V747.n++;
+    const al = lim => Promise.race([fetch(`https://api.binance.com/api/v3/depth?symbol=${o.s}&limit=${lim}`).then(r => r.ok ? r.json() : null), new Promise(c => setTimeout(() => c(null), 9000))]);
+    try{ D = AVC.defter(await al(1000), f, m.h24, m.qv); if(D && !AVC.defterYeterli(D) && V747.nd < 2){ V747.nd++; D = AVC.defter(await al(5000), f, m.h24, m.qv) || D; } }catch(e){ D = null; }
+    if(D){ const G = (V747.g[o.b] || []).filter(r => now - r[0] <= AVC.ESIK.kalSakla*60000); kal = AVC.kalicilik(G, D, f, now); G.push(AVC.duvarKaydi(D, f, now)); V747.g[o.b] = G;
+      for(const b of Object.keys(V747.g)) if(!V747.g[b].some(r => now - r[0] <= AVC.ESIK.kalSakla*60000)) delete V747.g[b]; rdYaz("v747Duvar", V747.g); } }
+  z.av = { m, g, d:D, tr, kal, kr:AVC.karar(m, g, D, tr, D ? kal : undefined, now) }; }
+function v740Tur(z){ try{ const av = z.av, kr = av?.kr; if(!kr || !kr.tur || !kr.plan) return null; const { o } = z, md = typeof rdMidasD === "function" ? rdMidasD(o.b).d : null; if(md === "yok") return null;
+  const m = av.m, D = av.d, P = kr.plan, v = (x, n = 1) => x.toFixed(n).replace(".", ","), Y = (x, n = 0) => "%" + v(x*100, n), drS = D?.dr != null ? v(D.dr) + ":1" : "—";
+  const neden = kr.alt === "dip toplama" ? `30 günlük tepeden −${Y(av.g.dus30)}, dipte topluyorlar · alıcı ${Y(m.al)} · defter ${drS}` : kr.alt === "güçlü alım" ? `hacim ${v(m.k)} kat · alıcı ${Y(m.al)} · defter ${drS} · gün dibinden +${Y(m.dip24)}`
+    : `alıcı duvarı ${Y(D.yakin.uz, 1)} altta (${Math.round(D.yakin.v/1e3)} bin $${av.kal?.yakin?.ok ? ", " + av.kal.yakin.dk + " dk'dır yerinde" : ""}) · ${D.engel ? "ilk engel" : "hedef"} +${Y(P.hp, 1)} · kâr/risk ${v(P.oran)} · alıcı ${Y(m.al)}`;
+  return { tur:kr.tur, alt:kr.alt, neden, kontrol:kr.kontrol, plan:P, kal:av.kal || null }; }catch(e){ return null; } }
 function v740Uygula(L){ (L || []).forEach(z => { if(z.t740 !== undefined) return; z.t740 = v740Tur(z); if(z.t740){ z.r.sinif0 = z.r.sinif; z.r.sinif = "GIR"; } else if(z.r.sinif === "GIR"){ z.r.sinif0 = "GIR"; z.r.sinif = "GOZLE"; if(!(z.r.bekle || []).length) z.r.bekle = ["yeni oyunun şartları (büyük fırsat ya da duvardan duvara) henüz tam değil"]; } }); }
 function v740Plan(z){ const t = z.t740; if(!t) return ""; const { o, a, d, p, r } = z, f = a.f || d.f, tl = v => tlx(v, o), Y = v => "%" + (v*100).toFixed(1).replace(".", ","), kotu = r.rejim === "kotu";
-  const giris = p.alt ? Math.min(f, p.alt.p*1.003) : f, st = p.st, h1 = p.hA, h2 = p.hB && p.hB > h1*1.01 ? p.hB : (d.h7 && d.h7 > h1*1.02 ? Math.min(d.h7, giris*1.35) : h1*1.06);
+  const P = t.plan, giris = P.duvar && P.duvar < f ? Math.min(f, Math.max(P.duvar*1.003, P.stop*1.005)) : f, st = P.stop, h1 = P.hedef, h2 = p?.hB && p.hB > h1*1.01 ? p.hB : (d.h7 && d.h7 > h1*1.02 ? Math.min(d.h7, giris*1.35) : h1*1.06);   /* v7.47: giriş/stop/hedef AVC.karar planından (botla aynı) */
   const riskTL = t.tur === "tren" ? 150 : 60, risk = Math.max(1 - st/giris, .01), boy = Math.min(Math.round(riskTL/risk/100)*100*(kotu ? .5 : 1), t.tur === "tren" ? 5000 : 3000);
   const k1 = boy*(h1/giris - 1), k2 = boy*(h2/giris - 1);
   return `<div class="v740P ${t.tur}"><div class="v740PU"><b>${t.tur === "tren" ? "🚂 BÜYÜK FIRSAT" : "💰 KÜÇÜK KÂR"}</b><small>${esc(t.alt)} · ${esc(t.neden)}</small></div>
-    <div class="v740PG"><span><small>Giriş</small><b>${tl(giris)}</b><i>${p.alt ? "alıcı duvarının önü (limit)" : "şimdiki fiyat"}</i></span><span><small>Stop</small><b class="az">${tl(st)}</b><i>−${Y(1 - st/giris)} · duvarın altı, 15 dk kapanış</i></span><span><small>1. hedef</small><b class="art">${tl(h1)}</b><i>+${Y(h1/giris - 1)} · ${t.tur === "tren" ? "yarısını sat" : "hepsini sat"}</i></span>${t.tur === "tren" ? `<span><small>2. hedef</small><b class="art">${tl(h2)}</b><i>+${Y(h2/giris - 1)} · kalanı, stop başa başta</i></span>` : ""}</div>
-    ${t.kontrol ? `<div class="v740K">${t.kontrol.map(x => `<span class="${x.ok ? "art" : "az"}">${x.ok ? "✓" : "✗"} ${esc(x.ad)} <i>${esc(x.deger)}</i></span>`).join("")}</div>` : ""}<div class="v740PA">~<b>${boy.toLocaleString("tr-TR")} ₺</b> ile: risk ~${Math.round(boy*risk)} ₺ · 1. hedefte <b class="art">+${Math.round(k1)} ₺</b>${t.tur === "tren" ? ` · 2. hedefte <b class="art">+${Math.round(k2)} ₺</b>` : ""}${kotu ? ` · <span class="sari">piyasa havası kötü: boyut yarıya indirildi</span>` : ""}</div></div>`; }
-function v740Gir(X){ v740Uygula(X); const T = X.filter(z => z.t740?.tur === "tren").sort((a, b) => b.r.puan - a.r.puan), K = X.filter(z => z.t740?.tur === "kucuk").sort((a, b) => (b.p?.oran || 0) - (a.p?.oran || 0)), D = X.filter(z => !z.t740);
+    <div class="v740PG"><span><small>Giriş</small><b>${tl(giris)}</b><i>${P.duvar && P.duvar < f ? "alıcı duvarının önü (limit)" : "şimdiki fiyat"}</i></span><span><small>Stop</small><b class="az">${tl(st)}</b><i>−${Y(1 - st/giris)} · duvarın altı, 15 dk kapanış</i></span><span><small>1. hedef</small><b class="art">${tl(h1)}</b><i>+${Y(h1/giris - 1)} · ${t.tur === "tren" ? "yarısını sat" : "hepsini sat"}</i></span>${t.tur === "tren" ? `<span><small>2. hedef</small><b class="art">${tl(h2)}</b><i>+${Y(h2/giris - 1)} · kalanı, stop başa başta</i></span>` : ""}</div>
+    ${t.kontrol ? `<div class="v740K">${t.kontrol.map(x => `<span class="${x.ok ? "art" : x.bilgi ? "sari" : "az"}">${x.ok ? "✓" : x.bilgi ? "⚠" : "✗"} ${esc(x.ad)} <i>${esc(x.deger)}</i></span>`).join("")}</div>` : ""}<div class="v740PA">~<b>${boy.toLocaleString("tr-TR")} ₺</b> ile: risk ~${Math.round(boy*risk)} ₺ · 1. hedefte <b class="art">+${Math.round(k1)} ₺</b>${t.tur === "tren" ? ` · 2. hedefte <b class="art">+${Math.round(k2)} ₺</b>` : ""}${kotu ? ` · <span class="sari">piyasa havası kötü: boyut yarıya indirildi</span>` : ""}</div></div>`; }
+function v740Gir(X){ v740Uygula(X); const T = X.filter(z => z.t740?.tur === "tren").sort((a, b) => b.r.puan - a.r.puan), K = X.filter(z => z.t740?.tur === "kucuk").sort((a, b) => (b.t740.plan?.oran || 0) - (a.t740.plan?.oran || 0)), D = X.filter(z => !z.t740);
   const bol = (ikon, ad, alt, L, bos) => `<div class="v740B"><div class="v740BU"><b>${ikon} ${ad} <i>${L.length}</i></b><small>${alt}</small></div>${L.length ? `<div class="v712G">${L.map(v712Kart).join("")}</div>` : `<small class="soluk">${bos}</small>`}</div>`;
   return bol("🚂", "BÜYÜK FIRSAT", "çöküş sonrası dipte toplama ya da güçlü alım patlaması · yarısı 1. hedefte, kalanı koşar", T, "Şu an yok. Çöküp dipte toplanan ya da sağlam alıcının dalan coin çıkınca burada yanar ve telefona bildirim gelir.") + bol("💰", "KÜÇÜK KÂR", "duvardan duvara · alıcı duvarının önünden gir, satıcı duvarının önünde sat · %4–8", K, "Şu an yok. Yakın alıcı duvarı + önü açık + alıcılar önde olan coin çıkınca burada yanar.") + (D.length ? `<div class="v740B"><div class="v740BU"><b>🟢 Diğer GİR</b></div><div class="v712G">${D.map(v712Kart).join("")}</div></div>` : ""); }
 function v740Saat(){ const h = new Date().getHours() + new Date().getMinutes()/60, hs = [0, 6].includes(new Date().getDay());
@@ -31541,6 +31540,7 @@ window.firsatPuaniApp = z => { if(typeof window.firsatPuani !== "function") retu
 { const eski = v712Yukle; v712Yukle = async function(){ try{ await Promise.race([v714Rejim(), new Promise(r => setTimeout(r, 8000))]); }catch(e){} return eski.apply(this, arguments); }; }
 setInterval(() => { try{ if(!V712.yuk && document.querySelector("#rdKutu > .v712")) v712Ciz(); }catch(e){} }, 30000);   /* v7.23: "x dk önce" yazısı canlı kalsın */
 </script>
+<script src="bot/av-cekirdek.js?v=747"></script>
 <script src="docs/firsat-motoru.js?v=1"></script>
 <script src="docs/olasilik-motoru.js?v=1"></script>
 <script>

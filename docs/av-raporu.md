@@ -49,7 +49,14 @@ Kullanıcının gözlemi: JASMY/TL Midas'ta günde 22 bin ₺ dönüyor, fiyat a
 
 Bu şartlar Midas'ın kendi tahtasını değil Binance'in TL paritesini ölçüyor. JASMY bunun sınırını gösteriyor: Midas'ta 22 bin ₺, Binance TL paritesinde 2M ₺'nin üstünde; ciro şartından geçti, yalnızca adım şartına takıldı. Midas'ta alıma kapalı coin (SAND) hiçbir veriden görülemiyor; kartta "Midas'ta yok" diye işaretlenirse bot da o coini atlar.
 
-## Uygulamadaki v740Tur ile farklar
+## v7.47: tek beyin, duvar kalıcılığı, saat satırı
+
+- **Tek beyin:** uygulamadaki `v740Tur` artık `bot/av-cekirdek.js`'i (tarayıcıda `window.AVC`) kullanıyor. Aşağıdaki tabloda yazan farklar kapandı: 💰 hedefi ilk ağır satıcı kümesi (yoksa +%8), defter 1000 kademe ve ±%3, duvar %0,5'lik kova + büyüklük şartı, ek korumalar uygulamada da geçerli. Uygulama defteri yalnızca akış ön elemesini, TL tahtasını ve Midas'ı geçen coinler için çeker (dakikada en fazla 15).
+- **Duvar kalıcılığı:** alıcı duvarı en az 10 dk önceki bir taramada da aynı ±%0,5 bölgede görülmüş olmalı. 💰 için şart, 🚂 için bilgi satırı; hedefteki satıcı kümesi için de bilgi satırı. Bot 15 dk'da bir taradığı için bir 💰 en erken ikinci turda yanar (yaklaşık 15 dk gecikme). `tools/av.cjs` tek fotoğraf çektiği için kalıcılığı ölçemez, geçti sayar; oradaki sayı üst sınırdır.
+- **Saat satırı:** TR 03–09 iyi, 15:00–19:30 riskli, hafta sonu notu. Bilgi satırı, eleme değil.
+- **Kalan fark:** uygulamada günlük hacim USDT + TL paritelerinin toplamı, botta yalnızca USDT paritesi. Uygulamada akış ölçüleri `v658Veri`'den gelir (hacim katı önceki 24 saatlik mumların ortalamasına göre; botta 24s ticker'dan). Eşik kenarındaki coinlerde iki taraf farklı sonuç verebilir.
+
+## Uygulamadaki v740Tur ile farklar (v7.46'ya kadar; v7.47'de kapandı)
 
 Bot ve araçlar şartnamedeki tanımı uyguluyor; uygulama (index.html) aynı eşikleri farklı ölçümle kullanıyor. Uygulamaya dokunulmadı.
 

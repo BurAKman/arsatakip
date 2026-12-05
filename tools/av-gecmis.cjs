@@ -44,7 +44,7 @@ function ozet(ad, L){ if(!L.length){ console.log(`  ${ad.padEnd(34)} n=0`); retu
       if(i % 16 === (b.charCodeAt(0) + b.length) % 16 && temiz){ const y = sim(A, i, .035, .07, 48); if(y) TAB.kucuk.push({ ...y, ...ek() });
         if(qv >= AV.ESIK.hacimTren){ const x = sim(A, i, .06, .10, 48); if(x){ TAB.hepsi.push({ ...x, ...ek() }); if(g.dus30 >= AV.ESIK.dip.dus30 && g.altC) TAB.dipYapi.push({ ...x, ...ek() }); } } }
       if(!temiz || m.al == null || m.al < AV.ESIK.kucuk.al) continue;
-      const kr = AV.karar(m, g, null), gec = L => L.every(x => x.ok !== false);   // defter sartlari null (bilinmiyor) -> sadece olculebilenler
+      const kr = AV.karar(m, g, null), gec = L => L.every(x => x.bilgi || x.ok !== false);   // defter sartlari null (bilinmiyor) -> sadece olculebilenler
       for(const [ad, L] of [["dip", kr.dipL], ["alim", kr.alimL]]){ if(!gec(L)) continue; ES[ad].set(t, (ES[ad].get(t) || 0) + 1); if(i - son[ad] < BEKLE) continue; son[ad] = i;
         const o = { ...ek(), m:{ al:m.al, k:m.k, dip24:m.dip24, dus30:g.dus30 }, C:{} }; for(const st of [.04, .06, .08]) for(const hd of [.06, .10, .15]) o.C[st + "|" + hd] = sim(A, i, st, hd, 48); o.C24 = sim(A, i, .06, .10, 24); if(o.C["0.06|0.1"]) SIN[ad].push(o); }
       if(i - son.akis >= BEKLE && qv >= AV.ESIK.hacimMin){ son.akis = i; const x = sim(A, i, .035, .07, 48); if(x) SIN.akis.push({ ...x, ...ek() }); } } });
