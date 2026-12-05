@@ -26,7 +26,7 @@ function eski740(m, g, d, kr){ if(kr.elendi || !d || m.al == null || d.dr == nul
   for(const x of Sn.sort((a, b) => (a.kr.tur === b.kr.tur ? b.m.al - a.m.al : a.kr.tur === "tren" ? -1 : 1))){ const p = x.kr.plan;
     console.log(`${AV.EMOJI[x.kr.tur]} ${x.kr.alt.toUpperCase()} · ${sat(x)}`); console.log(`     GIRIS ${Tl(p.giris)} · STOP ${Tl(p.stop)} (-${P(p.risk)}${p.duvar ? ", duvar " + Tl(p.duvar) + " / " + Math.round(p.duvarV/1e3) + "k$" : ""}) · HEDEF ${Tl(p.hedef)} (+${P(p.hp)}) · kar/risk ${p.oran.toFixed(1)}`);
     console.log("     " + x.kr.kontrol.map(k => `${k.ok ? "✓" : "✗"} ${k.ad} [${k.deger}]`).join(" · ")); }
-  const yakin = (ad, anahtar, liste) => { const Y = R.filter(x => !x.kr.tur && !x.kr.elendi && x.kr.eksik[anahtar] === 1).sort((a, b) => (b.m.al || 0) - (a.m.al || 0)); console.log(`--- ${ad}: tek şartı eksik ${Y.length} coin ---`);
+  const yakin = (ad, anahtar, liste) => { const Y = R.filter(x => !x.kr.tur && !x.kr.elendi && x.d && x.kr.eksik[anahtar] === 1).sort((a, b) => (b.m.al || 0) - (a.m.al || 0)); console.log(`--- ${ad}: tek şartı eksik ${Y.length} coin ---`);
     Y.slice(0, 10).forEach(x => console.log(`  ${sat(x)}\n      eksik: ${x.kr[liste].filter(k => k.ok !== true).map(k => `${k.ad} [${k.deger}]`).join("; ")}`)); };
   yakin("🚂 dip toplama", "dip", "dipL"); yakin("🚂 güçlü alım", "alim", "alimL"); yakin("💰 küçük kâr", "kucuk", "kL");
   // dagilim: hangi sart kac coini eliyor (esiklerin ne kadar siki oldugunu gormek icin)
