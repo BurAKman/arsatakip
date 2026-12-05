@@ -905,7 +905,7 @@ async function bulutRadar(eskiDurum){ const B = BULUT = { gor:{}, satGor:{}, tep
       if(neden){ B.satGor[o.b + "|" + o.t] = simdi; sat.push({ b:o.b, neden, kz:+(kz*100).toFixed(1), tl:o.tl, bulut:1 }); } }
     // v7.37 GECE IZLEME (5 Ara 2026, kullanici uyurken): sabit seviyeler; her seviye 6 saatte bir bildirim. Gate coinleri gate API'den.
     try{ B.izUy = B.izUy || {}; for(const k of Object.keys(B.izUy)) if(simdi - B.izUy[k] > 6*3600000) delete B.izUy[k];
-      const IZ = [ { b:"EVAA", gate:1, alt:[[31, "31 stop (bugünkü kırılım): 15 dk kapanış altındaysa SAT"]], ust:[[38.5, "38,5 başa baş: 18 adet SAT"], [42, "42: 18 adet SAT"], [45, "45: kalan 18 adeti SAT"]] },
+      const IZ = [ { b:"EVAA", gate:1, alt:[[31, "31 stop (96 adet, ortalama 36,88): 15 dk kapanış altındaysa SAT"]], ust:[[38.3, "38,3: 32 adet SAT, kalanın stopunu 36,9 başa başa çek"], [42, "42: 32 adet SAT"], [45, "45: kalan 32 adeti SAT"]] },
         { b:"ALGO", alt:[[4.74, "4,74 stop kırıldı (4,78 duvarı gitti; maliyet 5,091, 646 adet): 15 dk kapanış altındaysa SAT"]], ust:[[5.65, "5,65 1. hedef: yarısını sat"], [5.95, "5,95 2. hedef: kalanı sat"]] } ];
       for(const z of IZ){ let f = null;
         if(z.gate){ try{ const j = await jget(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${z.b}_USDT`); f = +j?.[0]?.last*UT; }catch(e){} } else if(FY[z.b]?.f > 0) f = FY[z.b].f*UT;
