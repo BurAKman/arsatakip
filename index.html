@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.43";
+const SURUM_MORDOR = "v 7.44";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31369,12 +31369,21 @@ function v726Ozet(z){ try{ const { o, a, d, p, r } = z, f = a.f || d.f, tl = v =
   return `<div class="v726">${M.map(x => `<p>${x}</p>`).join("")}<p class="v726K">${son}</p></div>`; }catch(e){ return ""; } }
 { const st = document.createElement("style"); st.textContent = `.v726{background:rgba(255,255,255,.035);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px;line-height:1.45}.v726 p{margin:2px 0}.v726K{margin-top:5px!important;padding-top:5px;border-top:1px solid rgba(255,255,255,.08)}`; document.head.appendChild(st); }
 /* v7.30 BINANCE KORUMA: 429/418 gelince api.binance.com'a istek kesilir (Retry-After kadar), o sürede piyasa verisi data-api.binance.vision aynasından okunur. 418 = IP geçici ban; üstüne gitmek banı uzatır. */
-(function(){ if(window.__v730) return; window.__v730 = 1; const of = window.fetch.bind(window); let ban = 0; try{ ban = +localStorage.getItem("v730Ban") || 0; }catch(e){}
+(function(){ if(window.__v730) return; window.__v730 = 1; const of = window.fetch.bind(window); let ban = 0, dur = 0; try{ ban = +localStorage.getItem("v730Ban") || 0; }catch(e){}
+  /* v7.44: Binance IP banini (418) uzatmamak icin: ban suresince HIC istek atma (yedek adres de ayni IP banini paylasiyor), dakikalik agirlik 700'u gecince dakika dolana kadar bekle. */
   window.v730Ban = () => Math.max(0, ban - Date.now());
-  window.fetch = async function(u, o){ let url = typeof u === "string" ? u : u?.url || "";
-    if(/^https:\/\/api\.binance\.com\/api\/v3\//.test(url)){ if(Date.now() < ban){ url = url.replace("https://api.binance.com", "https://data-api.binance.vision"); return of(url, o); }
-      let r; try{ r = await of(u, o); }catch(e){ ban = Date.now() + 10*60000; try{ localStorage.setItem("v730Ban", ban); }catch(_){} try{ toast("Binance'e ulaşılamadı: 10 dk yedek kaynaktan (data-api.binance.vision) okunuyor"); }catch(_){} return of(url.replace("https://api.binance.com", "https://data-api.binance.vision"), o); }   // v7.43: ag hatasi (engel/kesinti) da yedege gecer
-      if(r.status === 418 || r.status === 429){ const ra = +r.headers.get("Retry-After") || (r.status === 418 ? 600 : 90); ban = Date.now() + ra*1000; try{ localStorage.setItem("v730Ban", ban); }catch(e){} try{ toast(`Binance yavaşla dedi (${r.status}): ${Math.ceil(ra/60)} dk yedek kaynaktan okunuyor`); }catch(e){} return of(url.replace("https://api.binance.com", "https://data-api.binance.vision"), o); } return r; }
+  const yaz = (t, m) => { ban = t; try{ localStorage.setItem("v730Ban", ban); }catch(e){} try{ toast(m); }catch(e){} };
+  const sahte = () => new Response(JSON.stringify({ code:-1003, msg:"v744 ban bekleniyor" }), { status:418, headers:{ "Content-Type":"application/json" } });
+  window.fetch = async function(u, o){ const url = typeof u === "string" ? u : u?.url || "";
+    if(/^https:\/\/(api\.binance\.com|data-api\.binance\.vision)\/api\/v3\//.test(url)){
+      if(Date.now() < ban) return sahte();
+      if(Date.now() < dur) await new Promise(r => setTimeout(r, dur - Date.now() + 200 + Math.random()*800));
+      let r; try{ r = await of(u, o); }catch(e){ yaz(Date.now() + 2*60000, "Binance cevap vermiyor (muhtemelen IP kısıtı): 2 dk bekleniyor"); return sahte(); }
+      const w = +r.headers.get("x-mbx-used-weight-1m") || 0; if(w > 700){ const d = new Date(); dur = Date.now() + (60 - d.getSeconds())*1000; }
+      if(r.status === 418 || r.status === 429){ let bitis = 0; try{ const j = await r.clone().json(); const m = /until (\d{13})/.exec(j.msg || ""); if(m) bitis = +m[1]; }catch(e){}
+        if(!bitis) bitis = Date.now() + (+r.headers.get("Retry-After") || (r.status === 418 ? 300 : 60))*1000;
+        yaz(bitis + 5000, `Binance yavaşla dedi (${r.status}): ${new Date(bitis).toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit" })}'e kadar istek atılmıyor`); }
+      return r; }
     return of(u, o); }; })();
 /* v7.31 TAKİBİMDEKİLER (yeniden): her pozisyonun KENDİ planı var (stop / 1. hedef / 2. hedef, TL). Eski −%7 / +%7 / 96 saat kuralı kalktı.
    Plan ilk kontrolde bir kez kurulur (yeni radar kartından: duvar altı stop + motor hedefi; yoksa −%4 / +%5 / +%8) ve SABİT kalır (stop taşınmaz). ✏️ Plan ile değiştirilir.
