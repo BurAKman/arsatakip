@@ -947,7 +947,7 @@ const AV = require("./av-cekirdek.js");
 /* Binance istek agirligi (IP basi dakikada 6000): botun diger isleri de ayni butceyi kullanir. 5 Ara 09:15 turunda av taramasi butceyi asip sonraki ticker istegini 429'a dusurdu (tur coktu).
    Bu yuzden av kendi isteklerinde kullanilan agirligi (x-mbx-used-weight-1m) okur; 2500'u gecince dakika basina kadar bekler, 429/418 gorurse taramayi o tur BIRAKIR (yeniden denemez). */
 const AVW = { w:0, t:0 };
-const avDakika = async (neden) => { const kalan = 60000 - (Date.now() % 60000) + 1500; console.log(`firsat avi: agirlik ${AVW.w} (${neden}), ${Math.round(kalan/1000)} sn bekleniyor`); await bekle(kalan); AVW.w = 0; };
+const avDakika = neden => AVW.bek || (AVW.bek = (async () => { const kalan = 60000 - (Date.now() % 60000) + 1500; console.log(`firsat avi: agirlik ${AVW.w} (${neden}), ${Math.round(kalan/1000)} sn bekleniyor`); await bekle(kalan); AVW.w = 0; AVW.bek = null; })());   // es zamanli istekler ayni beklemeyi paylasir
 async function avGet(yol){ if(AVW.w > 2500 && Date.now() - AVW.t < 60000) await avDakika("istek oncesi"); const r = await fetch(BN + yol), w = +r.headers.get("x-mbx-used-weight-1m"); if(w > 0){ AVW.w = w; AVW.t = Date.now(); }
   if(r.status === 429 || r.status === 418){ AVW.dur = true; throw new Error("Binance sinir " + r.status); } if(!r.ok) throw new Error(r.status + " " + yol.split("?")[0]); return r.json(); }
 async function avTara(){ const B = BULUT; if(!B) return; const simdi = Date.now(), V = B.av = { gor:{}, acik:[], karne:{}, ...(B.av || {}) }, ALTI = 6*3600000;
