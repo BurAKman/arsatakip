@@ -19,6 +19,7 @@ Evren: Binance'te TL paritesi olan 370 coin → Midas'ta olan, günlük hacmi �
 | 12:11 | tam tarama | 0 | — | 9 (🚂 2 · 💰 7) |
 | 12:18 | tam tarama | 0 | — | 4 (🚂 1 · 💰 3) |
 | 12:30 | bot | 1 (💰 SAND) | — | — |
+| 12:38 | tam tarama (v7.46 TL tahtası şartlarıyla) | 2 (💰 BEAMX, RAY) | — | 12 (🚂 4 · 💰 8) |
 
 12:08'deki 8 sinyal: WLFI, VET, PEPE, SAND, AR, ATOM, APT, CAKE. Hepsinde son bir saatin hacmi günlük ortalamanın 0,2–0,7 katıydı ve "duvar" denen kovalar 5–77 bin $ arasındaydı (VET 5 bin $, ATOM 13 bin $). Bunlar yöntemin tarif ettiği kurulum değil.
 
@@ -34,6 +35,19 @@ Alıcı yüzdesi ölü tahtada çok oynak: üç dakika arayla yapılan iki taram
 | Ölü tahta | 💰 için son 1 saatin cirosu günlük ortalamanın en az yarısı | Hacim 0,3 katken %80 alıcı birkaç bin dolarlık işlemden ibaret. |
 
 İkisi de `bot/av-cekirdek.js` içinde `ESIK.duvarCiro`, `ESIK.duvarMin`, `ESIK.kucukK`. Kontrol listesinde "(ek)" diye görünür. Bu iki eşik bugünkü tek günün verisine bakılarak seçildi; ileriye dönük kayıtla doğrulanmadı.
+
+## TL tahtası şartları (v7.46)
+
+Kullanıcının gözlemi: JASMY/TL Midas'ta günde 22 bin ₺ dönüyor, fiyat adımı %0,78; SAND Midas'ta alıma kapalı. Eklenen şartlar hem uygulamada (`v740Tur`) hem botta:
+
+| Şart | Eşik | Kaynak |
+|---|---|---|
+| Midas/TR tahtası canlı | TL paritesinin günlük cirosu 💰 için ≥2M ₺, 🚂 için ≥5M ₺ | Binance TL paritesi, 24s ticker |
+| Fiyat adımı | adım / fiyat ≤%0,4 (yalnız 💰) | Binance TL paritesi, exchangeInfo |
+
+12:38 taramasında Midas'taki 220 TL paritesinin 22'si 2M ₺ altında, 60'ı 5M ₺ altında kaldı. Fiyat adımı %0,4'ü aşan 12 coin: PHA, JASMY, AMP, APE, EDU, AXL, NEIRO, PNUT, HOME, BREV, FOGO, OPN.
+
+Bu şartlar Midas'ın kendi tahtasını değil Binance'in TL paritesini ölçüyor. JASMY bunun sınırını gösteriyor: Midas'ta 22 bin ₺, Binance TL paritesinde 2M ₺'nin üstünde; ciro şartından geçti, yalnızca adım şartına takıldı. Midas'ta alıma kapalı coin (SAND) hiçbir veriden görülemiyor; kartta "Midas'ta yok" diye işaretlenirse bot da o coini atlar.
 
 ## Uygulamadaki v740Tur ile farklar
 
@@ -106,7 +120,7 @@ Bunlar üst sınır; defter şartları sayıyı düşürür ama ne kadar düşü
 - 24 ve 48 saat sonra 5 dk mumlardan sonuç hesaplanır, `kaynak = avSonuc` satırı yazılır: hangisi önce (hedef / stop / hiçbiri), kaç dakikada, en iyi an, en kötü an, süre sonu kapanışı.
 - Giriş sinyal anındaki fiyat sayılır. Aynı coin 6 saatte bir kaydedilir.
 - Döküm: `gh api -X POST repos/BurAKman/arsatakip/actions/workflows/test.yml/dispatches -f ref=main -f "inputs[t]=av-karne"`. Özet sayaç bot logunda ("firsat avi karne") ve `durum.bulut.av.karne` içinde.
-- İlk kayıt: 5 Ara 12:30, 💰 SAND 1,3998 ₺, stop −%2,4, hedef +%8,0, alıcı %88, defter 2,88, hacim 1,15 kat. Sonucu 6 Ara 12:30'dan sonra belli olur.
+- İlk kayıt: 5 Ara 12:30, 💰 SAND 1,3998 ₺, stop −%2,4, hedef +%8,0, alıcı %88, defter 2,88, hacim 1,15 kat. Sonucu 6 Ara 12:30'dan sonra belli olur. SAND sonradan Midas'ta alıma kapalı çıktı; bu kayıt alınamayacak bir sinyaldir, karnede öyle okunmalı.
 
 Sayaçtaki getiriler masrafsızdır.
 
@@ -114,6 +128,6 @@ Sayaçtaki getiriler masrafsızdır.
 
 - 💰 sinyali tek bir 15 dakikalık alıcı ölçümüne dayanıyor; ölçüm üç dakikada değişebiliyor.
 - Duvarlar çekilebilir (spoof). Tarama anlık fotoğraf; duvarın ne kadar süredir orada olduğuna bakılmıyor.
-- Binance defteri ile Midas tahtası aynı değil; Midas'ta iğne riski (MEGA dersi) bu kayıtta görünmez.
+- Binance defteri ile Midas tahtası aynı değil; Midas'ta iğne riski (MEGA dersi), Midas'ın kendi cirosu ve alıma kapalı coinler bu kayıtta görünmez.
 - Ek koruma eşikleri tek günün verisinden seçildi.
 - Kayıt küçük başlayacak. 0–1 sinyal/tur hızında tür başına 30 sonuç haftalar sürebilir; 🚂 için daha uzun.
