@@ -1,0 +1,132 @@
+"use strict";
+/* FIRSAT AVI cekirdegi (v7.41 esikleri, 5 Ara 2026). Hem bulut botu (bot/piyasa-bot.js) hem araclar (tools/av*.cjs) bunu kullanir;
+   esik degisecekse SADECE burada (ve uygulamadaki v740Tur'da) degisir. Ag istegi yapmaz: saf hesap.
+
+   🚂 BUYUK FIRSAT
+     (a) dip toplama : 30g tepeden >= -%50 · 30g araligin alt ceyregi · alici15 >= %60 · defter±3 >= 1,5 · hacim >= 1,5x · onu >= %6 acik · gunluk hacim >= 3M$
+     (b) guclu alim  : alici15 >= %62 · defter±3 >= 1,5 · hacim >= 3x · gun dibinden <= %10 · onu >= %6 acik · gunluk hacim >= 3M$
+   💰 KUCUK KAR (duvardan duvara): yakin alici duvari · stop duvarin %2 alti, risk <= %3,5 · ilk agir satici kumesine >= +%4 · kar/risk >= 2 · alici15 >= %55 · defter >= 1,3
+   Ortak eleme: Midas'ta yok · hacim < 1M$ · gec (gun dibinden > +%20 ya da son saat > +%8) · dusen bicak (son saat < -%3 ve alici < %45)
+
+   Olcum tanimlari (uygulamadaki v658/v659 ile ayni mantik):
+     alici15 = son 3 adet 5 dk mumda alici (taker buy) cirosu / toplam ciro        hacim (k) = son 12 adet 5 dk mumun cirosu / onceki 23 saatin saatlik ortalamasi
+     defter±3 = fiyatin %3 altina kadar bekleyen alis / %3 ustune kadar bekleyen satis (USDT)
+     alici duvari = fiyatin %0,2-%6 altinda, %0,5'lik kovalarin en buyugu; "duvar" sayilmasi icin kova ortalamasinin >= 1,5 kati
+     agir satici  = fiyatin ustunde %1'lik dilimlerden, ilk 10 dilim ortalamasinin >= 2 kati olan ilk dilim (+%1'den sonra); gunun tepesi de engel sayilir (+%2,5'ten uzaksa) */
+
+const MIDAS = new Set("RITUAL,KGEN,BTC,ETH,USDT,BNB,USDC,XRP,SOL,TRX,HYPE,DOGE,LINK,ADA,XLM,BCH,NEAR,LTC,UNI,AVAX,SUI,HBAR,PYUSD,SHIB,TAO,CRO,OKB,QNT,PAXG,PEPE,AAVE,ENA,ONDO,ASTER,PUMP,MNT,JST,VVV,SKY,DOT,ICP,MORPHO,WLD,ZRO,JUP,ARB,POL,KAS,RENDER,ALGO,LIT,ATOM,INJ,PI,XDC,STX,CAKE,FIL,FLR,ETHFI,WLFI,VET,NEXO,PYTH,RAY,APT,TIA,AERO,KITE,FET,FF,BTT,SEI,PENGU,CRV,SUN,SPX,VIRTUAL,GNO,XPL,TRUMP,STRK,PENDLE,LDO,BONK,IMX,BEAM,GRT,SENT,KAIA,COMP,CFX,OP,FLOKI,JASMY,IOTA,AR,ENS,WIF,THETA,VSN,JTO,TWT,S,XCN,EIGEN,AXS,MANA,NEO,MET,SAND,DEXE,ARIA,CHZ,GRASS,SYRUP,FARTCOIN,1INCH,ORCA,SUPER,PLUME,GALA,APE,EGLD,ZK,ZEN,QTUM,LPT,0G,W,CHIP,RED,DYDX,WAL,HOT,2Z,COW,NMR,ORDI,MINA,ZETA,GPS,SNX,KSM,SKR,QUBIC,SUSHI,IO,AMP,CKB,TURBO,MERL,AXL,ASTR,BIO,ENJ,LINEA,KAITO,ACH,EDU,TRB,ROSE,COAI,BOME,TOSHI,BERA,BRETT,SKYAI,RAVE,MOG,G,SOMI,ACX,ANKR,CSPR,CFG,BARD,MOODENG,NOT,PNUT,RON,MEW,MASK,HUMA,PHA,ARK,STEEM,COTI,REZ,ALLO,BEAT,SOLV,MAGIC,ME,USUAL,UMA,MOVE,LAYER,INIT,CATI,NEIRO,SAHARA,VANA,ZORA,CTSI,SXT,MEME,HOME,SIREN,QANX,AUCTION,METIS,EDEN,SKL,GMT,MANTA,CYBER,ARKM,API3,H,DEGEN,AUDIO,NAORIS,CETUS,AEVO,OGN,WCT,BREV,SHELL,BMT,ZKC,DOGS,ARPA,AIXBT,CORE,ANIME,NEWT,PRL,GOAT,KERNEL,BLUR,LUMIA,SPELL,XAI,RAD,ORDER,CAT,KAT,BASED,TNSR,BLEND,SAPIEN,VINE,RARE,FOGO,DYM,ENSO,ATM,HMSTR,ROBO,ACT,BEL,SAGA,WET,BB,ASR,OPN,BAR,PSG,STORJ,TREE,PORTO,LAZIO,JUV,ZEUS,SCR,CITY,ACM,ELIZAOS,PRCL,BAKE,ACA,TROY,IP,BELIEVE,OM,BNX,OMNI,SLF,EOS".split(","));   // index.html RD_MIDAS_LISTE ile ayni tutulmali
+const MIDAS_ESLE = { MANTRA:"OM", BEAMX:"BEAM" };
+const midasVar = b => MIDAS.has(b) || MIDAS.has(MIDAS_ESLE[b]);
+// sabit paralar, altin, sarilmis coinler ve kullanicinin "park yeri" dedigi buyukler taranmaz
+const HARIC = /^(USDC|USDT|FDUSD|TUSD|USDP|DAI|USD1|USDE|XUSD|BFUSD|PYUSD|EUR|EURI|AEUR|PAXG|XAUT|WBTC|WBETH|BTC|ETH|BNB|SOL)$/;
+
+const ESIK = {
+  hacimMin:1e6, hacimTren:3e6, ciro15Min:5000,           // gunluk ciro ($) · son 15 dk'da en az bu kadar islem yoksa alici yuzdesi gurultudur
+  gecDip:.20, gecSaat:.08, bicakSaat:-.03, bicakAl:.45,
+  dip:{ dus30:.50, ceyrek:.25, al:.60, dr:1.5, k:1.5, yol:.06 },
+  alim:{ al:.62, dr:1.5, k:3, dip24:.10, yol:.06 },
+  kucuk:{ risk:.035, hedef:.04, oran:2, al:.55, dr:1.3, duvarUzak:.03 },
+  stopPay:.02, hedefTren:.10, hedefKucukTavan:.08, riskTaban:.02, riskTavan:.08, duvarKat:1.5, saticiKat:2
+};
+
+/* 24s ticker listesinden on eleme: TL paritesi olan + Midas'ta olan + hacim >= 1M$ + (kabaca) gec kalinmamis */
+function onEleme(T, ek = {}){
+  const TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3))), midasYok = new Set(ek.midasYok || []);
+  return T.filter(x => { if(!/USDT$/.test(x.symbol)) return false; const b = x.symbol.slice(0, -4), f = +x.lastPrice, l = +x.lowPrice;
+    return TRY.has(b) && !HARIC.test(b) && midasVar(b) && !midasYok.has(b) && +x.quoteVolume >= ESIK.hacimMin && f > 0 && l > 0 && f/l - 1 <= ESIK.gecDip; })
+    .map(x => ({ b:x.symbol.slice(0, -4), s:x.symbol, f:+x.lastPrice, l24:+x.lowPrice, h24:+x.highPrice, qv:+x.quoteVolume, ch:+x.priceChangePercent }));
+}
+
+/* 5 dk mumlar (en az 12 adet, sonuncusu acik mum) + ticker -> akis olculeri */
+function akis(M5, t){
+  if(!Array.isArray(M5) || M5.length < 12) return null; const M = M5.slice(-12), q = k => +k[7], tb = k => +k[10];
+  const s1 = M.reduce((a, k) => a + q(k), 0), M3 = M.slice(-3), s15 = M3.reduce((a, k) => a + q(k), 0), a15 = M3.reduce((a, k) => a + tb(k), 0);
+  const f = +M[M.length - 1][4], f1 = +M[0][1], nor = Math.max(t.qv - s1, 0)/23;
+  return { f, s1, s15, al:s15 > 0 ? a15/s15 : null, al1:s1 > 0 ? M.reduce((a, k) => a + tb(k), 0)/s1 : null, d1:f1 > 0 ? f/f1 - 1 : null, k:nor > 0 ? s1/nor : null,
+    dip24:t.l24 > 0 ? f/Math.min(t.l24, f) - 1 : null, h24:Math.max(t.h24 || 0, f), qv:t.qv };
+}
+const gecMi = m => (m.dip24 != null && m.dip24 > ESIK.gecDip) || (m.d1 != null && m.d1 > ESIK.gecSaat);
+const bicakMi = m => m.d1 != null && m.d1 < ESIK.bicakSaat && (m.al ?? .5) < ESIK.bicakAl;
+/* derinlik istemeye deger mi? (akis sartlarinin en gevsegi: kucuk kar) */
+const akisAday = m => !!m && m.al != null && m.al >= ESIK.kucuk.al && m.s15 >= ESIK.ciro15Min && !gecMi(m) && !bicakMi(m);
+
+/* gunluk mumlar (son 30) -> 30g tepe/dip */
+function gunluk(G, f){
+  if(!Array.isArray(G) || G.length < 8) return { h30:null, l30:null, dus30:null, altC:false, gun:Array.isArray(G) ? G.length : 0 };
+  const L = G.slice(-30), h30 = Math.max(f, ...L.map(k => +k[2])), l30 = Math.min(f, ...L.map(k => +k[3]));
+  return { h30, l30, dus30:1 - f/h30, altC:f <= l30 + (h30 - l30)*ESIK.dip.ceyrek, gun:L.length };
+}
+
+/* emir defteri -> denge, alici duvari, ilk agir satici */
+function defter(D, f, h24){
+  if(!D?.bids?.length || !D?.asks?.length) return null;
+  const bids = D.bids.map(([p, q]) => [+p, +p*+q]), asks = D.asks.map(([p, q]) => [+p, +p*+q]);
+  const enAlt = bids[bids.length - 1][0], enUst = asks[asks.length - 1][0], kapA = 1 - enAlt/f, kapS = enUst/f - 1;   // defterin kapsadigi aralik
+  const top = (L, ok) => L.reduce((a, [p, v]) => ok(p) ? a + v : a, 0);
+  const dA = top(bids, p => p >= f*.97), dS = top(asks, p => p <= f*1.03);
+  // alici kovalari: %0,5'lik, fiyatin %0,2 - %6 altinda
+  const kova = []; for(let i = 0; i < 12; i++) kova.push({ v:0, pv:0 });
+  for(const [p, v] of bids){ const u = 1 - p/f; if(u < .002 || u >= .06) continue; const k = kova[Math.min(11, Math.floor(u/.005))]; k.v += v; k.pv += p*v; }
+  const kOrt = kova.reduce((a, k) => a + k.v, 0)/12 || 0, duvarlar = kova.map((k, i) => k.v > 0 ? { p:k.pv/k.v, v:k.v, uz:1 - (k.pv/k.v)/f, kat:kOrt > 0 ? k.v/kOrt : 0 } : null).filter(Boolean).filter(k => k.kat >= ESIK.duvarKat);
+  const yakin = duvarlar.filter(k => k.uz <= ESIK.kucuk.duvarUzak).sort((a, b) => b.v - a.v)[0] || null, buyuk = [...duvarlar].sort((a, b) => b.v - a.v)[0] || null;
+  // satici dilimleri: %1'lik, +%15'e kadar
+  const dil = Array(15).fill(0); for(const [p, v] of asks){ const u = p/f - 1; if(u < 0 || u >= .15) continue; dil[Math.floor(u/.01)] += v; }
+  const sOrt = dil.slice(0, 10).reduce((a, c) => a + c, 0)/10 || 0; let satici = null;
+  for(let i = 1; i < 15; i++) if(sOrt > 0 && dil[i] >= sOrt*ESIK.saticiKat && (i + 1)/100 <= kapS + 1e-9){ satici = { pct:i/100, v:dil[i], kat:dil[i]/sOrt }; break; }
+  const tepe = h24 > f*1.025 ? h24/f - 1 : null;
+  const engel = [satici && { pct:satici.pct, ad:"ağır satıcı" }, tepe != null && { pct:tepe, ad:"günün tepesi" }].filter(Boolean).sort((a, b) => a.pct - b.pct)[0] || null;
+  return { dA, dS, dr:dS > 0 ? dA/dS : null, kapA, kapS, yakin, buyuk, satici, tepe, engel };
+}
+/* defter hesap icin yeterince derin mi? (degilse daha buyuk limitle yeniden istenir) */
+const defterYeterli = d => !!d && d.kapA >= .06 && d.kapS >= .10;
+
+const yz = (v, n = 0) => v == null ? "—" : "%" + (v*100).toFixed(n).replace(".", ",");
+const K = (ad, ok, deger) => ({ ad, ok:ok == null ? null : !!ok, deger });
+
+/* karar: m = akis(), g = gunluk(), d = defter() (d yoksa defter sartlari null = bilinmiyor; gecmis testinde boyle) */
+function karar(m, g, d){
+  const E = ESIK, al = m.al, k = m.k, dr = d ? d.dr : null, engelPct = d ? (d.engel ? d.engel.pct : null) : undefined;
+  const elendi = m.qv < E.hacimMin ? "hacim < 1M$" : m.s15 < E.ciro15Min ? "son 15 dk işlem çok az" : gecMi(m) ? "geç kalınmış" : bicakMi(m) ? "düşen bıçak" : null;
+  const yolOk = d ? (d.kapS >= E.dip.yol ? (engelPct == null || engelPct >= E.dip.yol) : false) : null;   // defter %6'yi kapsamiyorsa "acik" denemez
+  const yolD = d ? (engelPct != null ? "ilk engel +" + yz(engelPct, 1).slice(1) + " (" + d.engel.ad + ")" : d.kapS >= E.dip.yol ? "açık" : "defter kısa") : "—";
+  const drD = dr != null ? dr.toFixed(1).replace(".", ",") + ":1" : "—", kD = k != null ? k.toFixed(1).replace(".", ",") + " kat" : "—", qD = (m.qv/1e6).toFixed(1).replace(".", ",") + "M $";
+  const dipL = [K("30 günlük tepeden en az −%50", g.dus30 != null ? g.dus30 >= E.dip.dus30 : false, g.dus30 != null ? "−" + yz(g.dus30) : "—"), K("30 günlük aralığın alt çeyreği", g.altC, g.l30 ? "dibin +" + yz(m.f/g.l30 - 1) + " üstü" : "—"),
+    K("Alıcı 15 dk ≥%60", al != null && al >= E.dip.al, yz(al)), K("Defter ±%3 ≥1,5", d ? dr != null && dr >= E.dip.dr : null, drD), K("Hacim canlı ≥1,5 kat", k != null && k >= E.dip.k, kD), K("Önü ≥%6 açık", yolOk, yolD), K("Günlük hacim ≥3M $", m.qv >= E.hacimTren, qD)];
+  const alimL = [K("Alıcı 15 dk ≥%62", al != null && al >= E.alim.al, yz(al)), K("Defter ±%3 ≥1,5", d ? dr != null && dr >= E.alim.dr : null, drD), K("Hacim patlaması ≥3 kat", k != null && k >= E.alim.k, kD),
+    K("Erken: gün dibinden ≤%10", m.dip24 != null && m.dip24 <= E.alim.dip24, m.dip24 != null ? "+" + yz(m.dip24, 1) : "—"), K("Önü ≥%6 açık", yolOk, yolD), K("Günlük hacim ≥3M $", m.qv >= E.hacimTren, qD)];
+  // planlar
+  const f = m.f; let pK = null, pT = null;
+  if(d){
+    if(d.yakin){ const stop = d.yakin.p*(1 - E.stopPay), hedef = d.engel ? Math.min(f*(1 + d.engel.pct)*.997, f*(1 + E.hedefKucukTavan)) : f*(1 + E.hedefKucukTavan), risk = 1 - stop/f, hp = hedef/f - 1; pK = { giris:f, stop, hedef, risk, hp, oran:hp/Math.max(risk, .001), duvar:d.yakin.p, duvarV:d.yakin.v }; }
+    { const w = d.buyuk; let stop = w ? w.p*(1 - E.stopPay) : f*.94; stop = Math.min(Math.max(stop, f*(1 - E.riskTavan)), f*(1 - E.riskTaban));
+      const hedef = d.engel && d.engel.pct >= E.dip.yol ? Math.min(f*(1 + d.engel.pct)*.997, f*(1 + E.hedefTren)) : f*(1 + E.hedefTren), risk = 1 - stop/f, hp = hedef/f - 1; pT = { giris:f, stop, hedef, risk, hp, oran:hp/Math.max(risk, .001), duvar:w ? w.p : null, duvarV:w ? w.v : null }; }
+  }
+  const kL = [K("Yakın alıcı duvarı (≤%3 altta)", d ? !!d.yakin : null, d?.yakin ? yz(d.yakin.uz, 1) + " altta" : d ? "yok" : "—"), K("Stop dar: risk ≤%3,5", pK ? pK.risk <= E.kucuk.risk : d ? false : null, pK ? "−" + yz(pK.risk, 1) : "—"),
+    K("İlk ağır satıcıya ≥+%4", pK ? pK.hp >= E.kucuk.hedef : d ? false : null, pK ? "+" + yz(pK.hp, 1) : "—"), K("Kâr/risk ≥2", pK ? pK.oran >= E.kucuk.oran : d ? false : null, pK ? pK.oran.toFixed(1).replace(".", ",") : "—"),
+    K("Alıcı 15 dk ≥%55", al != null && al >= E.kucuk.al, yz(al)), K("Defter ±%3 ≥1,3", d ? dr != null && dr >= E.kucuk.dr : null, drD)];
+  const tam = L => L.every(x => x.ok === true), eksik = L => L.filter(x => x.ok === false).length;
+  let tur = null, alt = null, kontrol = null, plan = null;
+  if(!elendi){
+    if(tam(dipL)){ tur = "tren"; alt = "dip toplama"; kontrol = dipL; plan = pT; }
+    else if(tam(alimL)){ tur = "tren"; alt = "güçlü alım"; kontrol = alimL; plan = pT; }
+    else if(tam(kL)){ tur = "kucuk"; alt = "duvardan duvara"; kontrol = kL; plan = pK; }
+  }
+  return { tur, alt, kontrol, plan, elendi, dipL, alimL, kL, eksik:{ dip:eksik(dipL), alim:eksik(alimL), kucuk:eksik(kL) } };
+}
+
+/* ileriye donuk sonuc: 5 dk mumlar (sinyalden SONRAKI ilk tam mumdan baslar), giris/stop/hedef, kac saat.
+   Ayni mumda ikisi de gorulduyse STOP sayilir (temkinli). kap = sure sonundaki kapanisin girise gore getirisi. */
+function sonuc(M5, e, saat){
+  const bas = Math.ceil(e.t/3e5)*3e5, bit = e.t + saat*36e5, L = (M5 || []).filter(k => +k[0] >= bas && +k[0] < bit); if(!L.length) return null;
+  let ilk = "yok", dk = null, mfe = 0, mae = 0, kap = null;
+  for(const k of L){ const h = +k[2], l = +k[3];
+    if(ilk === "yok"){ if(l <= e.st){ ilk = "stop"; dk = Math.round((+k[0] + 3e5 - e.t)/6e4); } else if(h >= e.hd){ ilk = "hedef"; dk = Math.round((+k[0] + 3e5 - e.t)/6e4); } }
+    mfe = Math.max(mfe, h/e.f - 1); mae = Math.min(mae, l/e.f - 1); kap = +k[4]/e.f - 1; }
+  const r4 = v => +(+v).toFixed(4), getiri = ilk === "hedef" ? e.hd/e.f - 1 : ilk === "stop" ? e.st/e.f - 1 : kap;
+  return { saat, ilk, dk, mfe:r4(mfe), mae:r4(mae), kap:r4(kap), getiri:r4(getiri), mum:L.length };
+}
+
+const tlYaz = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(4);
+const EMOJI = { tren:"🚂", kucuk:"💰" };
+
+module.exports = { MIDAS, midasVar, HARIC, ESIK, onEleme, akis, gecMi, bicakMi, akisAday, gunluk, defter, defterYeterli, karar, sonuc, yz, tlYaz, EMOJI };
