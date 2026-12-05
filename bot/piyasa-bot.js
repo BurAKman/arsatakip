@@ -905,7 +905,7 @@ async function bulutRadar(eskiDurum){ const B = BULUT = { gor:{}, satGor:{}, tep
       if(neden){ B.satGor[o.b + "|" + o.t] = simdi; sat.push({ b:o.b, neden, kz:+(kz*100).toFixed(1), tl:o.tl, bulut:1 }); } }
     // v7.37 GECE IZLEME (5 Ara 2026, kullanici uyurken): sabit seviyeler; her seviye 6 saatte bir bildirim. Gate coinleri gate API'den.
     try{ B.izUy = B.izUy || {}; for(const k of Object.keys(B.izUy)) if(simdi - B.izUy[k] > 6*3600000) delete B.izUy[k];
-      const IZ = [ { b:"EVAA", gate:1, alt:[[25, "25 alıcı duvarı test ediliyor (127,8 adet, maliyet 30,41) · ekleme YOK, izle"], [23, "23 DİPSİZ KUYU SINIRI: Gate 15 dk kapanış 23 altındaysa ÇIK (~-950 TL)"]], ust:[[30.4, "30,4 maliyete geldi (127,8 adet)"], [33.8, "33,8-34: AL-SAT: alıcı zayıfsa ~43 adet sat (~+155 TL), 29-30dan geri al; güçlüyse tut"], [37, "37: ~+840 TL, 37-38 satıcı kümesi"], [40, "40: ANA PARAYI ÇEK (~97 adet sat), ~31 adet bedava kalsın"]] } ];
+      const IZ = [ { b:"EVAA", gate:1, alt:[[25, "25 alıcı duvarı test ediliyor (161,2 adet, maliyet 30,30) · ekleme YOK, izle"], [23, "23 DİPSİZ KUYU SINIRI: Gate 15 dk kapanış 23 altındaysa ÇIK (~-1180 TL)"]], ust:[[30.3, "30,3 maliyete geldi (161,2 adet)"], [33.8, "33,8-34: AL-SAT: alıcı zayıfsa ~54 adet sat (~+135 TL), 29-30dan geri al; güçlüyse tut"], [37, "37: ~+1080 TL, 37-38 satıcı kümesi"], [40, "40: ANA PARAYI ÇEK (~122 adet sat), ~39 adet bedava kalsın"]] } ];
       for(const z of IZ){ let f = null;
         if(z.gate){ try{ const j = await jget(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${z.b}_USDT`); f = +j?.[0]?.last*UT; }catch(e){} } else if(FY[z.b]?.f > 0) f = FY[z.b].f*UT;
         if(!(f > 0)) continue;
