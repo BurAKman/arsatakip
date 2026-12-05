@@ -105,6 +105,28 @@ function kalicilik(G, d, f, simdi){ const E = ESIK, L = (G || []).filter(r => si
 function saatSatir(simdi){ const d = new Date((simdi || Date.now()) + 3*36e5), h = d.getUTCHours() + d.getUTCMinutes()/60, hs = d.getUTCDay() === 0 || d.getUTCDay() === 6, ss = String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
   const iyi = h >= 3 && h < 9, riskli = h >= 15 && h < 19.5; return { ad:"Saat", ok:!riskli, bilgi:true, deger:ss + (iyi ? " · iyi saatler (03–09)" : riskli ? " · riskli saatler (15:00–19:30): az parayla" : " · nötr") + (hs ? " · hafta sonu: hacim düşük" : "") }; }
 
+/* POTANSIYEL KATMANI (v7.48; kullanicinin yontemi: alici artisi tek basina degil, alicinin NEREDE kumelendigi + coinin potansiyeli).
+   BILGI satirlari ve 0-5 mini puan; simdilik hicbir sinyali elemez. Alanlar avSinyal kaydina yazilir ki hangi katmanin kazandirdigi sonra olculsun. Esikler on tanimdir, olculmedi.
+   Girdi: W = haftalik mumlar (<=53, sonuncusu acik hafta), G = gunluk mumlar (<=31, sonuncusu acik gun) ya da gq = gunluk cirolar dizisi, f, qv (son 24s ciro), dus30, kore = { upbit:[...], bithumb:[...] } (KRW pazarlari), b
+   Puan (her biri 1): derin dusus (1y tepeden >= -%60) · 52 haftalik araligin alt ceyregi · haftalikta dipte yatay toplama · ilgi geri geliyor (24s ciro >= 30g ortalamanin 1,5 kati) · Kore KRW pazarinda var */
+const POT = { dus1y:.60, konum:.25, yatayKonum:.35, yatayDaralma:.7, yatayAl:.50, ilgi:1.5 };
+function potansiyel(x){ const f = x.f, W = Array.isArray(x.W) ? x.W.slice(-53) : [], r4 = v => v == null || !Number.isFinite(v) ? null : +v.toFixed(4); let dus1y = null, konum52 = null, yatay = null, daralma = null, alH = null, hafta = W.length;
+  if(W.length >= 8){ const h = Math.max(f, ...W.map(k => +k[2])), l = Math.min(f, ...W.map(k => +k[3])); dus1y = 1 - f/h; konum52 = h > l ? (f - l)/(h - l) : null;
+    const ar = L => { const hh = Math.max(...L.map(k => +k[2])), ll = Math.min(...L.map(k => +k[3])); return ll > 0 ? hh/ll - 1 : null; }, son = W.slice(-3), once = W.slice(-7, -3), q = son.reduce((a, k) => a + +k[7], 0);
+    const aS = ar(son), aO = once.length >= 3 ? ar(once) : null; daralma = aS != null && aO > 0 ? aS/aO : null; alH = q > 0 ? son.reduce((a, k) => a + +k[10], 0)/q : null;
+    yatay = konum52 != null && daralma != null && alH != null ? (konum52 <= POT.yatayKonum && daralma <= POT.yatayDaralma && alH >= POT.yatayAl) : null; }
+  const gq = Array.isArray(x.gq) ? x.gq : Array.isArray(x.G) ? x.G.slice(0, -1).map(k => +k[7]) : [], g30 = gq.slice(-30), ort = g30.length >= 7 ? g30.reduce((a, c) => a + c, 0)/g30.length : 0, ilgi = ort > 0 && x.qv > 0 ? x.qv/ort : null;
+  const up = x.kore?.upbit ? x.kore.upbit.includes(x.b) : null, bh = x.kore?.bithumb ? x.kore.bithumb.includes(x.b) : null, kore = up == null && bh == null ? null : !!(up || bh);
+  const P = [dus1y != null && dus1y >= POT.dus1y, konum52 != null && konum52 <= POT.konum, yatay === true, ilgi != null && ilgi >= POT.ilgi, kore === true], puan = P.filter(Boolean).length;
+  return { puan, hafta, dus30:r4(x.dus30), dus1y:r4(dus1y), konum52:r4(konum52), yatay, daralma:r4(daralma), alH:r4(alH), ilgi:r4(ilgi), upbit:up, bithumb:bh, P }; }
+function potSatir(p){ if(!p) return []; const B = (ad, ok, deger) => ({ ad, ok:ok == null ? null : !!ok, deger, bilgi:true, pot:true }), v = (x, n = 1) => x.toFixed(n).replace(".", ",");
+  return [B("Potansiyel", p.puan >= 3, p.puan + "/5"),
+    B("Tepeden düşüş", p.P[0], `30 gün ${p.dus30 != null ? "−" + yz(p.dus30) : "—"} · 1 yıl ${p.dus1y != null ? "−" + yz(p.dus1y) : "—"}${p.hafta && p.hafta < 40 ? " (" + p.hafta + " haftalık coin)" : ""}`),
+    B("52 haftalık aralıkta yeri", p.P[1], p.konum52 != null ? "dipten " + yz(p.konum52) + " yukarıda" : "—"),
+    B("Haftalıkta dipte yatay toplama", p.P[2], p.daralma != null ? `son 3 hafta aralığı öncekinin ${v(p.daralma)} katı · alıcı ${yz(p.alH)}` : "—"),
+    B("İlgi geri geliyor (hacim / 30 gün ort.)", p.P[3], p.ilgi != null ? v(p.ilgi) + " kat" : "—"),
+    B("Kore (Upbit/Bithumb KRW)", p.P[4], p.upbit == null && p.bithumb == null ? "bilinmiyor" : [p.upbit && "Upbit", p.bithumb && "Bithumb"].filter(Boolean).join(" + ") || "yok")]; }
+
 const yz = (v, n = 0) => v == null ? "—" : "%" + (v*100).toFixed(n).replace(".", ",");
 const K = (ad, ok, deger) => ({ ad, ok:ok == null ? null : !!ok, deger });
 
@@ -114,7 +136,7 @@ function adimlar(info){ const R = {}; for(const s of info?.symbols || []){ if(!/
 /* karar: m = akis(), g = gunluk(), d = defter() (d yoksa defter sartlari null = bilinmiyor; gecmis testinde boyle)
    tr = { qTL: TL paritesinin gunluk TL cirosu, adim: fiyat adimi / TL fiyat } (tr yoksa null = bilinmiyor; canlida verilmezse sinyal cikmaz)
    kal = kalicilik() sonucu (yoksa null = bilinmiyor; canlida verilmezse 💰 cikmaz). bilgi:true satirlar karari etkilemez. */
-function karar(m, g, d, tr, kal, simdi){
+function karar(m, g, d, tr, kal, simdi, pot){
   const E = ESIK, al = m.al, k = m.k, dr = d ? d.dr : null, engelPct = d ? (d.engel ? d.engel.pct : null) : undefined;
   const elendi = m.qv < E.hacimMin ? "hacim < 1M$" : m.s15 < E.ciro15Min ? "son 15 dk işlem çok az" : gecMi(m) ? "geç kalınmış" : bicakMi(m) ? "düşen bıçak" : null;
   const yolOk = d ? (d.kapS >= E.dip.yol ? (engelPct == null || engelPct >= E.dip.yol) : false) : null;   // defter %6'yi kapsamiyorsa "acik" denemez
@@ -125,11 +147,11 @@ function karar(m, g, d, tr, kal, simdi){
     adK = K("Fiyat adımı ≤%0,4", tr ? tr.adim != null && tr.adim <= E.adimKucuk : null, tr?.adim != null ? yz(tr.adim, 2) : "—");
   const kalD = x => x == null ? "duvar yok" : x.ok ? `kalıcı: ${x.n} taramadır, ${x.dk} dk` : x.n > 1 ? `henüz ${x.dk} dk (spoof olabilir)` : "duvar yeni (spoof olabilir)", B = (ad, ok, deger) => ({ ad, ok:ok == null ? null : !!ok, deger, bilgi:true });
   const kalK = K("Alıcı duvarı kalıcı (≥2 tarama, ≥10 dk)", kal ? !!kal.yakin?.ok : null, kal ? kalD(kal.yakin) : "—"), kalT = B("Alıcı duvarı kalıcı", kal ? !!kal.buyuk?.ok : null, kal ? kalD(kal.buyuk) : "—"),
-    kalS = kal && d?.satici ? [B("Hedefteki satıcı kümesi kalıcı", !!kal.satici?.ok, kalD(kal.satici))] : [], saat = saatSatir(simdi);
+    kalS = kal && d?.satici ? [B("Hedefteki satıcı kümesi kalıcı", !!kal.satici?.ok, kalD(kal.satici))] : [], saat = saatSatir(simdi), potL = potSatir(pot);
   const dipL = [K("30 günlük tepeden en az −%50", g.dus30 != null ? g.dus30 >= E.dip.dus30 : false, g.dus30 != null ? "−" + yz(g.dus30) : "—"), K("30 günlük aralığın alt çeyreği", g.altC, g.l30 ? "dibin +" + yz(m.f/g.l30 - 1) + " üstü" : "—"),
-    K("Alıcı 15 dk ≥%60", al != null && al >= E.dip.al, yz(al)), K("Defter ±%3 ≥1,5", d ? dr != null && dr >= E.dip.dr : null, drD), K("Hacim canlı ≥1,5 kat", k != null && k >= E.dip.k, kD), K("Önü ≥%6 açık", yolOk, yolD), K("Günlük hacim ≥3M $", m.qv >= E.hacimTren, qD), trT, kalT, saat];
+    K("Alıcı 15 dk ≥%60", al != null && al >= E.dip.al, yz(al)), K("Defter ±%3 ≥1,5", d ? dr != null && dr >= E.dip.dr : null, drD), K("Hacim canlı ≥1,5 kat", k != null && k >= E.dip.k, kD), K("Önü ≥%6 açık", yolOk, yolD), K("Günlük hacim ≥3M $", m.qv >= E.hacimTren, qD), trT, kalT, saat, ...potL];
   const alimL = [K("Alıcı 15 dk ≥%62", al != null && al >= E.alim.al, yz(al)), K("Defter ±%3 ≥1,5", d ? dr != null && dr >= E.alim.dr : null, drD), K("Hacim patlaması ≥3 kat", k != null && k >= E.alim.k, kD),
-    K("Erken: gün dibinden ≤%10", m.dip24 != null && m.dip24 <= E.alim.dip24, m.dip24 != null ? "+" + yz(m.dip24, 1) : "—"), K("Önü ≥%6 açık", yolOk, yolD), K("Günlük hacim ≥3M $", m.qv >= E.hacimTren, qD), trT, kalT, saat];
+    K("Erken: gün dibinden ≤%10", m.dip24 != null && m.dip24 <= E.alim.dip24, m.dip24 != null ? "+" + yz(m.dip24, 1) : "—"), K("Önü ≥%6 açık", yolOk, yolD), K("Günlük hacim ≥3M $", m.qv >= E.hacimTren, qD), trT, kalT, saat, ...potL];
   // planlar
   const f = m.f; let pK = null, pT = null;
   if(d){
@@ -139,7 +161,7 @@ function karar(m, g, d, tr, kal, simdi){
   }
   const kL = [K("Yakın büyük alıcı duvarı (≤%3 altta)", d ? !!d.yakin : null, d?.yakin ? yz(d.yakin.uz, 1) + " altta, " + Math.round(d.yakin.v/1e3) + " bin $" : d ? "yok (en büyük kova " + Math.round((d.enKova || 0)/1e3) + " bin $)" : "—"), K("Stop dar: risk ≤%3,5", pK ? pK.risk <= E.kucuk.risk : d ? false : null, pK ? "−" + yz(pK.risk, 1) : "—"),
     K("İlk ağır satıcıya ≥+%4", pK ? pK.hp >= E.kucuk.hedef : d ? false : null, pK ? "+" + yz(pK.hp, 1) : "—"), K("Kâr/risk ≥2", pK ? pK.oran >= E.kucuk.oran : d ? false : null, pK ? pK.oran.toFixed(1).replace(".", ",") : "—"),
-    K("Alıcı 15 dk ≥%55", al != null && al >= E.kucuk.al, yz(al)), K("Defter ±%3 ≥1,3", d ? dr != null && dr >= E.kucuk.dr : null, drD), K("Tahta ölü değil: hacim ≥0,5 kat (ek)", k != null && k >= E.kucukK, kD), trK, adK, kalK, ...kalS, saat];
+    K("Alıcı 15 dk ≥%55", al != null && al >= E.kucuk.al, yz(al)), K("Defter ±%3 ≥1,3", d ? dr != null && dr >= E.kucuk.dr : null, drD), K("Tahta ölü değil: hacim ≥0,5 kat (ek)", k != null && k >= E.kucukK, kD), trK, adK, kalK, ...kalS, saat, ...potL];
   const tam = L => L.every(x => x.bilgi || x.ok === true), eksik = L => L.filter(x => !x.bilgi && x.ok === false).length;
   let tur = null, alt = null, kontrol = null, plan = null;
   if(!elendi){
@@ -147,7 +169,7 @@ function karar(m, g, d, tr, kal, simdi){
     else if(tam(alimL)){ tur = "tren"; alt = "güçlü alım"; kontrol = alimL; plan = pT; }
     else if(tam(kL)){ tur = "kucuk"; alt = "duvardan duvara"; kontrol = kL; plan = pK; }
   }
-  return { tur, alt, kontrol, plan, elendi, dipL, alimL, kL, eksik:{ dip:eksik(dipL), alim:eksik(alimL), kucuk:eksik(kL) } };
+  return { tur, alt, kontrol, plan, pot:pot || null, elendi, dipL, alimL, kL, eksik:{ dip:eksik(dipL), alim:eksik(alimL), kucuk:eksik(kL) } };
 }
 
 /* ileriye donuk sonuc: 5 dk mumlar (sinyalden SONRAKI ilk tam mumdan baslar), giris/stop/hedef, kac saat.
@@ -165,6 +187,6 @@ function sonuc(M5, e, saat){
 const tlYaz = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(4);
 const EMOJI = { tren:"🚂", kucuk:"💰" };
 
-const AVC = { MIDAS, midasVar, HARIC, ESIK, adimlar, onEleme, akis, gecMi, bicakMi, akisAday, gunluk, gunlukHL, defter, defterYeterli, duvarKaydi, kalicilik, saatSatir, karar, sonuc, yz, tlYaz, EMOJI };
+const AVC = { MIDAS, midasVar, HARIC, ESIK, adimlar, onEleme, akis, gecMi, bicakMi, akisAday, gunluk, gunlukHL, defter, defterYeterli, duvarKaydi, kalicilik, saatSatir, potansiyel, potSatir, POT, karar, sonuc, yz, tlYaz, EMOJI };
 if(typeof module !== "undefined" && module.exports) module.exports = AVC; else (typeof window !== "undefined" ? window : globalThis).AVC = AVC;
 })();

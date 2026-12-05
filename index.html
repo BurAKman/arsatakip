@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.47";
+const SURUM_MORDOR = "v 7.48";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -30135,7 +30135,7 @@ async function v659Veri(s){ const o = V659[s]; if(o?.t && Date.now() - o.t < 550
     const r = { t:Date.now(), f, A:ilk(al, 3).sort((a, c) => c.p - a.p), S:ilk(sa, 3).sort((a, c) => a.p - c.p), tA:al.reduce((t, x) => t + x.v, 0), tS:sa.reduce((t, x) => t + x.v, 0), h24:Math.max(...HD.map(c => u(c.high_price))), l24:Math.min(...HD.map(c => u(c.low_price))), h7:Math.max(...(GD || HD).map(c => u(c.high_price))), l7:Math.min(...(GD || HD).map(c => u(c.low_price))), kaynak:"Upbit (KRW, ilk 15 kademe)" }; V659[s] = r; return r; }
   const f = +D.bids[0]?.[0] || +H[H.length - 1][4], al = D.bids.map(([p, q]) => ({ p:+p, v:+p*+q })).filter(x => x.p >= f*.85), sa = D.asks.map(([p, q]) => ({ p:+p, v:+p*+q })).filter(x => x.p <= f*1.15);
   const ilk = (L, n) => [...L].sort((a, b) => b.v - a.v).slice(0, n), tA = al.reduce((t, x) => t + x.v, 0), tS = sa.reduce((t, x) => t + x.v, 0);
-  const r = { t:Date.now(), f, A:ilk(al, 3).sort((a, b) => b.p - a.p), S:ilk(sa, 3).sort((a, b) => a.p - b.p), tA, tS, h24:Math.max(...H.map(k => +k[2])), l24:Math.min(...H.map(k => +k[3])), h7:Math.max(...G.slice(-7).map(k => +k[2])), l7:Math.min(...G.slice(-7).map(k => +k[3])), h30:Math.max(...G.slice(-30).map(k => +k[2])), l30:Math.min(...G.slice(-30).map(k => +k[3])), h90:G.length >= 60 ? Math.max(...G.map(k => +k[2])) : null, l90:G.length >= 60 ? Math.min(...G.map(k => +k[3])) : null, gun:G.length };
+  const r = { t:Date.now(), f, A:ilk(al, 3).sort((a, b) => b.p - a.p), S:ilk(sa, 3).sort((a, b) => a.p - b.p), tA, tS, h24:Math.max(...H.map(k => +k[2])), l24:Math.min(...H.map(k => +k[3])), h7:Math.max(...G.slice(-7).map(k => +k[2])), l7:Math.min(...G.slice(-7).map(k => +k[3])), h30:Math.max(...G.slice(-30).map(k => +k[2])), l30:Math.min(...G.slice(-30).map(k => +k[3])), h90:G.length >= 60 ? Math.max(...G.map(k => +k[2])) : null, l90:G.length >= 60 ? Math.min(...G.map(k => +k[3])) : null, gun:G.length, gq:G.slice(-31, -1).map(k => +k[7]) };   /* gq (v7.48): son 30 tam günün cirosu, potansiyel katmanı için */
   V659[s] = r; return r; }
 function v659Html(r, o){ const d$ = v => v >= 1e6 ? (v/1e6).toFixed(1).replace(".", ",") + "M$" : Math.round(v/1e3) + "k$", tl = p => { const v = p*o; return v.toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 6 : v < 100 ? 4 : 2 }) + " ₺"; }, uz = p => { const v = (p/r.f - 1)*100; return `<em>${v >= 0 ? "+" : "−"}%${Math.abs(v).toFixed(1).replace(".", ",")}</em>`; };
   const sat = x => `<span>${tl(x.p)}</span>${uz(x.p)}<b>${d$(x.v)}</b>`;
@@ -31441,7 +31441,7 @@ function v746Yukle(){ if(V746.is || (V746.ad && Date.now() - V746.ad.t < 24*3600
    1000 kademe emir defteri (ağırlık 50; dakikada en fazla 15 coin, yetmezse 5000 kademe en fazla 2) → AVC.defter (%0,5 kovalı duvar + büyüklük şartı, %1 dilimli ağır satıcı, ±%3 denge) → AVC.karar.
    Duvar kalıcılığı: her defter okuması localStorage'a (v747Duvar, son 50 dk) yazılır; duvar ≥10 dk önceki bir taramada da aynı bölgedeyse "kalıcı". 💰 için şart, 🚂 için bilgi satırı.
    💰 hedefi artık sabit +%10 değil: ilk ağır satıcı kümesinin hemen önü (yoksa +%8). Kontrol listesi, plan ve bildirim bu karardan gelir. */
-const V747 = { g:(() => { try{ return rdOku("v747Duvar", {}) || {}; }catch(e){ return {}; } })(), n:0, nd:0, t0:0 };
+const V747 = { g:(() => { try{ return rdOku("v747Duvar", {}) || {}; }catch(e){ return {}; } })(), n:0, nd:0, t0:0, w:{} };   /* w (v7.48): haftalık mum önbelleği (6 saat), potansiyel katmanı */
 async function v747Olc(z){ if(typeof AVC === "undefined") return; const { o, a, d } = z, f = a.f || d.f; if(!(f > 0)) return; v746Yukle(); const now = Date.now(); if(now - V747.t0 > 60000){ V747.t0 = now; V747.n = 0; V747.nd = 0; }
   const m = { f, s1:a.s1 || 0, s15:a.s15 || 0, al:a.a15 ?? null, al1:a.a1 ?? null, d1:a.d1 ?? null, k:a.k ?? null, dip24:d.l24 ? f/Math.min(d.l24, f) - 1 : null, h24:Math.max(d.h24 || 0, f), qv:o.x?.qv || 0 };
   const g = AVC.gunlukHL(d.h30, d.l30, f), ftl = RD.tryf?.[o.b] || null, qTL = RD.tryq?.[o.b] ?? null, adF = V746.ad?.M?.[o.b] || null, tr = { qTL:qTL || 0, adim:adF && ftl ? adF/ftl : null };
@@ -31451,20 +31451,23 @@ async function v747Olc(z){ if(typeof AVC === "undefined") return; const { o, a, 
     try{ D = AVC.defter(await al(1000), f, m.h24, m.qv); if(D && !AVC.defterYeterli(D) && V747.nd < 2){ V747.nd++; D = AVC.defter(await al(5000), f, m.h24, m.qv) || D; } }catch(e){ D = null; }
     if(D){ const G = (V747.g[o.b] || []).filter(r => now - r[0] <= AVC.ESIK.kalSakla*60000); kal = AVC.kalicilik(G, D, f, now); G.push(AVC.duvarKaydi(D, f, now)); V747.g[o.b] = G;
       for(const b of Object.keys(V747.g)) if(!V747.g[b].some(r => now - r[0] <= AVC.ESIK.kalSakla*60000)) delete V747.g[b]; rdYaz("v747Duvar", V747.g); } }
-  z.av = { m, g, d:D, tr, kal, kr:AVC.karar(m, g, D, tr, D ? kal : undefined, now) }; }
+  /* v7.48 POTANSİYEL (bilgi, eleme değil): sadece defteri çekilen adaylar için haftalık mum (ağırlık 2, 6 saat önbellek) → 1 yıl tepeden düşüş, 52 haftalık konum, dipte yatay toplama, ilgi, Kore pazarı; 0–5 puan */
+  let pot = null; if(D){ try{ let W = V747.w[o.b]; if(!W || now - W.t > 6*36e5){ const j = await Promise.race([fetch(`https://api.binance.com/api/v3/klines?symbol=${o.s}&interval=1w&limit=53`).then(r => r.ok ? r.json() : null), new Promise(c => setTimeout(() => c(null), 8000))]); if(Array.isArray(j)){ W = V747.w[o.b] = { t:now, W:j }; } }
+      const H = (typeof v3Dur === "function" ? v3Dur()?.haber : null) || null; pot = AVC.potansiyel({ W:W?.W, gq:d.gq, f, qv:m.qv, dus30:g.dus30, kore:H?.upbitSet || H?.bithumbSet ? { upbit:H.upbitSet || null, bithumb:H.bithumbSet || null } : null, b:o.b }); }catch(e){} }
+  z.av = { m, g, d:D, tr, kal, pot, kr:AVC.karar(m, g, D, tr, D ? kal : undefined, now, pot) }; }
 function v740Tur(z){ try{ const av = z.av, kr = av?.kr; if(!kr || !kr.tur || !kr.plan) return null; const { o } = z, md = typeof rdMidasD === "function" ? rdMidasD(o.b).d : null; if(md === "yok") return null;
   const m = av.m, D = av.d, P = kr.plan, v = (x, n = 1) => x.toFixed(n).replace(".", ","), Y = (x, n = 0) => "%" + v(x*100, n), drS = D?.dr != null ? v(D.dr) + ":1" : "—";
   const neden = kr.alt === "dip toplama" ? `30 günlük tepeden −${Y(av.g.dus30)}, dipte topluyorlar · alıcı ${Y(m.al)} · defter ${drS}` : kr.alt === "güçlü alım" ? `hacim ${v(m.k)} kat · alıcı ${Y(m.al)} · defter ${drS} · gün dibinden +${Y(m.dip24)}`
     : `alıcı duvarı ${Y(D.yakin.uz, 1)} altta (${Math.round(D.yakin.v/1e3)} bin $${av.kal?.yakin?.ok ? ", " + av.kal.yakin.dk + " dk'dır yerinde" : ""}) · ${D.engel ? "ilk engel" : "hedef"} +${Y(P.hp, 1)} · kâr/risk ${v(P.oran)} · alıcı ${Y(m.al)}`;
-  return { tur:kr.tur, alt:kr.alt, neden, kontrol:kr.kontrol, plan:P, kal:av.kal || null }; }catch(e){ return null; } }
+  return { tur:kr.tur, alt:kr.alt, neden, kontrol:kr.kontrol, plan:P, kal:av.kal || null, pot:av.pot || null }; }catch(e){ return null; } }
 function v740Uygula(L){ (L || []).forEach(z => { if(z.t740 !== undefined) return; z.t740 = v740Tur(z); if(z.t740){ z.r.sinif0 = z.r.sinif; z.r.sinif = "GIR"; } else if(z.r.sinif === "GIR"){ z.r.sinif0 = "GIR"; z.r.sinif = "GOZLE"; if(!(z.r.bekle || []).length) z.r.bekle = ["yeni oyunun şartları (büyük fırsat ya da duvardan duvara) henüz tam değil"]; } }); }
 function v740Plan(z){ const t = z.t740; if(!t) return ""; const { o, a, d, p, r } = z, f = a.f || d.f, tl = v => tlx(v, o), Y = v => "%" + (v*100).toFixed(1).replace(".", ","), kotu = r.rejim === "kotu";
   const P = t.plan, giris = P.duvar && P.duvar < f ? Math.min(f, Math.max(P.duvar*1.003, P.stop*1.005)) : f, st = P.stop, h1 = P.hedef, h2 = p?.hB && p.hB > h1*1.01 ? p.hB : (d.h7 && d.h7 > h1*1.02 ? Math.min(d.h7, giris*1.35) : h1*1.06);   /* v7.47: giriş/stop/hedef AVC.karar planından (botla aynı) */
   const riskTL = t.tur === "tren" ? 150 : 60, risk = Math.max(1 - st/giris, .01), boy = Math.min(Math.round(riskTL/risk/100)*100*(kotu ? .5 : 1), t.tur === "tren" ? 5000 : 3000);
   const k1 = boy*(h1/giris - 1), k2 = boy*(h2/giris - 1);
-  return `<div class="v740P ${t.tur}"><div class="v740PU"><b>${t.tur === "tren" ? "🚂 BÜYÜK FIRSAT" : "💰 KÜÇÜK KÂR"}</b><small>${esc(t.alt)} · ${esc(t.neden)}</small></div>
+  return `<div class="v740P ${t.tur}"><div class="v740PU"><b>${t.tur === "tren" ? "🚂 BÜYÜK FIRSAT" : "💰 KÜÇÜK KÂR"}${t.pot ? ` <span class="v702M ${t.pot.puan >= 3 ? "art" : ""}" title="Potansiyel: derin düşüş, 52 haftalık dip bölgesi, haftalıkta yatay toplama, ilgi geri geliyor, Kore pazarı (bilgi; eleme değil)">Potansiyel ${t.pot.puan}/5</span>` : ""}</b><small>${esc(t.alt)} · ${esc(t.neden)}</small></div>
     <div class="v740PG"><span><small>Giriş</small><b>${tl(giris)}</b><i>${P.duvar && P.duvar < f ? "alıcı duvarının önü (limit)" : "şimdiki fiyat"}</i></span><span><small>Stop</small><b class="az">${tl(st)}</b><i>−${Y(1 - st/giris)} · duvarın altı, 15 dk kapanış</i></span><span><small>1. hedef</small><b class="art">${tl(h1)}</b><i>+${Y(h1/giris - 1)} · ${t.tur === "tren" ? "yarısını sat" : "hepsini sat"}</i></span>${t.tur === "tren" ? `<span><small>2. hedef</small><b class="art">${tl(h2)}</b><i>+${Y(h2/giris - 1)} · kalanı, stop başa başta</i></span>` : ""}</div>
-    ${t.kontrol ? `<div class="v740K">${t.kontrol.map(x => `<span class="${x.ok ? "art" : x.bilgi ? "sari" : "az"}">${x.ok ? "✓" : x.bilgi ? "⚠" : "✗"} ${esc(x.ad)} <i>${esc(x.deger)}</i></span>`).join("")}</div>` : ""}<div class="v740PA">~<b>${boy.toLocaleString("tr-TR")} ₺</b> ile: risk ~${Math.round(boy*risk)} ₺ · 1. hedefte <b class="art">+${Math.round(k1)} ₺</b>${t.tur === "tren" ? ` · 2. hedefte <b class="art">+${Math.round(k2)} ₺</b>` : ""}${kotu ? ` · <span class="sari">piyasa havası kötü: boyut yarıya indirildi</span>` : ""}</div></div>`; }
+    ${t.kontrol ? `<div class="v740K">${t.kontrol.map(x => `<span class="${x.ok ? "art" : x.pot ? "soluk" : x.bilgi ? "sari" : "az"}">${x.ok ? "✓" : x.pot ? "·" : x.bilgi ? "⚠" : "✗"} ${esc(x.ad)} <i>${esc(x.deger)}</i></span>`).join("")}</div>` : ""}<div class="v740PA">~<b>${boy.toLocaleString("tr-TR")} ₺</b> ile: risk ~${Math.round(boy*risk)} ₺ · 1. hedefte <b class="art">+${Math.round(k1)} ₺</b>${t.tur === "tren" ? ` · 2. hedefte <b class="art">+${Math.round(k2)} ₺</b>` : ""}${kotu ? ` · <span class="sari">piyasa havası kötü: boyut yarıya indirildi</span>` : ""}</div></div>`; }
 function v740Gir(X){ v740Uygula(X); const T = X.filter(z => z.t740?.tur === "tren").sort((a, b) => b.r.puan - a.r.puan), K = X.filter(z => z.t740?.tur === "kucuk").sort((a, b) => (b.t740.plan?.oran || 0) - (a.t740.plan?.oran || 0)), D = X.filter(z => !z.t740);
   const bol = (ikon, ad, alt, L, bos) => `<div class="v740B"><div class="v740BU"><b>${ikon} ${ad} <i>${L.length}</i></b><small>${alt}</small></div>${L.length ? `<div class="v712G">${L.map(v712Kart).join("")}</div>` : `<small class="soluk">${bos}</small>`}</div>`;
   return bol("🚂", "BÜYÜK FIRSAT", "çöküş sonrası dipte toplama ya da güçlü alım patlaması · yarısı 1. hedefte, kalanı koşar", T, "Şu an yok. Çöküp dipte toplanan ya da sağlam alıcının dalan coin çıkınca burada yanar ve telefona bildirim gelir.") + bol("💰", "KÜÇÜK KÂR", "duvardan duvara · alıcı duvarının önünden gir, satıcı duvarının önünde sat · %4–8", K, "Şu an yok. Yakın alıcı duvarı + önü açık + alıcılar önde olan coin çıkınca burada yanar.") + (D.length ? `<div class="v740B"><div class="v740BU"><b>🟢 Diğer GİR</b></div><div class="v712G">${D.map(v712Kart).join("")}</div></div>` : ""); }
@@ -31540,7 +31543,7 @@ window.firsatPuaniApp = z => { if(typeof window.firsatPuani !== "function") retu
 { const eski = v712Yukle; v712Yukle = async function(){ try{ await Promise.race([v714Rejim(), new Promise(r => setTimeout(r, 8000))]); }catch(e){} return eski.apply(this, arguments); }; }
 setInterval(() => { try{ if(!V712.yuk && document.querySelector("#rdKutu > .v712")) v712Ciz(); }catch(e){} }, 30000);   /* v7.23: "x dk önce" yazısı canlı kalsın */
 </script>
-<script src="bot/av-cekirdek.js?v=747"></script>
+<script src="bot/av-cekirdek.js?v=748"></script>
 <script src="docs/firsat-motoru.js?v=1"></script>
 <script src="docs/olasilik-motoru.js?v=1"></script>
 <script>
