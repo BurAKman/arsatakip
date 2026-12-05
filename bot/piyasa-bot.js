@@ -905,10 +905,10 @@ async function bulutRadar(eskiDurum){ const B = BULUT = { gor:{}, satGor:{}, tep
       if(neden){ B.satGor[o.b + "|" + o.t] = simdi; sat.push({ b:o.b, neden, kz:+(kz*100).toFixed(1), tl:o.tl, bulut:1 }); } }
     // v7.37 GECE IZLEME (5 Ara 2026, kullanici uyurken): sabit seviyeler; her seviye 6 saatte bir bildirim. Gate coinleri gate API'den.
     try{ B.izUy = B.izUy || {}; for(const k of Object.keys(B.izUy)) if(simdi - B.izUy[k] > 6*3600000) delete B.izUy[k];
-      const IZ = [ { b:"EVAA", gate:1, alt:[[29.8, "29,8 stop (ortalama 38,48, 54 adet): 15 dk kapanış altındaysa SAT"]], ust:[[38.5, "38,5 başa baş geldi: yarısını SAT"], [45, "45 hedef: kalanı SAT"]] },
-        { b:"ALGO", alt:[[4.88, "4,88 stop kırıldı (maliyet 5,172, 2.000 TL): 15 dk kapanış altındaysa SAT"]], ust:[[5.65, "5,65 1. hedef: yarısını sat"], [5.95, "5,95 2. hedef: kalanı sat"]] },
-        { b:"VANA", alt:[[27.2, "27,2 stop: alıcılar döndü, SAT"]], ust:[[29.0, "29,0 hedef geldi: SAT (limit emrin dolmuş olmalı)"]] },
-        { b:"AAVE", alt:[[3860, "3.860 stop: alıcı duvarı kırıldı, SAT"]], ust:[[4190, "4.190 hedef geldi: SAT (limit emrin dolmuş olmalı)"]] } ];
+      const IZ = [ { b:"EVAA", gate:1, alt:[[28.4, "28,4 stop (Gate; ortalama 38,48, 54 adet): 15 dk kapanış altındaysa SAT"]], ust:[[38.5, "38,5 başa baş geldi: yarısını SAT"], [45, "45 hedef: kalanı SAT"]] },
+        { b:"ALGO", alt:[[4.74, "4,74 stop kırıldı (4,78 duvarı gitti; maliyet 5,172): 15 dk kapanış altındaysa SAT"]], ust:[[5.65, "5,65 1. hedef: yarısını sat"], [5.95, "5,95 2. hedef: kalanı sat"]] },
+        { b:"VANA", alt:[[27.9, "27,9 stop: alıcı duvarı gitti, SAT"]], ust:[[28.95, "28,95: yarısını SAT, kalanı 31,5 limitte"], [31.5, "31,5 hedef: kalanı SAT"]] },
+        { b:"AAVE", alt:[[3840, "3.840 stop: alıcı duvarı kırıldı, SAT"]], ust:[[3950, "3.950–3.985 tepki: SAT, parayı güçlüye aktar"]] } ];
       for(const z of IZ){ let f = null;
         if(z.gate){ try{ const j = await jget(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${z.b}_USDT`); f = +j?.[0]?.last*UT; }catch(e){} } else if(FY[z.b]?.f > 0) f = FY[z.b].f*UT;
         if(!(f > 0)) continue;
