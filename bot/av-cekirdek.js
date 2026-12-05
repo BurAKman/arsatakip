@@ -6,6 +6,7 @@
      (a) dip toplama : 30g tepeden >= -%50 · 30g araligin alt ceyregi · alici15 >= %60 · defter±3 >= 1,5 · hacim >= 1,5x · onu >= %6 acik · gunluk hacim >= 3M$
      (b) guclu alim  : alici15 >= %62 · defter±3 >= 1,5 · hacim >= 3x · gun dibinden <= %10 · onu >= %6 acik · gunluk hacim >= 3M$
    💰 KUCUK KAR (duvardan duvara): yakin alici duvari · stop duvarin %2 alti, risk <= %3,5 · ilk agir satici kumesine >= +%4 · kar/risk >= 2 · alici15 >= %55 · defter >= 1,3
+   TL tahtasi (v7.46): TL paritesinin gunluk cirosu 💰 icin >= 2M TL, 🚂 icin >= 5M TL; 💰 icin fiyat adimi / fiyat <= %0,4
    Ortak eleme: Midas'ta yok · hacim < 1M$ · gec (gun dibinden > +%20 ya da son saat > +%8) · dusen bicak (son saat < -%3 ve alici < %45)
 
    Olcum tanimlari (uygulamadaki v658/v659 ile ayni mantik):
@@ -30,15 +31,18 @@ const ESIK = {
   stopPay:.02, hedefTren:.10, hedefKucukTavan:.08, riskTaban:.02, riskTavan:.08, duvarKat:1.5, saticiKat:2,
   // EK KORUMALAR (v7.41 listesinde yok; 5 Ara Cmt ogle olcumu: bunlarsiz 125 coinin 124'unde "duvar" cikiyor, olu piyasada 8 tane 💰 yaniyordu):
   duvarCiro:1, duvarMin:2e4,   // duvar = en az gunun ortalama 15 dakikalik cirosu kadar VE en az 20 bin $ (5-10 bin $'lik kova duvar degildir, dakikalar icinde yenir)
-  kucukK:.5                    // 💰 icin son 1 saatin cirosu gunluk ortalamanin en az yarisi (olu tahtada alici yuzdesi gurultu)
+  kucukK:.5,                   // 💰 icin son 1 saatin cirosu gunluk ortalamanin en az yarisi (olu tahtada alici yuzdesi gurultu)
+  // v7.46 TL TAHTASI (kullanici, 5 Ara: JASMY/TL gunluk 22 bin TL, fiyat adimi %0,78 -> kucuk kar yurumez). Midas tahtasinin vekili: Binance TL paritesinin gunluk TL cirosu ve fiyat adimi
+  trKucuk:2e6, trTren:5e6, adimKucuk:.004
 };
 
-/* 24s ticker listesinden on eleme: TL paritesi olan + Midas'ta olan + hacim >= 1M$ + (kabaca) gec kalinmamis */
+/* 24s ticker listesinden on eleme: TL paritesi olan + Midas'ta olan + hacim >= 1M$ + (kabaca) gec kalinmamis + TL tahtasi gunluk >= 2M TL */
 function onEleme(T, ek = {}){
-  const TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3))), midasYok = new Set(ek.midasYok || []);
+  const TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3))), midasYok = new Set(ek.midasYok || []), TRQ = {};
+  for(const x of T) if(/TRY$/.test(x.symbol)) TRQ[x.symbol.slice(0, -3)] = { q:+x.quoteVolume || 0, f:+x.lastPrice || 0 };   // TL paritesinin gunluk TL cirosu ve TL fiyati
   return T.filter(x => { if(!/USDT$/.test(x.symbol)) return false; const b = x.symbol.slice(0, -4), f = +x.lastPrice, l = +x.lowPrice;
-    return TRY.has(b) && !HARIC.test(b) && midasVar(b) && !midasYok.has(b) && +x.quoteVolume >= ESIK.hacimMin && f > 0 && l > 0 && f/l - 1 <= ESIK.gecDip; })
-    .map(x => ({ b:x.symbol.slice(0, -4), s:x.symbol, f:+x.lastPrice, l24:+x.lowPrice, h24:+x.highPrice, qv:+x.quoteVolume, ch:+x.priceChangePercent }));
+    return TRY.has(b) && !HARIC.test(b) && midasVar(b) && !midasYok.has(b) && +x.quoteVolume >= ESIK.hacimMin && f > 0 && l > 0 && f/l - 1 <= ESIK.gecDip && (TRQ[b]?.q || 0) >= ESIK.trKucuk; })
+    .map(x => { const b = x.symbol.slice(0, -4); return { b, s:x.symbol, f:+x.lastPrice, l24:+x.lowPrice, h24:+x.highPrice, qv:+x.quoteVolume, ch:+x.priceChangePercent, qTL:TRQ[b].q, ftl:TRQ[b].f }; });
 }
 
 /* 5 dk mumlar (en az 12 adet, sonuncusu acik mum) + ticker -> akis olculeri */
@@ -88,17 +92,24 @@ const defterYeterli = d => !!d && d.kapA >= .06 && d.kapS >= .10;
 const yz = (v, n = 0) => v == null ? "—" : "%" + (v*100).toFixed(n).replace(".", ",");
 const K = (ad, ok, deger) => ({ ad, ok:ok == null ? null : !!ok, deger });
 
-/* karar: m = akis(), g = gunluk(), d = defter() (d yoksa defter sartlari null = bilinmiyor; gecmis testinde boyle) */
-function karar(m, g, d){
+/* exchangeInfo cevabindan TL paritelerinin fiyat adimi: { COIN: tickSize } */
+function adimlar(info){ const R = {}; for(const s of info?.symbols || []){ if(!/TRY$/.test(s.symbol)) continue; const t = +(s.filters || []).find(f => f.filterType === "PRICE_FILTER")?.tickSize; if(t > 0) R[s.symbol.slice(0, -3)] = t; } return R; }
+
+/* karar: m = akis(), g = gunluk(), d = defter() (d yoksa defter sartlari null = bilinmiyor; gecmis testinde boyle)
+   tr = { qTL: TL paritesinin gunluk TL cirosu, adim: fiyat adimi / TL fiyat } (tr yoksa null = bilinmiyor; canlida verilmezse sinyal cikmaz) */
+function karar(m, g, d, tr){
   const E = ESIK, al = m.al, k = m.k, dr = d ? d.dr : null, engelPct = d ? (d.engel ? d.engel.pct : null) : undefined;
   const elendi = m.qv < E.hacimMin ? "hacim < 1M$" : m.s15 < E.ciro15Min ? "son 15 dk işlem çok az" : gecMi(m) ? "geç kalınmış" : bicakMi(m) ? "düşen bıçak" : null;
   const yolOk = d ? (d.kapS >= E.dip.yol ? (engelPct == null || engelPct >= E.dip.yol) : false) : null;   // defter %6'yi kapsamiyorsa "acik" denemez
   const yolD = d ? (engelPct != null ? "ilk engel +" + yz(engelPct, 1).slice(1) + " (" + d.engel.ad + ")" : d.kapS >= E.dip.yol ? "açık" : "defter kısa") : "—";
   const drD = dr != null ? dr.toFixed(1).replace(".", ",") + ":1" : "—", kD = k != null ? k.toFixed(1).replace(".", ",") + " kat" : "—", qD = (m.qv/1e6).toFixed(1).replace(".", ",") + "M $";
+  const mTL = v => v == null ? "—" : v >= 1e6 ? (v/1e6).toFixed(1).replace(".", ",") + "M ₺/gün" : Math.round(v/1e3) + " bin ₺/gün";
+  const trT = K("Midas/TR tahtası canlı (≥5M ₺/gün)", tr ? tr.qTL >= E.trTren : null, mTL(tr?.qTL)), trK = K("Midas/TR tahtası canlı (≥2M ₺/gün)", tr ? tr.qTL >= E.trKucuk : null, mTL(tr?.qTL)),
+    adK = K("Fiyat adımı ≤%0,4", tr ? tr.adim != null && tr.adim <= E.adimKucuk : null, tr?.adim != null ? yz(tr.adim, 2) : "—");
   const dipL = [K("30 günlük tepeden en az −%50", g.dus30 != null ? g.dus30 >= E.dip.dus30 : false, g.dus30 != null ? "−" + yz(g.dus30) : "—"), K("30 günlük aralığın alt çeyreği", g.altC, g.l30 ? "dibin +" + yz(m.f/g.l30 - 1) + " üstü" : "—"),
-    K("Alıcı 15 dk ≥%60", al != null && al >= E.dip.al, yz(al)), K("Defter ±%3 ≥1,5", d ? dr != null && dr >= E.dip.dr : null, drD), K("Hacim canlı ≥1,5 kat", k != null && k >= E.dip.k, kD), K("Önü ≥%6 açık", yolOk, yolD), K("Günlük hacim ≥3M $", m.qv >= E.hacimTren, qD)];
+    K("Alıcı 15 dk ≥%60", al != null && al >= E.dip.al, yz(al)), K("Defter ±%3 ≥1,5", d ? dr != null && dr >= E.dip.dr : null, drD), K("Hacim canlı ≥1,5 kat", k != null && k >= E.dip.k, kD), K("Önü ≥%6 açık", yolOk, yolD), K("Günlük hacim ≥3M $", m.qv >= E.hacimTren, qD), trT];
   const alimL = [K("Alıcı 15 dk ≥%62", al != null && al >= E.alim.al, yz(al)), K("Defter ±%3 ≥1,5", d ? dr != null && dr >= E.alim.dr : null, drD), K("Hacim patlaması ≥3 kat", k != null && k >= E.alim.k, kD),
-    K("Erken: gün dibinden ≤%10", m.dip24 != null && m.dip24 <= E.alim.dip24, m.dip24 != null ? "+" + yz(m.dip24, 1) : "—"), K("Önü ≥%6 açık", yolOk, yolD), K("Günlük hacim ≥3M $", m.qv >= E.hacimTren, qD)];
+    K("Erken: gün dibinden ≤%10", m.dip24 != null && m.dip24 <= E.alim.dip24, m.dip24 != null ? "+" + yz(m.dip24, 1) : "—"), K("Önü ≥%6 açık", yolOk, yolD), K("Günlük hacim ≥3M $", m.qv >= E.hacimTren, qD), trT];
   // planlar
   const f = m.f; let pK = null, pT = null;
   if(d){
@@ -108,7 +119,7 @@ function karar(m, g, d){
   }
   const kL = [K("Yakın büyük alıcı duvarı (≤%3 altta)", d ? !!d.yakin : null, d?.yakin ? yz(d.yakin.uz, 1) + " altta, " + Math.round(d.yakin.v/1e3) + " bin $" : d ? "yok (en büyük kova " + Math.round((d.enKova || 0)/1e3) + " bin $)" : "—"), K("Stop dar: risk ≤%3,5", pK ? pK.risk <= E.kucuk.risk : d ? false : null, pK ? "−" + yz(pK.risk, 1) : "—"),
     K("İlk ağır satıcıya ≥+%4", pK ? pK.hp >= E.kucuk.hedef : d ? false : null, pK ? "+" + yz(pK.hp, 1) : "—"), K("Kâr/risk ≥2", pK ? pK.oran >= E.kucuk.oran : d ? false : null, pK ? pK.oran.toFixed(1).replace(".", ",") : "—"),
-    K("Alıcı 15 dk ≥%55", al != null && al >= E.kucuk.al, yz(al)), K("Defter ±%3 ≥1,3", d ? dr != null && dr >= E.kucuk.dr : null, drD), K("Tahta ölü değil: hacim ≥0,5 kat (ek)", k != null && k >= E.kucukK, kD)];
+    K("Alıcı 15 dk ≥%55", al != null && al >= E.kucuk.al, yz(al)), K("Defter ±%3 ≥1,3", d ? dr != null && dr >= E.kucuk.dr : null, drD), K("Tahta ölü değil: hacim ≥0,5 kat (ek)", k != null && k >= E.kucukK, kD), trK, adK];
   const tam = L => L.every(x => x.ok === true), eksik = L => L.filter(x => x.ok === false).length;
   let tur = null, alt = null, kontrol = null, plan = null;
   if(!elendi){
@@ -134,4 +145,4 @@ function sonuc(M5, e, saat){
 const tlYaz = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(4);
 const EMOJI = { tren:"🚂", kucuk:"💰" };
 
-module.exports = { MIDAS, midasVar, HARIC, ESIK, onEleme, akis, gecMi, bicakMi, akisAday, gunluk, defter, defterYeterli, karar, sonuc, yz, tlYaz, EMOJI };
+module.exports = { MIDAS, midasVar, HARIC, ESIK, adimlar, onEleme, akis, gecMi, bicakMi, akisAday, gunluk, defter, defterYeterli, karar, sonuc, yz, tlYaz, EMOJI };
