@@ -29,18 +29,20 @@ function ozet(ad, L){ if(!L.length){ console.log(`  ${ad.padEnd(34)} n=0`); retu
   const TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3))), S = T.filter(x => /USDT$/.test(x.symbol)).map(x => x.symbol.slice(0, -4)).filter(b => TRY.has(b) && !AV.HARIC.test(b) && AV.midasVar(b));
   const BTC = await mum("BTCUSDT"), btcI = new Map(); if(BTC) for(let i = 0; i < BTC.n; i++) btcI.set(BTC.t[i], i);
   const btc24 = t => { const i = btcI.get(t); return i != null && i >= 96 ? BTC.c[i]/BTC.c[i - 96] - 1 : null; };
-  const SIN = { dip:[], alim:[], akis:[] }, TAB = { hepsi:[], dipYapi:[] }, ES = { dip:new Map(), alim:new Map() };   // ES: ayni 15 dk'da kac coin sarti sagliyor (bekleme suresi olmadan)
+  const SIN = { dip:[], alim:[], akis:[] }, TAB = { hepsi:[], dipYapi:[], kucuk:[] }, ES = { dip:new Map(), alim:new Map() };   // ES: ayni 15 dk'da kac coin sarti sagliyor (bekleme suresi olmadan)
   let coin = 0, mumS = 0; const ORTA = BAS + GUN*864e5/2;
   await havuz(S, 4, async b => { const A = await mum(b + "USDT"); if(!A) return; coin++; mumS += A.n;
     const pq = new Float64Array(A.n + 1); for(let i = 0; i < A.n; i++) pq[i + 1] = pq[i] + A.q[i];
     const l24 = kayan(A.l, 96, false), h24 = kayan(A.h, 96, true), h30 = kayan(A.h, 2880, true), l30 = kayan(A.l, 2880, false), son = { dip:-1e9, alim:-1e9, akis:-1e9 };
-    for(let i = 96*8; i < A.n - 8; i++){ const qv = pq[i + 1] - pq[i - 95]; if(qv < AV.ESIK.hacimMin) continue; const f = A.c[i], s1 = pq[i + 1] - pq[i - 3], s15 = A.q[i], nor = Math.max(qv - s1, 0)/23;
+    for(let i = (A.t[0] > BAS + 864e5 ? 96*8 : 2880); i < A.n - 8; i++){   // veri bastan kesikse ilk 30 gun 30g tepe/dip eksik olur: atlanir (yeni listelenen coinde 8. gunden baslar)
+      const qv = pq[i + 1] - pq[i - 95]; if(qv < AV.ESIK.hacimMin) continue; const f = A.c[i], s1 = pq[i + 1] - pq[i - 3], s15 = A.q[i], nor = Math.max(qv - s1, 0)/23;
       const m = { f, s1, s15, al:s15 > 0 ? A.tb[i]/s15 : null, d1:f/A.o[i - 3] - 1, k:nor > 0 ? s1/nor : null, dip24:f/l24[i] - 1, h24:h24[i], qv };
       const gun = Math.min(30, Math.floor(i/96)), g = { h30:h30[i], l30:l30[i], dus30:1 - f/h30[i], altC:f <= l30[i] + (h30[i] - l30[i])*AV.ESIK.dip.ceyrek, gun };
       const t = A.t[i] + M15, ek = () => { const d = new Date(t + 3*36e5); return { b, t, ilk:t < ORTA, hs:d.getUTCDay() === 0 || d.getUTCDay() === 6, saat:d.getUTCHours(), btc:btc24(A.t[i]) }; };
       const temiz = !AV.gecMi(m) && !AV.bicakMi(m) && s15 >= AV.ESIK.ciro15Min;
       // karsilastirma tabanlari (her 16 mumda bir ornek): (1) hacim >=3M$ ve elenmemis herhangi bir an  (2) dip YAPISI var (-%50, alt ceyrek) ama akis sarti yok
-      if(i % 16 === (b.charCodeAt(0) + b.length) % 16 && qv >= AV.ESIK.hacimTren && temiz){ const x = sim(A, i, .06, .10, 48); if(x){ TAB.hepsi.push({ ...x, ...ek() }); if(g.dus30 >= AV.ESIK.dip.dus30 && g.altC) TAB.dipYapi.push({ ...x, ...ek() }); } }
+      if(i % 16 === (b.charCodeAt(0) + b.length) % 16 && temiz){ const y = sim(A, i, .035, .07, 48); if(y) TAB.kucuk.push({ ...y, ...ek() });
+        if(qv >= AV.ESIK.hacimTren){ const x = sim(A, i, .06, .10, 48); if(x){ TAB.hepsi.push({ ...x, ...ek() }); if(g.dus30 >= AV.ESIK.dip.dus30 && g.altC) TAB.dipYapi.push({ ...x, ...ek() }); } } }
       if(!temiz || m.al == null || m.al < AV.ESIK.kucuk.al) continue;
       const kr = AV.karar(m, g, null), gec = L => L.every(x => x.ok !== false);   // defter sartlari null (bilinmiyor) -> sadece olculebilenler
       for(const [ad, L] of [["dip", kr.dipL], ["alim", kr.alimL]]){ if(!gec(L)) continue; ES[ad].set(t, (ES[ad].get(t) || 0) + 1); if(i - son[ad] < BEKLE) continue; son[ad] = i;
@@ -68,5 +70,5 @@ function ozet(ad, L){ if(!L.length){ console.log(`  ${ad.padEnd(34)} n=0`); retu
     console.log(`  aynı anda yanan coin (defter şartı olmadan üst sınır): 15 dk dilimlerinin %${(V.length/top*100).toFixed(1)}'inde en az 1 · ≥3: %${(d(3)/top*100).toFixed(2)} · ≥6: %${(d(6)/top*100).toFixed(2)} · en çok ${Math.max(0, ...V.map(x => x[1]))} · hafta sonu dilimlerinde en az 1: %${(V.filter(([t]) => hs(t)).length/(top*2/7)*100).toFixed(1)} / hafta içi: %${(V.filter(([t]) => !hs(t)).length/(top*5/7)*100).toFixed(1)}`); }
   console.log("\n=== KARSILASTIRMA TABANLARI (stop -%6 / hedef +%10 / 48s) ==="); ozet("rastgele an (≥3M$, elenmemiş)", TAB.hepsi); ozet("  ilk yarı", TAB.hepsi.filter(o => o.ilk)); ozet("  ikinci yarı", TAB.hepsi.filter(o => !o.ilk));
   ozet("dip yapısı var, akış şartı YOK", TAB.dipYapi); ozet("  ilk yarı", TAB.dipYapi.filter(o => o.ilk)); ozet("  ikinci yarı", TAB.dipYapi.filter(o => !o.ilk));
-  console.log("\n=== 💰 KUCUK KAR icin vekil (duvar verisi yok!): sadece 'alıcı ≥%55, elenmemiş, ≥1M$' · stop -%3,5 / hedef +%7 / 48s ==="); ozet("akış şartı tek başına", SIN.akis); ozet("  hafta sonu", SIN.akis.filter(o => o.hs)); ozet("  hafta içi", SIN.akis.filter(o => !o.hs)); ozet("  alıcı filtresi olmadan aynı çıkış → yok", []);
+  console.log("\n=== 💰 KUCUK KAR icin vekil (duvar verisi yok!): sadece 'alıcı ≥%55, elenmemiş, ≥1M$' · stop -%3,5 / hedef +%7 / 48s ==="); ozet("akış şartı tek başına", SIN.akis); ozet("  hafta sonu", SIN.akis.filter(o => o.hs)); ozet("  hafta içi", SIN.akis.filter(o => !o.hs)); ozet("TABAN: rastgele an, aynı çıkış", TAB.kucuk); ozet("  hafta sonu", TAB.kucuk.filter(o => o.hs)); ozet("  hafta içi", TAB.kucuk.filter(o => !o.hs));
 })();
