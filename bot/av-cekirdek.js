@@ -11,7 +11,8 @@
    Olcum tanimlari (uygulamadaki v658/v659 ile ayni mantik):
      alici15 = son 3 adet 5 dk mumda alici (taker buy) cirosu / toplam ciro        hacim (k) = son 12 adet 5 dk mumun cirosu / onceki 23 saatin saatlik ortalamasi
      defter±3 = fiyatin %3 altina kadar bekleyen alis / %3 ustune kadar bekleyen satis (USDT)
-     alici duvari = fiyatin %0,2-%6 altinda, %0,5'lik kovalarin en buyugu; "duvar" sayilmasi icin kova ortalamasinin >= 1,5 kati
+     alici duvari = fiyatin %0,2-%6 altinda, %0,5'lik kovalarin en buyugu; "duvar" sayilmasi icin kova ortalamasinin >= 1,5 kati,
+                    gunun ortalama 15 dk cirosundan buyuk ve >= 20 bin $ (ek koruma)
      agir satici  = fiyatin ustunde %1'lik dilimlerden, ilk 10 dilim ortalamasinin >= 2 kati olan ilk dilim (+%1'den sonra); gunun tepesi de engel sayilir (+%2,5'ten uzaksa) */
 
 const MIDAS = new Set("RITUAL,KGEN,BTC,ETH,USDT,BNB,USDC,XRP,SOL,TRX,HYPE,DOGE,LINK,ADA,XLM,BCH,NEAR,LTC,UNI,AVAX,SUI,HBAR,PYUSD,SHIB,TAO,CRO,OKB,QNT,PAXG,PEPE,AAVE,ENA,ONDO,ASTER,PUMP,MNT,JST,VVV,SKY,DOT,ICP,MORPHO,WLD,ZRO,JUP,ARB,POL,KAS,RENDER,ALGO,LIT,ATOM,INJ,PI,XDC,STX,CAKE,FIL,FLR,ETHFI,WLFI,VET,NEXO,PYTH,RAY,APT,TIA,AERO,KITE,FET,FF,BTT,SEI,PENGU,CRV,SUN,SPX,VIRTUAL,GNO,XPL,TRUMP,STRK,PENDLE,LDO,BONK,IMX,BEAM,GRT,SENT,KAIA,COMP,CFX,OP,FLOKI,JASMY,IOTA,AR,ENS,WIF,THETA,VSN,JTO,TWT,S,XCN,EIGEN,AXS,MANA,NEO,MET,SAND,DEXE,ARIA,CHZ,GRASS,SYRUP,FARTCOIN,1INCH,ORCA,SUPER,PLUME,GALA,APE,EGLD,ZK,ZEN,QTUM,LPT,0G,W,CHIP,RED,DYDX,WAL,HOT,2Z,COW,NMR,ORDI,MINA,ZETA,GPS,SNX,KSM,SKR,QUBIC,SUSHI,IO,AMP,CKB,TURBO,MERL,AXL,ASTR,BIO,ENJ,LINEA,KAITO,ACH,EDU,TRB,ROSE,COAI,BOME,TOSHI,BERA,BRETT,SKYAI,RAVE,MOG,G,SOMI,ACX,ANKR,CSPR,CFG,BARD,MOODENG,NOT,PNUT,RON,MEW,MASK,HUMA,PHA,ARK,STEEM,COTI,REZ,ALLO,BEAT,SOLV,MAGIC,ME,USUAL,UMA,MOVE,LAYER,INIT,CATI,NEIRO,SAHARA,VANA,ZORA,CTSI,SXT,MEME,HOME,SIREN,QANX,AUCTION,METIS,EDEN,SKL,GMT,MANTA,CYBER,ARKM,API3,H,DEGEN,AUDIO,NAORIS,CETUS,AEVO,OGN,WCT,BREV,SHELL,BMT,ZKC,DOGS,ARPA,AIXBT,CORE,ANIME,NEWT,PRL,GOAT,KERNEL,BLUR,LUMIA,SPELL,XAI,RAD,ORDER,CAT,KAT,BASED,TNSR,BLEND,SAPIEN,VINE,RARE,FOGO,DYM,ENSO,ATM,HMSTR,ROBO,ACT,BEL,SAGA,WET,BB,ASR,OPN,BAR,PSG,STORJ,TREE,PORTO,LAZIO,JUV,ZEUS,SCR,CITY,ACM,ELIZAOS,PRCL,BAKE,ACA,TROY,IP,BELIEVE,OM,BNX,OMNI,SLF,EOS".split(","));   // index.html RD_MIDAS_LISTE ile ayni tutulmali
@@ -26,7 +27,10 @@ const ESIK = {
   dip:{ dus30:.50, ceyrek:.25, al:.60, dr:1.5, k:1.5, yol:.06 },
   alim:{ al:.62, dr:1.5, k:3, dip24:.10, yol:.06 },
   kucuk:{ risk:.035, hedef:.04, oran:2, al:.55, dr:1.3, duvarUzak:.03 },
-  stopPay:.02, hedefTren:.10, hedefKucukTavan:.08, riskTaban:.02, riskTavan:.08, duvarKat:1.5, saticiKat:2
+  stopPay:.02, hedefTren:.10, hedefKucukTavan:.08, riskTaban:.02, riskTavan:.08, duvarKat:1.5, saticiKat:2,
+  // EK KORUMALAR (v7.41 listesinde yok; 5 Ara Cmt ogle olcumu: bunlarsiz 125 coinin 124'unde "duvar" cikiyor, olu piyasada 8 tane 💰 yaniyordu):
+  duvarCiro:1, duvarMin:2e4,   // duvar = en az gunun ortalama 15 dakikalik cirosu kadar VE en az 20 bin $ (5-10 bin $'lik kova duvar degildir, dakikalar icinde yenir)
+  kucukK:.5                    // 💰 icin son 1 saatin cirosu gunluk ortalamanin en az yarisi (olu tahtada alici yuzdesi gurultu)
 };
 
 /* 24s ticker listesinden on eleme: TL paritesi olan + Midas'ta olan + hacim >= 1M$ + (kabaca) gec kalinmamis */
@@ -58,7 +62,7 @@ function gunluk(G, f){
 }
 
 /* emir defteri -> denge, alici duvari, ilk agir satici */
-function defter(D, f, h24){
+function defter(D, f, h24, qv){
   if(!D?.bids?.length || !D?.asks?.length) return null;
   const bids = D.bids.map(([p, q]) => [+p, +p*+q]), asks = D.asks.map(([p, q]) => [+p, +p*+q]);
   const enAlt = bids[bids.length - 1][0], enUst = asks[asks.length - 1][0], kapA = 1 - enAlt/f, kapS = enUst/f - 1;   // defterin kapsadigi aralik
@@ -67,7 +71,8 @@ function defter(D, f, h24){
   // alici kovalari: %0,5'lik, fiyatin %0,2 - %6 altinda
   const kova = []; for(let i = 0; i < 12; i++) kova.push({ v:0, pv:0 });
   for(const [p, v] of bids){ const u = 1 - p/f; if(u < .002 || u >= .06) continue; const k = kova[Math.min(11, Math.floor(u/.005))]; k.v += v; k.pv += p*v; }
-  const kOrt = kova.reduce((a, k) => a + k.v, 0)/12 || 0, duvarlar = kova.map((k, i) => k.v > 0 ? { p:k.pv/k.v, v:k.v, uz:1 - (k.pv/k.v)/f, kat:kOrt > 0 ? k.v/kOrt : 0 } : null).filter(Boolean).filter(k => k.kat >= ESIK.duvarKat);
+  const kOrt = kova.reduce((a, k) => a + k.v, 0)/12 || 0, duvarlar = kova.map((k, i) => k.v > 0 ? { p:k.pv/k.v, v:k.v, uz:1 - (k.pv/k.v)/f, kat:kOrt > 0 ? k.v/kOrt : 0 } : null).filter(Boolean).filter(k => k.kat >= ESIK.duvarKat && k.v >= Math.max(ESIK.duvarMin, (qv || 0)/96*ESIK.duvarCiro));
+  const enKova = Math.max(0, ...kova.slice(0, 6).map(k => k.v));
   const yakin = duvarlar.filter(k => k.uz <= ESIK.kucuk.duvarUzak).sort((a, b) => b.v - a.v)[0] || null, buyuk = [...duvarlar].sort((a, b) => b.v - a.v)[0] || null;
   // satici dilimleri: %1'lik, +%15'e kadar
   const dil = Array(15).fill(0); for(const [p, v] of asks){ const u = p/f - 1; if(u < 0 || u >= .15) continue; dil[Math.floor(u/.01)] += v; }
@@ -75,7 +80,7 @@ function defter(D, f, h24){
   for(let i = 1; i < 15; i++) if(sOrt > 0 && dil[i] >= sOrt*ESIK.saticiKat && (i + 1)/100 <= kapS + 1e-9){ satici = { pct:i/100, v:dil[i], kat:dil[i]/sOrt }; break; }
   const tepe = h24 > f*1.025 ? h24/f - 1 : null;
   const engel = [satici && { pct:satici.pct, ad:"ağır satıcı" }, tepe != null && { pct:tepe, ad:"günün tepesi" }].filter(Boolean).sort((a, b) => a.pct - b.pct)[0] || null;
-  return { dA, dS, dr:dS > 0 ? dA/dS : null, kapA, kapS, yakin, buyuk, satici, tepe, engel };
+  return { dA, dS, dr:dS > 0 ? dA/dS : null, kapA, kapS, yakin, buyuk, enKova, satici, tepe, engel };
 }
 /* defter hesap icin yeterince derin mi? (degilse daha buyuk limitle yeniden istenir) */
 const defterYeterli = d => !!d && d.kapA >= .06 && d.kapS >= .10;
@@ -101,9 +106,9 @@ function karar(m, g, d){
     { const w = d.buyuk; let stop = w ? w.p*(1 - E.stopPay) : f*.94; stop = Math.min(Math.max(stop, f*(1 - E.riskTavan)), f*(1 - E.riskTaban));
       const hedef = d.engel && d.engel.pct >= E.dip.yol ? Math.min(f*(1 + d.engel.pct)*.997, f*(1 + E.hedefTren)) : f*(1 + E.hedefTren), risk = 1 - stop/f, hp = hedef/f - 1; pT = { giris:f, stop, hedef, risk, hp, oran:hp/Math.max(risk, .001), duvar:w ? w.p : null, duvarV:w ? w.v : null }; }
   }
-  const kL = [K("Yakın alıcı duvarı (≤%3 altta)", d ? !!d.yakin : null, d?.yakin ? yz(d.yakin.uz, 1) + " altta" : d ? "yok" : "—"), K("Stop dar: risk ≤%3,5", pK ? pK.risk <= E.kucuk.risk : d ? false : null, pK ? "−" + yz(pK.risk, 1) : "—"),
+  const kL = [K("Yakın büyük alıcı duvarı (≤%3 altta)", d ? !!d.yakin : null, d?.yakin ? yz(d.yakin.uz, 1) + " altta, " + Math.round(d.yakin.v/1e3) + " bin $" : d ? "yok (en büyük kova " + Math.round((d.enKova || 0)/1e3) + " bin $)" : "—"), K("Stop dar: risk ≤%3,5", pK ? pK.risk <= E.kucuk.risk : d ? false : null, pK ? "−" + yz(pK.risk, 1) : "—"),
     K("İlk ağır satıcıya ≥+%4", pK ? pK.hp >= E.kucuk.hedef : d ? false : null, pK ? "+" + yz(pK.hp, 1) : "—"), K("Kâr/risk ≥2", pK ? pK.oran >= E.kucuk.oran : d ? false : null, pK ? pK.oran.toFixed(1).replace(".", ",") : "—"),
-    K("Alıcı 15 dk ≥%55", al != null && al >= E.kucuk.al, yz(al)), K("Defter ±%3 ≥1,3", d ? dr != null && dr >= E.kucuk.dr : null, drD)];
+    K("Alıcı 15 dk ≥%55", al != null && al >= E.kucuk.al, yz(al)), K("Defter ±%3 ≥1,3", d ? dr != null && dr >= E.kucuk.dr : null, drD), K("Tahta ölü değil: hacim ≥0,5 kat (ek)", k != null && k >= E.kucukK, kD)];
   const tam = L => L.every(x => x.ok === true), eksik = L => L.filter(x => x.ok === false).length;
   let tur = null, alt = null, kontrol = null, plan = null;
   if(!elendi){

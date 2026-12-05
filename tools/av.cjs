@@ -8,16 +8,16 @@ let agirlik = 0, istek = 0;
 async function J(u){ for(let i = 0; i < 4; i++){ try{ if(agirlik > 4200){ await bk(15000); agirlik = 0; } const r = await fetch(u); istek++; const w = +r.headers.get("x-mbx-used-weight-1m"); if(w > 0) agirlik = w;
       if(r.ok) return await r.json(); if(r.status === 429 || r.status === 418){ await bk(20000); agirlik = 0; continue; } if(r.status === 400) return null; }catch(e){} await bk(700*(i + 1)); } return null; }
 async function havuz(L, n, f){ const R = []; let i = 0; await Promise.all(Array.from({ length:n }, async () => { while(i < L.length){ const j = i++; try{ R[j] = await f(L[j], j); }catch(e){ R[j] = null; } } })); return R; }
-async function defterAl(s, f, h24){ let d = AV.defter(await J(`${BN}/api/v3/depth?symbol=${s}&limit=1000`), f, h24); if(d && !AV.defterYeterli(d)) d = AV.defter(await J(`${BN}/api/v3/depth?symbol=${s}&limit=5000`), f, h24) || d; return d; }
+async function defterAl(s, f, h24, qv){ let d = AV.defter(await J(`${BN}/api/v3/depth?symbol=${s}&limit=1000`), f, h24, qv); if(d && !AV.defterYeterli(d)) d = AV.defter(await J(`${BN}/api/v3/depth?symbol=${s}&limit=5000`), f, h24, qv) || d; return d; }
 // v7.40 (eski, gevsek) esikler: ayni olcumlerle kac sinyal cikardi?
 function eski740(m, g, d, kr){ if(kr.elendi || !d || m.al == null || d.dr == null) return null; const yol = d.kapS >= .06 && (!d.engel || d.engel.pct >= .06), guclu = m.al >= .58 && d.dr >= 1.3;
   if(guclu && yol && g.dus30 != null && g.dus30 >= .40 && g.altC) return "tren"; if(guclu && m.al >= .60 && m.k >= 3 && m.dip24 <= .12 && yol) return "tren";
-  if(d.yakin){ const st = d.yakin.p*.985, risk = 1 - st/m.f, hedef = d.engel ? m.f*(1 + d.engel.pct)*.997 : m.f*1.08, hp = hedef/m.f - 1; if(risk <= .035 && hp >= .04 && hp/risk >= 1.8 && m.al >= .52 && d.dr >= 1.2) return "kucuk"; } return null; }
+  if(d.enKova > 0){ const st = m.f*.985*.985, risk = 1 - st/m.f, hedef = d.engel ? m.f*(1 + d.engel.pct)*.997 : m.f*1.08, hp = hedef/m.f - 1; if(risk <= .035 && hp >= .04 && hp/risk >= 1.8 && m.al >= .52 && d.dr >= 1.2) return "kucuk"; } return null; }
 (async () => { const bas = Date.now(), T = await J(`${BN}/api/v3/ticker/24hr`); if(!Array.isArray(T)){ console.log("ticker alinamadi"); process.exit(1); }
   const kur = +T.find(x => x.symbol === "USDTTRY").lastPrice, btc = T.find(x => x.symbol === "BTCUSDT"), S = AV.onEleme(T);
   const tumTRY = T.filter(x => /TRY$/.test(x.symbol)).length, gun = new Date(Date.now() + 3*36e5);
   const R = (await havuz(S, 5, async t => { const [M5, G] = await Promise.all([J(`${BN}/api/v3/klines?symbol=${t.s}&interval=5m&limit=12`), J(`${BN}/api/v3/klines?symbol=${t.s}&interval=1d&limit=30`)]); const m = AV.akis(M5, t); if(!m) return null;
-    const g = AV.gunluk(G, m.f), d = await defterAl(t.s, m.f, m.h24), kr = AV.karar(m, g, d); return { ...t, m, g, d, kr, e740:eski740(m, g, d, kr) }; })).filter(Boolean);
+    const g = AV.gunluk(G, m.f), d = await defterAl(t.s, m.f, m.h24, t.qv), kr = AV.karar(m, g, d); return { ...t, m, g, d, kr, e740:eski740(m, g, d, kr) }; })).filter(Boolean);
   const P = v => v == null ? "—" : (v*100).toFixed(1) + "%", Tl = v => AV.tlYaz(v*kur), sat = x => `${x.b.padEnd(8)} ${Tl(x.m.f).padStart(9)} TL · 24s ${x.ch.toFixed(1).padStart(6)}% · alici15 ${P(x.m.al)} · defter ${x.d?.dr != null ? x.d.dr.toFixed(2) : "—"} · hacim ${x.m.k != null ? x.m.k.toFixed(1) : "—"}x · dipten +${P(x.m.dip24)} · son saat ${P(x.m.d1)} · 30g tepeden -${P(x.g.dus30)}${x.g.altC ? " (alt çeyrek)" : ""} · engel ${x.d?.engel ? "+" + P(x.d.engel.pct) : "yok"} · ${(x.qv/1e6).toFixed(1)}M$`;
   const Sn = R.filter(x => x.kr.tur), tren = Sn.filter(x => x.kr.tur === "tren"), kucuk = Sn.filter(x => x.kr.tur === "kucuk");
   console.log(`FIRSAT AVI v7.41 · ${gun.toISOString().slice(0, 16).replace("T", " ")} TR (${["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"][gun.getUTCDay()]}) · kur ${kur} · BTC 24s ${(+btc.priceChangePercent).toFixed(1)}%`);
@@ -34,6 +34,6 @@ function eski740(m, g, d, kr){ if(kr.elendi || !d || m.al == null || d.dr == nul
   console.log(`--- dagilim (${R.length} coin) ---`);
   console.log(`  elenen: ${R.length - O.length} (${["geç kalınmış", "düşen bıçak", "son 15 dk işlem çok az", "hacim < 1M$"].map(n => n + " " + say(x => x.kr.elendi === n)).join(" · ")})`);
   console.log(`  alici15: ≥%55 ${say(x => x.m.al >= .55)} · ≥%60 ${say(x => x.m.al >= .60)} · ≥%62 ${say(x => x.m.al >= .62)} | defter: ≥1,3 ${say(x => x.d?.dr >= 1.3)} · ≥1,5 ${say(x => x.d?.dr >= 1.5)} | hacim: ≥1,5x ${say(x => x.m.k >= 1.5)} · ≥3x ${say(x => x.m.k >= 3)}`);
-  console.log(`  30g tepeden ≥-%50: ${say(x => x.g.dus30 >= .5)} · alt çeyrek: ${say(x => x.g.altC)} · günlük ≥3M$: ${say(x => x.qv >= 3e6)} · önü %6 açık: ${say(x => x.d && x.d.kapS >= .06 && (!x.d.engel || x.d.engel.pct >= .06))} · yakın alıcı duvarı: ${say(x => x.d?.yakin)} · defteri kısa kalan: ${say(x => x.d && !AV.defterYeterli(x.d))} · deftersiz: ${say(x => !x.d)}`);
+  console.log(`  30g tepeden ≥-%50: ${say(x => x.g.dus30 >= .5)} · alt çeyrek: ${say(x => x.g.altC)} · günlük ≥3M$: ${say(x => x.qv >= 3e6)} · önü %6 açık: ${say(x => x.d && x.d.kapS >= .06 && (!x.d.engel || x.d.engel.pct >= .06))} · yakın alıcı duvarı: ${say(x => x.d?.yakin)} · herhangi bir büyük duvar (≤%6): ${say(x => x.d?.buyuk)} · defteri kısa kalan: ${say(x => x.d && !AV.defterYeterli(x.d))} · deftersiz: ${say(x => !x.d)}`);
   console.log(`  alıcı ≥%60 VE defter ≥1,5 birlikte: ${say(x => x.m.al >= .60 && x.d?.dr >= 1.5)} · alıcı ≥%55 VE defter ≥1,3: ${say(x => x.m.al >= .55 && x.d?.dr >= 1.3)}`);
 })();
