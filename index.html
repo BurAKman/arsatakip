@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.41";
+const SURUM_MORDOR = "v 7.42";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31523,5 +31523,13 @@ setInterval(() => { try{ if(!V712.yuk && document.querySelector("#rdKutu > .v712
 </script>
 <script src="docs/firsat-motoru.js?v=1"></script>
 <script src="docs/olasilik-motoru.js?v=1"></script>
+<script>
+// v7.42: PC kalp atisi. PC (telefon degil) acik + kullanici son 20 dk icinde basindaysa 5 dk'da bir "_PC_KALP" yazar; bot bunu gorunce telefona bildirim gondermez.
+(function(){ if(window.__v742) return; window.__v742 = 1; if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return;
+  let son = Date.now(); ["mousemove", "keydown", "mousedown", "wheel", "focus"].forEach(e => window.addEventListener(e, () => son = Date.now(), { passive:true }));
+  async function at(){ try{ if(document.hidden || Date.now() - son > 20*60000 || typeof ME === "undefined" || !ME?.id || typeof sb === "undefined") return; await sb.from("piyasa_analiz").insert({ user_id:ME.id, sembol:"_PC_KALP", kaynak:"pc", veri:{ t:Date.now() } }); }catch(e){} }
+  setTimeout(at, 15000); setInterval(at, 5*60000); document.addEventListener("visibilitychange", () => { if(!document.hidden){ son = Date.now(); at(); } });
+})();
+</script>
 </body>
 </html>
