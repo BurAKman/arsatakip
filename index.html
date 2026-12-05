@@ -4471,7 +4471,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.42";
+const SURUM_MORDOR = "v 7.43";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -31373,7 +31373,8 @@ function v726Ozet(z){ try{ const { o, a, d, p, r } = z, f = a.f || d.f, tl = v =
   window.v730Ban = () => Math.max(0, ban - Date.now());
   window.fetch = async function(u, o){ let url = typeof u === "string" ? u : u?.url || "";
     if(/^https:\/\/api\.binance\.com\/api\/v3\//.test(url)){ if(Date.now() < ban){ url = url.replace("https://api.binance.com", "https://data-api.binance.vision"); return of(url, o); }
-      const r = await of(u, o); if(r.status === 418 || r.status === 429){ const ra = +r.headers.get("Retry-After") || (r.status === 418 ? 600 : 90); ban = Date.now() + ra*1000; try{ localStorage.setItem("v730Ban", ban); }catch(e){} try{ toast(`Binance yavaşla dedi (${r.status}): ${Math.ceil(ra/60)} dk yedek kaynaktan okunuyor`); }catch(e){} return of(url.replace("https://api.binance.com", "https://data-api.binance.vision"), o); } return r; }
+      let r; try{ r = await of(u, o); }catch(e){ ban = Date.now() + 10*60000; try{ localStorage.setItem("v730Ban", ban); }catch(_){} try{ toast("Binance'e ulaşılamadı: 10 dk yedek kaynaktan (data-api.binance.vision) okunuyor"); }catch(_){} return of(url.replace("https://api.binance.com", "https://data-api.binance.vision"), o); }   // v7.43: ag hatasi (engel/kesinti) da yedege gecer
+      if(r.status === 418 || r.status === 429){ const ra = +r.headers.get("Retry-After") || (r.status === 418 ? 600 : 90); ban = Date.now() + ra*1000; try{ localStorage.setItem("v730Ban", ban); }catch(e){} try{ toast(`Binance yavaşla dedi (${r.status}): ${Math.ceil(ra/60)} dk yedek kaynaktan okunuyor`); }catch(e){} return of(url.replace("https://api.binance.com", "https://data-api.binance.vision"), o); } return r; }
     return of(u, o); }; })();
 /* v7.31 TAKİBİMDEKİLER (yeniden): her pozisyonun KENDİ planı var (stop / 1. hedef / 2. hedef, TL). Eski −%7 / +%7 / 96 saat kuralı kalktı.
    Plan ilk kontrolde bir kez kurulur (yeni radar kartından: duvar altı stop + motor hedefi; yoksa −%4 / +%5 / +%8) ve SABİT kalır (stop taşınmaz). ✏️ Plan ile değiştirilir.
