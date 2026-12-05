@@ -56,6 +56,20 @@ Bu şartlar Midas'ın kendi tahtasını değil Binance'in TL paritesini ölçüy
 - **Saat satırı:** TR 03–09 iyi, 15:00–19:30 riskli, hafta sonu notu. Bilgi satırı, eleme değil.
 - **Kalan fark:** uygulamada günlük hacim USDT + TL paritelerinin toplamı, botta yalnızca USDT paritesi. Uygulamada akış ölçüleri `v658Veri`'den gelir (hacim katı önceki 24 saatlik mumların ortalamasına göre; botta 24s ticker'dan). Eşik kenarındaki coinlerde iki taraf farklı sonuç verebilir.
 
+## v7.48: potansiyel katmanı (bilgi, eleme değil)
+
+Beş satır, her biri 1 puan; kartta ve bildirimde "Potansiyel n/5". Hiçbir sinyali elemez; `avSinyal` kaydına `pot` alanı olarak yazılır, karne bu alanlara göre kırılım verir.
+
+| Satır | Tanım (ön tanım, ölçülmedi) |
+|---|---|
+| Tepeden düşüş | 1 yıllık tepeden ≥−%60 (30 günlük düşüş yanında gösterilir) |
+| 52 haftalık aralıkta yeri | alt çeyrek |
+| Haftalıkta dipte yatay toplama | aralığın alt %35'i + son 3 haftanın aralığı önceki 4 haftanınkinin ≤0,7 katı + son 3 haftada alıcı ≥%50 |
+| İlgi geri geliyor | son 24s ciro ≥ 30 günlük ortalamanın 1,5 katı |
+| Kore | Upbit ya da Bithumb KRW pazarında var (botun tuttuğu pazar listesi) |
+
+5 Ara 13:08 taramasında (120 coin, Kore hariç en çok 4 puan): 81 coin 3 puan, 7 coin 4 puan. Derin düşüş 102, alt çeyrek 114, ilgi 100 coinde ✓. Çöküş gününde bu üç satır neredeyse herkeste yanıyor ve ayırt etmiyor; "ilgi" satırı satış hacmini de ilgi sayıyor. Ayırt eden tek satır haftalık yatay toplama: 10 coin (VET, BCH, AMP, OP, APT, ARB, WLD, INIT, MORPHO, WAL).
+
 ## Uygulamadaki v740Tur ile farklar (v7.46'ya kadar; v7.47'de kapandı)
 
 Bot ve araçlar şartnamedeki tanımı uyguluyor; uygulama (index.html) aynı eşikleri farklı ölçümle kullanıyor. Uygulamaya dokunulmadı.
