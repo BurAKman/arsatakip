@@ -909,8 +909,7 @@ async function bulutRadar(eskiDurum){ const B = BULUT = { gor:{}, satGor:{}, tep
         { b:"ALGO", alt:[[4.88, "4,88 stop kırıldı (maliyet 5,172, 2.000 TL): 15 dk kapanış altındaysa SAT"]], ust:[[5.65, "5,65 1. hedef: yarısını sat"], [5.95, "5,95 2. hedef: kalanı sat"]] },
         { b:"EGLD", alt:[[80, "80 altı: planın çıkış seviyesi, SAT"]], ust:[[97.9, "maliyete (97,9) geldi: planın SAT"]] },
         { b:"VANA", alt:[[27.2, "27,2 stop: alıcılar döndü, SAT"]], ust:[[29.0, "29,0 hedef geldi: SAT (limit emrin dolmuş olmalı)"]] },
-        { b:"AAVE", alt:[[3860, "3.860 stop: alıcı duvarı kırıldı, SAT"]], ust:[[4190, "4.190 hedef geldi: SAT (limit emrin dolmuş olmalı)"]] },
-        { b:"FLOKI", ust:[[0.00076, "maliyete geldi: SAT"]] } ];
+        { b:"AAVE", alt:[[3860, "3.860 stop: alıcı duvarı kırıldı, SAT"]], ust:[[4190, "4.190 hedef geldi: SAT (limit emrin dolmuş olmalı)"]] } ];
       for(const z of IZ){ let f = null;
         if(z.gate){ try{ const j = await jget(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${z.b}_USDT`); f = +j?.[0]?.last*UT; }catch(e){} } else if(FY[z.b]?.f > 0) f = FY[z.b].f*UT;
         if(!(f > 0)) continue;
