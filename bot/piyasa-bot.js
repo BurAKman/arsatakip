@@ -971,7 +971,8 @@ async function avTara(kore){ const B = BULUT; if(!B) return; const simdi = Date.
     let pot = null; try{ pot = AV.potansiyel({ W:await avGet(`/api/v3/klines?symbol=${x.s}&interval=1w&limit=53`), G, f:x.m.f, qv:x.qv, dus30:g.dus30, kore:KR, b:x.b }); }catch(e){}   /* v7.48 potansiyel katmani (bilgi; haftalik mum agirlik 2) */
     let d = AV.defter(D, x.m.f, x.m.h24, x.qv);
     if(d && !AV.defterYeterli(d) && derin < 4){ derin++; try{ d = AV.defter(await avGet(`/api/v3/depth?symbol=${x.s}&limit=5000`), x.m.f, x.m.h24, x.qv) || d; }catch(e){} }   // 1000 kademe -%6/+%10'u kapsamiyorsa derin defter
-    const tr = { qTL:x.qTL, adim:AD[x.b] > 0 && x.ftl > 0 ? AD[x.b]/x.ftl : null }, kal = d ? AV.kalicilik(V.duvar[x.b], d, x.m.f, simdi) : undefined;   // v7.47 duvar kaliciligi: onceki turlarda (>=10 dk once) ayni bolgede gorulmus mu
+    let drTL = null; try{ drTL = AV.tlDenge(await avGet(`/api/v3/depth?symbol=${x.b}TRY&limit=500`)); }catch(e){}   // v7.49 Midas/TL defteri (agirlik 5)
+    const tr = { qTL:x.qTL, adim:AD[x.b] > 0 && x.ftl > 0 ? AD[x.b]/x.ftl : null, drTL }, kal = d ? AV.kalicilik(V.duvar[x.b], d, x.m.f, simdi) : undefined;   // v7.47 duvar kaliciligi: onceki turlarda (>=10 dk once) ayni bolgede gorulmus mu
     if(d) (V.duvar[x.b] = (V.duvar[x.b] || []).filter(r => simdi - r[0] <= AV.ESIK.kalSakla*60000)).push(AV.duvarKaydi(d, x.m.f, simdi));
     return { ...x, g, d, tr, kal, pot, kr:AV.karar(x.m, g, d, tr, kal, simdi, pot) }; })).filter(Boolean);
   for(const b of Object.keys(V.duvar)){ V.duvar[b] = V.duvar[b].filter(r => simdi - r[0] <= AV.ESIK.kalSakla*60000); if(!V.duvar[b].length) delete V.duvar[b]; }

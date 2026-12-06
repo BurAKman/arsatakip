@@ -31449,6 +31449,7 @@ async function v747Olc(z){ if(typeof AVC === "undefined") return; const { o, a, 
   if(md !== "yok" && /USDT$/.test(o.s || "") && AVC.akisAday(m) && tr.qTL >= AVC.ESIK.trKucuk && V747.n < 15){ V747.n++;
     const al = lim => Promise.race([fetch(`https://api.binance.com/api/v3/depth?symbol=${o.s}&limit=${lim}`).then(r => r.ok ? r.json() : null), new Promise(c => setTimeout(() => c(null), 9000))]);
     try{ D = AVC.defter(await al(1000), f, m.h24, m.qv); if(D && !AVC.defterYeterli(D) && V747.nd < 2){ V747.nd++; D = AVC.defter(await al(5000), f, m.h24, m.qv) || D; } }catch(e){ D = null; }
+    try{ const j = await Promise.race([fetch(`https://api.binance.com/api/v3/depth?symbol=${o.b}TRY&limit=500`).then(r => r.ok ? r.json() : null), new Promise(c => setTimeout(() => c(null), 8000))]); tr.drTL = AVC.tlDenge ? AVC.tlDenge(j) : null; }catch(e){ tr.drTL = null; }   /* v7.49 Midas/TL defteri ±%3 */
     if(D){ const G = (V747.g[o.b] || []).filter(r => now - r[0] <= AVC.ESIK.kalSakla*60000); kal = AVC.kalicilik(G, D, f, now); G.push(AVC.duvarKaydi(D, f, now)); V747.g[o.b] = G;
       for(const b of Object.keys(V747.g)) if(!V747.g[b].some(r => now - r[0] <= AVC.ESIK.kalSakla*60000)) delete V747.g[b]; rdYaz("v747Duvar", V747.g); } }
   /* v7.48 POTANSİYEL (bilgi, eleme değil): sadece defteri çekilen adaylar için haftalık mum (ağırlık 2, 6 saat önbellek) → 1 yıl tepeden düşüş, 52 haftalık konum, dipte yatay toplama, ilgi, Kore pazarı; 0–5 puan */
