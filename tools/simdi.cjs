@@ -2,7 +2,7 @@
 // Son 1 saat (4 mum) hacmi / onceki 20 mum ortalamasi, son 1s ve 4s degisim, gun dibinden uzaklik, son 1s taker alici %.
 const B = "https://data-api.binance.vision/api/v3";
 const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 400)); } return null; };
-const HARIC = /^(USDC|FDUSD|TUSD|EUR|USDT|BUSD|DAI|PAXG|MOVR|PROM|GNS|MITO|MMT|BTTC|MUBARAK)$/, p = x => (x >= 0 ? "+" : "") + x.toFixed(1) + "%";
+const HARIC = /^(USDC|FDUSD|TUSD|EUR|USDT|BUSD|DAI|PAXG|MOVR|PROM|GNS|MITO|MMT|BTTC|MUBARAK|ERA)$/, p = x => (x >= 0 ? "+" : "") + x.toFixed(1) + "%";
 (async () => {
   const T = (await J(`${B}/ticker/24hr`)) || [], TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3)));
   const U = T.filter(x => /USDT$/.test(x.symbol) && TRY.has(x.symbol.slice(0, -4)) && !HARIC.test(x.symbol.slice(0, -4)) && +x.quoteVolume >= 1e6).map(x => x.symbol.slice(0, -4)), R = [];

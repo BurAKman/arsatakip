@@ -5,7 +5,7 @@
 const B = "https://data-api.binance.vision/api/v3";
 const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 500)); } return null; };
 const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length/2)] : NaN; }, p = x => (x >= 0 ? "+" : "") + x.toFixed(1) + "%";
-const HARIC = /^(USDC|FDUSD|TUSD|EUR|USDT|BUSD|DAI|PAXG|MOVR|PROM|GNS|MITO|MMT|BTTC|MUBARAK)$/;
+const HARIC = /^(USDC|FDUSD|TUSD|EUR|USDT|BUSD|DAI|PAXG|MOVR|PROM|GNS|MITO|MMT|BTTC|MUBARAK|ERA)$/;
 (async () => {
   const T = (await J(`${B}/ticker/24hr`)) || [], TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3)));
   const U = T.filter(x => /USDT$/.test(x.symbol) && TRY.has(x.symbol.slice(0, -4)) && !HARIC.test(x.symbol.slice(0, -4)) && +x.quoteVolume >= 1e6).map(x => x.symbol.slice(0, -4));

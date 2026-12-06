@@ -3,7 +3,7 @@
 // defter +-%3 alis/satis orani, +%2..+%15 arasi satis duvari toplami / +-%3 alis toplami (yol acikligi), gunun dibinden uzaklik.
 const B = "https://data-api.binance.vision/api/v3";
 const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 400)); } return null; };
-const HARIC = /^(USDC|FDUSD|TUSD|EUR|USDT|BUSD|DAI|PAXG|BTC|ETH|BNB|XRP|SOL|TRX|DOGE|ADA|MOVR|PROM|GNS|MITO|MMT|BTTC|MUBARAK)$/, p = x => (x >= 0 ? "+" : "") + x.toFixed(1) + "%";
+const HARIC = /^(USDC|FDUSD|TUSD|EUR|USDT|BUSD|DAI|PAXG|BTC|ETH|BNB|XRP|SOL|TRX|DOGE|ADA|MOVR|PROM|GNS|MITO|MMT|BTTC|MUBARAK|ERA)$/, p = x => (x >= 0 ? "+" : "") + x.toFixed(1) + "%";
 const rsi = c => { let g = 0, l = 0; for(let i = c.length - 14; i < c.length; i++){ const d = c[i] - c[i - 1]; d > 0 ? g += d : l -= d; } return l ? 100 - 100/(1 + g/l) : 100; };
 (async () => {
   const T = (await J(`${B}/ticker/24hr`)) || [], TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3)));
