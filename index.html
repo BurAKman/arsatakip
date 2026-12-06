@@ -31437,7 +31437,7 @@ function v746Yukle(){ if(V746.is || (V746.ad && Date.now() - V746.ad.t < 24*3600
         (j?.symbols || []).forEach(q => { const t = +(q.filters || []).find(x => x.filterType === "PRICE_FILTER")?.tickSize; if(t > 0) M[String(q.symbol).slice(0, -3)] = t; }); }catch(e){} }
     if(Object.keys(M).length){ V746.ad = { t:Date.now(), M }; rdYaz("v746Adim", V746.ad); } })().catch(() => {}).finally(() => { V746.is = false; }); }
 /* v7.47 TEK BEYİN (5 Ara 2026): GİR kararı artık bulut botuyla AYNI kodla verilir: bot/av-cekirdek.js (window.AVC). Eşik değişecekse sadece o dosyada değişir.
-   v747Olc(z): tarama sırasında her coin için akış ölçüleri (v658/v659 verisinden) → akış ön elemesini (alıcı ≥%55, hacim ≥0,5 kat, geç/bıçak değil), TL tahtasını (≥2M ₺) ve Midas'ı geçenlere
+   v747Olc(z): tarama sırasında her coin için akış ölçüleri (v658/v659 verisinden) → akış ön elemesini (alıcı ≥%55, hacim ≥1 kat, alıcı 1 saat ≥%55 (v7.49), geç/bıçak değil), TL tahtasını (≥2M ₺) ve Midas'ı geçenlere
    1000 kademe emir defteri (ağırlık 50; dakikada en fazla 15 coin, yetmezse 5000 kademe en fazla 2) → AVC.defter (%0,5 kovalı duvar + büyüklük şartı, %1 dilimli ağır satıcı, ±%3 denge) → AVC.karar.
    Duvar kalıcılığı: her defter okuması localStorage'a (v747Duvar, son 50 dk) yazılır; duvar ≥10 dk önceki bir taramada da aynı bölgedeyse "kalıcı". 💰 için şart, 🚂 için bilgi satırı.
    💰 hedefi artık sabit +%10 değil: ilk ağır satıcı kümesinin hemen önü (yoksa +%8). Kontrol listesi, plan ve bildirim bu karardan gelir. */

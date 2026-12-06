@@ -28,11 +28,11 @@ const ESIK = {
   gecDip:.20, gecSaat:.08, bicakSaat:-.03, bicakAl:.45,
   dip:{ dus30:.50, ceyrek:.25, al:.60, dr:1.5, k:1.5, yol:.06 },
   alim:{ al:.62, dr:1.5, k:3, dip24:.10, yol:.06 },
-  kucuk:{ risk:.035, hedef:.04, oran:2, al:.55, dr:1.3, duvarUzak:.03 },
+  kucuk:{ risk:.035, hedef:.04, oran:2, al:.55, al1:.55, dr:1.3, duvarUzak:.03 },
   stopPay:.02, hedefTren:.10, hedefKucukTavan:.08, riskTaban:.02, riskTavan:.08, duvarKat:1.5, saticiKat:2,
   // EK KORUMALAR (v7.41 listesinde yok; 5 Ara Cmt ogle olcumu: bunlarsiz 125 coinin 124'unde "duvar" cikiyor, olu piyasada 8 tane 💰 yaniyordu):
   duvarCiro:1, duvarMin:2e4,   // duvar = en az gunun ortalama 15 dakikalik cirosu kadar VE en az 20 bin $ (5-10 bin $'lik kova duvar degildir, dakikalar icinde yenir)
-  kucukK:.5,                   // 💰 icin son 1 saatin cirosu gunluk ortalamanin en az yarisi (olu tahtada alici yuzdesi gurultu)
+  kucukK:1,                    // 💰 icin son 1 saatin cirosu gunluk ortalamanin en az 1 kati (v7.49, kullanici 6 Ara: WIF hacim 0,1x iken GİR yandi; olu tahtada alici yuzdesi gurultu)
   // v7.46 TL TAHTASI (kullanici, 5 Ara: JASMY/TL gunluk 22 bin TL, fiyat adimi %0,78 -> kucuk kar yurumez). Midas tahtasinin vekili: Binance TL paritesinin gunluk TL cirosu ve fiyat adimi
   trKucuk:2e6, trTren:5e6, adimKucuk:.004,
   // v7.47 DUVAR KALICILIGI: duvar onceki bir taramada da (en az 10 dk once) ayni bolgede (alici ±%0,5, satici ±%1) gorulmus olmali; yeni beliren duvar spoof olabilir. 💰 icin sart, 🚂 icin bilgi.
@@ -161,7 +161,7 @@ function karar(m, g, d, tr, kal, simdi, pot){
   }
   const kL = [K("Yakın büyük alıcı duvarı (≤%3 altta)", d ? !!d.yakin : null, d?.yakin ? yz(d.yakin.uz, 1) + " altta, " + Math.round(d.yakin.v/1e3) + " bin $" : d ? "yok (en büyük kova " + Math.round((d.enKova || 0)/1e3) + " bin $)" : "—"), K("Stop dar: risk ≤%3,5", pK ? pK.risk <= E.kucuk.risk : d ? false : null, pK ? "−" + yz(pK.risk, 1) : "—"),
     K("İlk ağır satıcıya ≥+%4", pK ? pK.hp >= E.kucuk.hedef : d ? false : null, pK ? "+" + yz(pK.hp, 1) : "—"), K("Kâr/risk ≥2", pK ? pK.oran >= E.kucuk.oran : d ? false : null, pK ? pK.oran.toFixed(1).replace(".", ",") : "—"),
-    K("Alıcı 15 dk ≥%55", al != null && al >= E.kucuk.al, yz(al)), K("Defter ±%3 ≥1,3", d ? dr != null && dr >= E.kucuk.dr : null, drD), K("Tahta ölü değil: hacim ≥0,5 kat (ek)", k != null && k >= E.kucukK, kD), trK, adK, kalK, ...kalS, saat, ...potL];
+    K("Alıcı 15 dk ≥%55", al != null && al >= E.kucuk.al, yz(al)), K("Alıcı 1 saat ≥%55 (v7.49)", m.al1 != null && m.al1 >= E.kucuk.al1, yz(m.al1)), K("Defter ±%3 ≥1,3", d ? dr != null && dr >= E.kucuk.dr : null, drD), K("Tahta canlı: hacim ≥1 kat (v7.49)", k != null && k >= E.kucukK, kD), trK, adK, kalK, ...kalS, saat, ...potL];
   const tam = L => L.every(x => x.bilgi || x.ok === true), eksik = L => L.filter(x => !x.bilgi && x.ok === false).length;
   let tur = null, alt = null, kontrol = null, plan = null;
   if(!elendi){

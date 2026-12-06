@@ -964,7 +964,7 @@ async function avTara(kore){ const B = BULUT; if(!B) return; const simdi = Date.
   const T = await avGet("/api/v3/ticker/24hr"); if(!Array.isArray(T)) return;
   const kur = +(T.find(x => x.symbol === "USDTTRY")?.lastPrice) || 0, btc24 = +(T.find(x => x.symbol === "BTCUSDT")?.priceChangePercent), S = AV.onEleme(T, { midasYok:B.midasYok });
   const A = (await havuz(S, 4, async t => { if(AVW.dur) return null; const m = AV.akis(await avGet(`/api/v3/klines?symbol=${t.s}&interval=5m&limit=12`), t); return m ? { ...t, m } : null; })).filter(Boolean);
-  // defter pahali (agirlik 50; derin 250): sadece akis sartlari en az bir kurala yetenler (AV.akisAday: alici >= %55 VE hacim >= 0,5 kat VE elenmemis), en fazla 25 coin, derin defter en fazla 4
+  // defter pahali (agirlik 50; derin 250): sadece akis sartlari en az bir kurala yetenler (AV.akisAday: alici >= %55 VE hacim >= 1 kat VE elenmemis), en fazla 25 coin, derin defter en fazla 4
   const aday = A.filter(x => AV.akisAday(x.m)).sort((a, b) => b.m.al - a.m.al).slice(0, 25); let derin = 0, AD = {}; const KR = kore?.upbitSet || kore?.bithumbSet ? { upbit:kore.upbitSet || null, bithumb:kore.bithumbSet || null } : null;
   if(aday.length) try{ AD = AV.adimlar(await avGet(`/api/v3/exchangeInfo?symbols=${encodeURIComponent(JSON.stringify(aday.map(x => x.b + "TRY")))}`)); }catch(e){ console.log("firsat avi fiyat adimi:", e.message.slice(0, 100)); }   // v7.46: TL paritesinin fiyat adimi (agirlik 20); alinamazsa 💰 cikmaz
   const R = (await havuz(aday, 2, async x => { if(AVW.dur) return null; const G = await avGet(`/api/v3/klines?symbol=${x.s}&interval=1d&limit=31`), D = await avGet(`/api/v3/depth?symbol=${x.s}&limit=1000`), g = AV.gunluk(G, x.m.f);
