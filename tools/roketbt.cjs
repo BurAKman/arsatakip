@@ -8,17 +8,18 @@
 const AV = require("../bot/av-cekirdek.js"), B = "https://data-api.binance.vision/api/v3";
 const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 500)); } return null; };
 const KOM = .003, D1 = 864e5;
+let P = { st:.07, gun:14, k1:.2, k2:.5 };
 function islem(K, i){ // i = giris gunu indeksi (acilistan girilir); doner: { getiri (komisyonlu), gun, tepe, sonuc }
-  const g = K[i].o; let kalan = 1, kz = 0, stop = g*.93, tepe = g, a20 = false, a50 = false;
-  for(let d = i; d < Math.min(K.length, i + 14); d++){ const k = K[d];
+  const g = K[i].o; let kalan = 1, kz = 0, stop = g*(1 - P.st), tepe = g, a20 = false, a50 = false;
+  for(let d = i; d < Math.min(K.length, i + P.gun); d++){ const k = K[d];
     if(k.l <= stop){ kz += kalan*(stop/g - 1); return { r:kz - KOM, gun:d - i + 1, tepe:tepe/g - 1, s:a50 ? "iz-stop" : a20 ? "basabas" : "stop" }; }
     tepe = Math.max(tepe, k.h);
-    if(!a20 && k.h >= g*1.2){ kz += (1/3)*.2; kalan -= 1/3; a20 = true; stop = Math.max(stop, g); }
-    if(!a50 && k.h >= g*1.5){ kz += (1/3)*.5; kalan -= 1/3; a50 = true; stop = Math.max(stop, g*1.2); }
+    if(!a20 && k.h >= g*(1 + P.k1)){ kz += (1/3)*P.k1; kalan -= 1/3; a20 = true; stop = Math.max(stop, g); }
+    if(!a50 && k.h >= g*(1 + P.k2)){ kz += (1/3)*P.k2; kalan -= 1/3; a50 = true; stop = Math.max(stop, g*(1 + P.k1)); }
     if(a50 && k.h >= g*2){ kz += kalan*1; return { r:kz - KOM, gun:d - i + 1, tepe:tepe/g - 1, s:"+%100" }; }
     if(a50) stop = Math.max(stop, tepe*.75);
   }
-  const son = K[Math.min(K.length, i + 14) - 1]; kz += kalan*(son.c/g - 1); return { r:kz - KOM, gun:Math.min(14, K.length - i), tepe:tepe/g - 1, s:"sure" };
+  const son = K[Math.min(K.length, i + P.gun) - 1]; kz += kalan*(son.c/g - 1); return { r:kz - KOM, gun:Math.min(P.gun, K.length - i), tepe:tepe/g - 1, s:"sure" };
 }
 (async () => {
   const T = (await J(`${B}/ticker/24hr`)) || [], TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3)));
@@ -33,10 +34,16 @@ function islem(K, i){ // i = giris gunu indeksi (acilistan girilir); doner: { ge
       const hi60 = Math.max(...K.slice(d - 59, d + 1).map(k => k.h)), tepe = K[d].c/hi60 - 1, h1 = K[d].q/q20, h3 = (K[d].q + K[d - 1].q + K[d - 2].q)/3/q20, g1 = K[d].c/K[d - 1].c - 1;
       const tip = (tepe <= -.6 && h3 >= 2.5) ? "ENKAZ" : (g1 >= .1 && g1 < .3 && h1 >= 2.5) ? "DALGA2" : null;
       if(!tip || d - son < 14) continue; son = d;
-      S.push({ b, tip, t:K[d + 1].t, ...islem(K, d + 1) });
+      S.push({ b, tip, t:K[d + 1].t, K, i:d + 1, ...islem(K, d + 1) });
     }
   }));
   S.sort((a, b) => a.t - b.t);
+  console.log("VARYASYONLAR (sadece ENKAZ, tum donem / son 120 gun):");
+  for(const st of [.07, .10, .15]) for(const gun of [14, 30]) for(const [k1, k2] of [[.2, .5], [.3, .6], [.15, .3]]){ P = { st, gun, k1, k2 };
+    const X = S.filter(x => x.tip === "ENKAZ").map(x => ({ ...x, ...islem(x.K, x.i) })), Y = X.filter(x => x.t >= Date.now() - 120*D1);
+    const o = Z => Z.length ? (Z.reduce((a, x) => a + x.r, 0)/Z.length*100).toFixed(2) : "-", w = Z => Z.length ? Math.round(Z.filter(x => x.r > 0).length/Z.length*100) : 0;
+    console.log(`  stop -%${st*100} · ${gun}g · kar ${k1*100}/${k2*100} → n${X.length} ort ${o(X)}% kazanan %${w(X)} · son120 n${Y.length} ort ${o(Y)}% kazanan %${w(Y)}`); }
+  P = { st:.07, gun:14, k1:.2, k2:.5 };
   const ozet = (ad, X) => { if(!X.length) return; const w = X.filter(x => x.r > 0).length, ort = X.reduce((a, x) => a + x.r, 0)/X.length, say = s => X.filter(x => x.s === s).length;
     console.log(`  ${ad.padEnd(10)} ${String(X.length).padEnd(5)} islem · kazanan %${Math.round(w/X.length*100)} · ort getiri ${(ort*100).toFixed(2)}% · stop ${say("stop")} · basabas ${say("basabas")} · iz-stop ${say("iz-stop")} · +%100 ${say("+%100")} · sure ${say("sure")} · +%50'ye ulasan ${X.filter(x => x.tepe >= .5).length}`); };
   console.log(`ROKET BACKTEST · ${U.length} coin · ${S.length} sinyal · ${new Date(S[0]?.t || 0).toISOString().slice(0, 10)} → ${new Date(S[S.length - 1]?.t || 0).toISOString().slice(0, 10)}`);
