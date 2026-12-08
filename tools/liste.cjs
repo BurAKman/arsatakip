@@ -20,7 +20,8 @@ const bas = (k, a, s, coin) => out.push(`${k}|${a}|${s}${coin ? " · " + midas(c
   else hata.push("upbit-pazar");
   // Upbit duyurulari (islem kategorisi)
   const UD = await J("https://api-manager.upbit.com/api/v1/announcements?os=web&page=1&per_page=20&category=trade");
-  const ul = UD?.data?.notices || UD?.data?.list || [];
+  let ul = UD?.data?.notices || UD?.data?.list || [];
+  if(!ul.length){ const U2 = await J("https://api-manager.upbit.com/api/v1/notices?page=1&per_page=20&thread_name=general"); ul = U2?.data?.list || []; }
   if(ul.length) ul.forEach(n => bas("UPBIT-DUYURU", String(n.id), `${(n.listed_at || n.created_at || "").slice(0, 16)} ${n.title}`));
   else hata.push("upbit-duyuru");
   // Binance spot sembolleri
