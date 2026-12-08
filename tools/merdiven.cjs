@@ -4,7 +4,7 @@
 // Kirilabilirlik: duvar <= 15 dk hacim → kolay, 15-60 dk → orta, > 60 dk → sert.
 const B = "https://data-api.binance.vision/api/v3", G = "https://api.gateio.ws/api/v4/spot";
 const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 500)); } return null; };
-const POZ = { EVAA:{ adet:128, mal:24.07, src:"gate", ust:1.6 }, RITUAL:{ adet:100, mal:3.10, src:"gate", ust:2.0 }, HYPE:{ adet:.404, mal:2969, src:"bn", ust:.45 }, RENDER:{ adet:43.19, mal:55.3, src:"bn", ust:.5 }, ZRO:{ adet:31.95, mal:33.2, src:"bn", ust:.4 } };
+const POZ = { EVAA:{ adet:128, mal:24.07, src:"gate", ust:1.6 }, RITUAL:{ adet:100, mal:3.10, src:"gate", ust:2.0 }, HYPE:{ adet:.404, mal:2969, src:"bn", ust:.45 }, RENDER:{ adet:43.19, mal:55.3, src:"bn", ust:.5 } };
 const M = v => v >= 1e6 ? (v/1e6).toFixed(2) + "M" : Math.round(v/1e3) + "k", F = v => v < 10 ? v.toFixed(3) : v < 100 ? v.toFixed(2) : v.toFixed(0);
 (async () => {
   const kur = +(await J(`${B}/ticker/price?symbol=USDTTRY`))?.price;
