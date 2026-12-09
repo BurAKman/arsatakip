@@ -4,11 +4,11 @@
 // Kirilabilirlik: duvar <= 15 dk hacim → kolay, 15-60 dk → orta, > 60 dk → sert.
 const B = "https://data-api.binance.vision/api/v3", G = "https://api.gateio.ws/api/v4/spot";
 const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 500)); } return null; };
-const POZ = { EVAA:{ adet:128, mal:24.07, src:"gate", ust:1.6 }, HYPE:{ adet:.491, mal:2968, src:"bn", ust:.45 }, MORPHO:{ adet:11.85, mal:64.95, src:"bn", ust:.6 }, LPT:{ adet:21.31, mal:47.9, src:"bn", ust:1.0 }, AERO:{ adet:94.97, mal:16.25, src:"bn", ust:.5 } };
+const POZ = { EVAA:{ adet:128, mal:24.07, src:"gate", ust:1.6 }, HYPE:{ adet:.491, mal:2968, src:"bn", ust:.45 }, MORPHO:{ adet:11.85, mal:64.95, src:"bn", ust:.6 }, LPT:{ adet:21.31, mal:47.9, src:"bn", ust:1.0 } };
 const M = v => v >= 1e6 ? (v/1e6).toFixed(2) + "M" : Math.round(v/1e3) + "k", F = v => v < 10 ? v.toFixed(3) : v < 100 ? v.toFixed(2) : v.toFixed(0);
 (async () => {
   const kur = +(await J(`${B}/ticker/price?symbol=USDTTRY`))?.price;
-  const sec = (process.env.C || "EVAA HYPE MORPHO LPT AERO").toUpperCase().split(/\s+/);
+  const sec = (process.env.C || "EVAA HYPE MORPHO LPT").toUpperCase().split(/\s+/);
   for(const c of sec){ const P = POZ[c]; if(!P) continue;
     let asks = [], f = 0, saatTL = 0, al15 = null, al60 = null;
     if(P.src === "bn"){
