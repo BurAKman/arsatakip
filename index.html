@@ -31555,5 +31555,40 @@ setInterval(() => { try{ if(!V712.yuk && document.querySelector("#rdKutu > .v712
   setTimeout(at, 15000); setInterval(at, 5*60000); document.addEventListener("visibilitychange", () => { if(!document.hidden){ son = Date.now(); at(); } });
 })();
 </script>
+<script>
+/* v7.50 🇰🇷 KORE DUYURU KARTI: Upbit/Bithumb'da yeni listeleme duyurusu (son 3 saat) GİR sekmesinin en ustune ALTIN kart olarak duser.
+   Baslik: COIN · KRW DUYURU · TREN GİR. Plan, 2 Ara testine dayanir: duyurudan sonra al (en fazla +%1 limit), Upbit'te islem acilinca en az yarisini sat
+   (ilk erisimde ort +%8,8, medyan ~0), kalan tren kolu merdivenle tasinir (RITUAL / MEME tipi kacislar icin). Acilista ALMA. */
+(function(){ if(window.__v750) return; window.__v750 = 1;
+  const fm = v => (+v).toLocaleString("tr-TR", { maximumFractionDigits:v < 1 ? 5 : v < 100 ? 3 : 2 }) + " ₺";
+  const pc = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + "%" + Math.abs(v).toFixed(1).replace(".", ",");
+  window.v750Liste = function(){ try{ const D = v3Dur(), now = Date.now(), tum = RD.tum || [], gor = new Set(), L = [];
+    (D?.haber?.listing || []).filter(o => /Upbit|Bithumb/.test(o.borsa) && now - o.t < 3*36e5).sort((a, b) => b.t - a.t).forEach(o => {
+      const c0 = [].concat(o.coin || [])[0]; if(!c0) return; const c = o.bn || (tum.some(q => q.b === c0) ? c0 : c0.replace(/\d+$/, ""));
+      if(gor.has(c)) return; gor.add(c); const x = tum.find(q => q.b === c), md = typeof rdMidasD === "function" ? rdMidasD(c).d : null; if(md === "yok") return;
+      const pazar = /KRW pazarı açıldı/.test(o.baslik || ""), f = x?.ftl || o.ftl || null; L.push({ o, c, c0, x, md, pazar, f }); });
+    return L; }catch(e){ return []; } };
+  window.v750Kart = function(k){ const { o, c, c0, x, md, pazar, f } = k, dk = Math.round((Date.now() - o.t)/6e4), sa = dk >= 60 ? `${Math.floor(dk/60)} sa ${dk % 60} dk` : `${dk} dk`;
+    const g = f ? f*1.01 : null, st = g ? g*.90 : null, h1 = g ? g*1.08 : null, h2 = g ? g*1.20 : null, h3 = g ? g*1.50 : null, h4 = g ? g*2 : null;
+    const gec = pazar && dk > 15, durum = gec ? ["gec", "⛔ AÇILIŞ OLDU · KOVALAMA"] : ["gir", "🚂 TREN GİR"];
+    return `<div class="v750K ${durum[0]}"><span class="v750B" title="Kore listeleme">🇰🇷</span>
+      <div class="v750U"><b>${esc(c)}</b><span class="v750T">KRW DUYURU</span><span class="v750R ${durum[0]}">${durum[1]}</span>${f ? `<span class="mono">${fm(f)}</span>` : ""}<span class="v702M ${md === "var" ? "art" : ""}">Midas ${md === "var" ? "✓" : "?"}</span></div>
+      <small class="soluk">${esc(o.borsa)} · ${sa} önce${c !== c0 ? ` · Kore kodu ${esc(c0)}` : ""}${o.ch2 != null ? ` · duyurudan beri ${pc(o.ch2)}` : ""}${x?.ch != null ? ` · 24 sa ${pc(x.ch)}` : ""}${o.ilk === true ? " · 🆕 Upbit'te İLK erişim (en güçlü tip)" : o.ilk === false ? " · Upbit'te BTC/USDT pazarı zaten vardı (etkisi zayıf)" : ""}</small>
+      <div class="v750Bas">${esc(o.baslik || "")}</div>
+      ${gec ? `<div class="v712N az">Upbit'te işlem başladı. Geçmişte açılışta almak hep eksi verdi: yeni giriş yok. Elinde varsa planla sat.</div>` : g ? `<div class="v750P">
+        <div><small>🎯 En uygun giriş</small><b>en fazla ${fm(g)}</b><span class="soluk">limit emir · şimdiki +%1 · kovalama · en fazla 500-1.000 ₺</span></div>
+        <div><small>📈 Hedefler (tren)</small><span>1. <b class="art">${fm(h1)}</b> +%8 · Upbit açılınca <b>yarısını sat</b></span><span>2. <b class="art">${fm(h2)}</b> +%20</span><span>3. <b class="art">${fm(h3)}</b> +%50 · tepe kolu <b class="art">${fm(h4)}</b> +%100</span></div>
+        <div><small>🛑 Kaçış</small><b class="az">${fm(st)}</b><span class="soluk">−%10 · kalan kısım tepeden −%15'te</span></div></div>
+        <div class="v712N sari">📋 Kural: duyurudan sonra al → Upbit'te işlem başlayınca (genelde ~2,5 sa) en az yarısını sat → kalanı tren gibi taşı (RITUAL, MEME, STRK tipi kaçışlar). Geçmiş: ilk erişimde ort +%8,8 ama medyan ~0: her duyuru uçmaz, boyutu küçük tut.</div>` : `<div class="v712N sari">Fiyat henüz alınamadı (Binance'te yok olabilir). Midas'ta varsa şimdiki fiyattan en fazla +%1 limit · −%10 kaçış · Upbit açılışında yarısını sat.</div>`}
+    </div>`; };
+  const eskiG = v740Gir; v740Gir = function(X){ let h = eskiG.apply(this, arguments); try{ const L = v750Liste(); if(L.length) h = `<div class="v740B v750Kutu"><div class="v740BU"><b>🇰🇷 KORE LİSTELEME <i>${L.length}</i></b><small>Upbit/Bithumb duyurusu · son 3 saat · en güçlü pompa tetiği</small></div><div class="v712G">${L.map(v750Kart).join("")}</div></div>` + h; }catch(e){ console.log("v7.50", e); } return h; };
+  const eskiH = v712Html; v712Html = function(){ let h = eskiH.apply(this, arguments); try{ const n = v750Liste().filter(k => !(k.pazar && Date.now() - k.o.t > 15*6e4)).length; if(n) h = h.replace(/(🟢 GİR <i>)(\d+)(<\/i>)/, (m, a, b, z) => a + (+b + n) + " 🇰🇷" + z); }catch(e){} return h; };
+  const st = document.createElement("style"); st.textContent = `.v750K{position:relative;padding:14px 14px 14px 46px;border-radius:16px;border:2px solid #E8B661;background:linear-gradient(135deg,rgba(232,182,97,.22),rgba(232,182,97,.05));box-shadow:0 0 26px rgba(232,182,97,.28);display:flex;flex-direction:column;gap:8px}
+.v750K.gec{border-color:rgba(255,154,90,.6);background:rgba(255,154,90,.06);box-shadow:none}.v750B{position:absolute;left:10px;top:10px;font-size:26px;line-height:1}
+.v750U{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.v750U>b{font-size:18px;color:#F3D48A}.v750T{font-weight:800;font-size:11.5px;letter-spacing:.06em;padding:3px 8px;border-radius:7px;background:#E8B661;color:#1a1408}
+.v750R{font-weight:800;font-size:12px;padding:3px 9px;border-radius:7px}.v750R.gir{background:rgba(79,208,138,.18);color:#4FD08A;animation:rdYan 1.2s infinite alternate}.v750R.gec{background:rgba(255,90,100,.15);color:#FF7A82}
+.v750Bas{font-size:12px;color:#C9C7CE;opacity:.85}.v750P{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.v750P>div{display:flex;flex-direction:column;gap:3px;padding:9px;border-radius:10px;background:rgba(0,0,0,.18)}.v750P small{color:#E8B661;font-weight:700}`; document.head.appendChild(st);
+})();
+</script>
 </body>
 </html>
