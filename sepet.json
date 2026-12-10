@@ -1,5 +1,5 @@
 {
-  "guncel": "2026-12-10T17:23:00+03:00",
+  "guncel": "2026-12-10T17:24:00+03:00",
   "nakit": 840,
   "not": "ÇIKIŞ MERDİVENİ: H1'de %50 sat → stop maliyete · H2'de %25 sat → stop H1'e · son %25 iz süren stopla (1s supertrend / son dip altı). Satıştan gelen para pusudaki alım yerine. Nakit sadece alım yerine gelen VE alıcısı dönen coine girer; kasanın %10'unun altına inmez.",
   "coinler": [
@@ -77,7 +77,7 @@
       "stop": 6.65,
       "h1": 8.9,
       "h2": 9.9,
-      "not": "ekleme emri verildi: 6,85 limit ~400 TL · H1'de yarısı"
+      "not": "emir yok · 6,85-6,88'e gelip alıcı dönerse ~400 TL ekleme (anlık karar) · H1'de yarısı"
     },
     {
       "kod": "RITUAL",
