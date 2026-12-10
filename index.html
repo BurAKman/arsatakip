@@ -4480,7 +4480,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.50";
+const SURUM_MORDOR = "v 7.51";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -22926,7 +22926,7 @@ async function pzSepetCiz(planYukle){
         if(c.h2 && p >= c.h2) return ["yesil", "H2! KÂR AL"];
         if(c.h1 && p >= c.h1) return ["yesil", "H1! YARISINI SAT"];
         if(c.al && p <= c.al[1]*1.005) return ["altin", "EKLEME BÖLGESİ"];
-        if(c.h1 && p >= c.h1*0.97) return ["turuncu", "HEDEFE YAKIN"];
+        if(c.h1 && p >= c.h1*0.985) return ["turuncu", "HEDEFE YAKIN"];
         return ["gri", "TUT"]; }
       if(c.iptal && p < c.iptal) return ["kirmizi", "ALTINDA · BEKLE"];
       if(c.al && p <= c.al[1]*1.005 && p >= c.al[0]*0.99) return ["altin", "ALIM BÖLGESİNDE"];
