@@ -65,19 +65,19 @@
   {
    "kod": "RITUAL",
    "gate": "RITUAL_USDT",
-   "durum": "pusu",
+   "durum": "emir",
    "rol": "swing",
    "bolge": "Kore",
    "al": [
     2.15,
-    2.26
+    2.32
    ],
    "iptal": 2.05,
    "stop": 2.05,
-   "h1": 2.5,
-   "h2": 2.85,
-   "tutar": "emir: 2,26 (450) + 2,15 (400)",
-   "not": "emirler verildi · satış sabah Kore'de · stop 2,05 altı"
+   "h1": 2.45,
+   "h2": 2.6,
+   "tutar": "emir 2,32 (450) + 2,15 (400)",
+   "not": "taban 2,30 (sabahtan beri) · 2,22 altı alarm · Kore/Asya deseni"
   },
   {
    "kod": "NMR",
