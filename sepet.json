@@ -1,6 +1,6 @@
 {
-  "guncel": "2026-12-10T19:27:00+03:00",
-  "nakit": 996,
+  "guncel": "2026-12-10T19:28:00+03:00",
+  "nakit": 0,
   "not": "BOYUT: A+ (alım yeri + alıcı dönmüş + net desen + unlock yok) kasanın %20-30'u · B %8-10 · tren en fazla %5. Tek işlemde en fazla kasanın %2'si kaybedilir. Sepet sabit değil: listede olmayan coin A+ fırsat verirse girer, en zayıf çıkar. ÇIKIŞ MERDİVENİ: H1'de %50 → stop maliyete · H2'de %25 → stop H1'e · son %25 iz süren stop.",
   "coinler": [
     {
@@ -105,13 +105,13 @@
       "rol": "swing",
       "bolge": "bağımsız",
       "al": [
-        4.72,
-        4.76
+        4.7,
+        4.72
       ],
       "stop": 4.6,
       "h1": 5.04,
       "h2": 5.56,
-      "tutar": "emir: 4,75 · ~950 TL",
+      "tutar": "emir: 4,72 · ~950 TL",
       "not": "sepetin en bağımsız coini · dolunca elde · 4,60 altı kapanışta çık"
     },
     {
