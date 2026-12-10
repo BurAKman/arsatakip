@@ -1,5 +1,5 @@
 {
-  "guncel": "2026-12-10T17:07:00+03:00",
+  "guncel": "2026-12-10T17:18:00+03:00",
   "nakit": 840,
   "not": "ÇIKIŞ MERDİVENİ: H1'de %50 sat → stop maliyete · H2'de %25 sat → stop H1'e · son %25 iz süren stopla (1s supertrend / son dip altı). Satıştan gelen para pusudaki alım yerine. Nakit sadece alım yerine gelen VE alıcısı dönen coine girer; kasanın %10'unun altına inmez.",
   "coinler": [
@@ -58,9 +58,9 @@
         0.066
       ],
       "stop": 0.0638,
-      "h1": 0.0762,
+      "h1": 0.0765,
       "h2": 0.08,
-      "not": "sepetin en bağımsız coini"
+      "not": "0,0778 = geçen pompanın tepesi (duvar) · H1'de yarısı, duvar kırılırsa kalan 0,0800+"
     },
     {
       "kod": "RAD",
