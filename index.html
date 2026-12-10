@@ -4480,7 +4480,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.49";
+const SURUM_MORDOR = "v 7.50";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -28647,6 +28647,18 @@ function v4Yerlesim(){ const iz = app.querySelector(".pzIzgara"); if(!iz || app.
   // yapiskan menu: kaydirma kutusunun ic boslugu kadar yukari (arada icerik gorunmesin)
   try{ let e = w.parentElement; while(e && e !== document.body){ const cs = getComputedStyle(e); if(/(auto|scroll)/.test(cs.overflowY)){ const pt = parseFloat(cs.paddingTop) || 0; document.getElementById("pzV4Nav").style.top = (-pt) + "px"; document.getElementById("pzV4Sag").style.top = (150 - pt) + "px"; break; } e = e.parentElement; } }catch(e){} }
 { const eski = pzEkran; pzEkran = async function(){ const p = eski.apply(this, arguments); try{ v4Yerlesim(); pzSekmeCiz(); v4Mod(); }catch(e){ console.log("v4 yerlesim", e); } const r = await p; try{ v4Yerlesim(); pzSekmeCiz(); v4Mod(); }catch(e){} return r; }; ekranlar.piyasa = pzEkran; }
+// v7.50: Oyun plani her zaman gorunsun -> v4 govdesinin sagina sabit sutun (telefonda en ustte)
+function pzPlanYerles(){ const g = app.querySelector(".pzV4Govde"), sp = app.querySelector("section.pzSepet"); if(!g || !sp) return;
+  let a = document.getElementById("pzV4Plan"); if(!a){ a = document.createElement("aside"); a.id = "pzV4Plan"; a.className = "pzV4Plan"; g.appendChild(a); }
+  if(sp.parentElement !== a) a.appendChild(sp); g.classList.add("planli"); }
+{ const eski = pzEkran; pzEkran = async function(){ const p = eski.apply(this, arguments); try{ pzPlanYerles(); }catch(e){} const r = await p; try{ pzPlanYerles(); }catch(e){} return r; }; ekranlar.piyasa = pzEkran; }
+{ const st = document.createElement("style"); st.textContent = `
+.pzV4Govde.planli,.pzV4.ozet .pzV4Govde.planli{grid-template-columns:minmax(0,1fr) 380px!important}
+.pzV4Plan{display:block!important;position:sticky;top:150px;max-height:calc(100vh - 170px);overflow:auto;scrollbar-width:thin;min-width:0}
+.pzV4Plan > .pzSepet{display:block!important;margin:0!important}
+@media (max-width:1100px){ .pzV4Govde.planli,.pzV4.ozet .pzV4Govde.planli{grid-template-columns:1fr!important} .pzV4Plan{order:-1;position:static;max-height:none} }
+body:not(.pc) .pzV4Govde.planli,body:not(.pc) .pzV4.ozet .pzV4Govde.planli{grid-template-columns:1fr!important}
+body:not(.pc) .pzV4Plan{order:-1;position:static;max-height:none}`; document.head.appendChild(st); }
 function v4Mod(){ const v = app.querySelector(".pzV4"); if(!v) return; const T = PZ.sekme; v.dataset.sek = T; v.classList.toggle("ozet", T === "ozet"); v.dataset.grp = v4GrupBul(T).id;
   const d = document.getElementById("pzDuyuruK"); const raf = d?.closest(".v4Raf"); if(raf) raf.style.display = d.querySelector(".pzDuyuru button") ? "" : "none"; }
 { const eski = pzTablo; pzTablo = function(){ const r = eski.apply(this, arguments); try{ v4Mod(); v4Baslik(); }catch(e){} return r; }; }
