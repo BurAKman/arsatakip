@@ -1,5 +1,5 @@
 {
- "guncel": "2026-12-11T00:41:00+03:00",
+ "guncel": "2026-12-11T01:43:00+03:00",
  "nakit": 1537,
  "not": "BOYUT: A+ (alım yeri + alıcı dönmüş + net desen + unlock yok) kasanın %20-30'u · B %8-10 · tren en fazla %5. Tek işlemde en fazla kasanın %2'si kaybedilir. Sepet sabit değil: listede olmayan coin A+ fırsat verirse girer, en zayıf çıkar. ÇIKIŞ MERDİVENİ: H1'de %50 → stop maliyete · H2'de %25 → stop H1'e · son %25 iz süren stop.",
  "coinler": [
@@ -29,7 +29,7 @@
    "stop": 0.0768,
    "h1": 0.0822,
    "h2": 0.085,
-   "not": "bugün 3 satış: 0,0765 + 0,0800 + 0,0783 (+130 TL cepte) · kalan 8.445 · maliyet 0,0760 altı sat · 0,0822 üstü yeni tepe"
+   "not": "pusu: 0,0725-0,0730 (3 dokunuş, ort +%28) büyük geri alım · 0,0768 altı kalanı sat"
   },
   {
    "kod": "RAD",
@@ -47,20 +47,6 @@
    "h1": 8.9,
    "h2": 9.9,
    "not": "ekleme: 7,05-7,15 alıcı dönerse veya 6,84-6,90 · H1 8,9 yarısı"
-  },
-  {
-   "kod": "MEME",
-   "bn": "MEMEUSDT",
-   "durum": "elde",
-   "rol": "tren",
-   "bolge": "global",
-   "adet": 42751,
-   "maliyet": 0.0189,
-   "al": null,
-   "stop": 0.0178,
-   "h1": 0.0206,
-   "h2": 0.0215,
-   "not": "tren · ekleme yok · stop 0,0178 (günün dibi 0,0179 altı) · 0,0206'da 1s trende bak"
   },
   {
    "kod": "RITUAL",
@@ -98,18 +84,18 @@
   {
    "kod": "ZETA",
    "gate": "ZETA_USDT",
-   "durum": "pusu",
+   "durum": "emir",
    "rol": "swing",
    "bolge": "Kore",
    "al": [
-    1.4,
-    1.5
+    1.53,
+    1.58
    ],
    "iptal": 1.38,
-   "stop": 1.38,
-   "h1": 1.78,
-   "h2": 2.05,
-   "tutar": "emir yok · gece bakılacak",
+   "stop": 1.5,
+   "h1": 1.73,
+   "h2": 1.83,
+   "tutar": "emir 1,58 (+1,53 2. kademe)",
    "not": "Solana'ya taşındı · Kore deseni · 31 Ara'dan önce çık (1 Oca unlock)"
   },
   {
@@ -129,36 +115,23 @@
    "not": "0,1124: 3 dokunuş, ort +%51 · BMT ile benzer"
   },
   {
-   "kod": "TIA",
-   "bn": "TIAUSDT",
-   "durum": "elde",
-   "rol": "swing",
-   "bolge": "bağımsız",
-   "al": null,
-   "stop": 11.9,
-   "h1": 13.08,
-   "h2": 13.5,
-   "tutar": null,
-   "not": "EKLEME YOK (hikaye zayıf, alıcı %25-30) · 12,04 kırılırsa çık",
-   "adet": 39.68,
-   "maliyet": 12.6
-  },
-  {
    "kod": "ALGO",
    "bn": "ALGOUSDT",
-   "durum": "emir",
+   "durum": "elde",
    "rol": "swing",
    "bolge": "ABD/global",
    "al": [
-    5.08,
-    5.12
+    4.74,
+    4.8
    ],
-   "stop": 4.99,
+   "stop": 4.72,
    "h1": 5.31,
    "h2": 5.56,
    "h3": 5.67,
-   "tutar": "emir 5,12 · 600 TL",
-   "not": "fib %61,8 + ST 5,03 · ABD seansında yükselir, Asya'da çekilir"
+   "tutar": null,
+   "not": "ekleme 4,74-4,80 (alım yeri) · H1 5,31 · H2 5,56 · ABD seansı",
+   "adet": 117.19,
+   "maliyet": 5.119
   }
  ]
 }
