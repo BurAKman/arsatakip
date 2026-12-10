@@ -1,6 +1,6 @@
 {
-  "guncel": "2026-12-10T20:22:00+03:00",
-  "nakit": 1707,
+  "guncel": "2026-12-10T21:11:00+03:00",
+  "nakit": 896,
   "not": "BOYUT: A+ (alım yeri + alıcı dönmüş + net desen + unlock yok) kasanın %20-30'u · B %8-10 · tren en fazla %5. Tek işlemde en fazla kasanın %2'si kaybedilir. Sepet sabit değil: listede olmayan coin A+ fırsat verirse girer, en zayıf çıkar. ÇIKIŞ MERDİVENİ: H1'de %50 → stop maliyete · H2'de %25 → stop H1'e · son %25 iz süren stop.",
   "coinler": [
     {
@@ -23,13 +23,13 @@
       "durum": "elde",
       "rol": "swing",
       "bolge": "Kore/TR",
-      "adet": 3707,
-      "maliyet": 0.0675,
+      "adet": 16445,
+      "maliyet": 0.076,
       "al": null,
-      "stop": 0.0765,
-      "h1": 0.085,
-      "h2": 0.09,
-      "not": "son çeyrek 3.707 · iz stop 0,0765 · YENİ ALIM EMRİ 0,0785 (1.000 TL) · 2. kademe 0,0770 dolunca bakılacak · yeni alımın stopu 0,0755, H1 0,0850 yarısı, H2 0,0900"
+      "stop": 0.0755,
+      "h1": 0.082,
+      "h2": 0.0848,
+      "not": "izleyerek tek satış · 0,0820 kırılınca hedef · ~0,0848 · duvar 0,0778 destek"
     },
     {
       "kod": "RAD",
@@ -47,6 +47,20 @@
       "h1": 8.9,
       "h2": 9.9,
       "not": "emir yok · 6,85-6,88'e gelip alıcı dönerse ~400 TL ekleme (anlık karar) · H1'de yarısı"
+    },
+    {
+      "kod": "MEME",
+      "bn": "MEMEUSDT",
+      "durum": "elde",
+      "rol": "tren",
+      "bolge": "global",
+      "adet": 42751,
+      "maliyet": 0.0189,
+      "al": null,
+      "stop": 0.0182,
+      "h1": 0.0206,
+      "h2": 0.0215,
+      "not": "tren slotu · 0,0182 altı kapanışta HEPSİ satılır · 0,0206'da 1s trende bak"
     },
     {
       "kod": "RITUAL",
