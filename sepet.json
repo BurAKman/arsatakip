@@ -1,5 +1,5 @@
 {
-  "guncel": "2026-12-10T17:24:00+03:00",
+  "guncel": "2026-12-10T18:37:00+03:00",
   "nakit": 840,
   "not": "ÇIKIŞ MERDİVENİ: H1'de %50 sat → stop maliyete · H2'de %25 sat → stop H1'e · son %25 iz süren stopla (1s supertrend / son dip altı). Satıştan gelen para pusudaki alım yerine. Nakit sadece alım yerine gelen VE alıcısı dönen coine girer; kasanın %10'unun altına inmez.",
   "coinler": [
@@ -21,15 +21,15 @@
       "kod": "TAO",
       "bn": "TAOUSDT",
       "durum": "elde",
-      "rol": "taşıyıcı",
+      "rol": "çıkışta",
       "bolge": "global",
       "adet": 0.1877,
       "maliyet": 7690,
       "al": null,
-      "stop": 7480,
-      "h1": 7930,
-      "h2": 8190,
-      "not": "şimdilik ekleme yok · H3 8600"
+      "stop": 6900,
+      "h1": 7700,
+      "h2": null,
+      "not": "ÇIKIŞ: tamamı 7.700 limit (maliyet) · para havuza (RITUAL/NMR/AERO/ALGO) · 6.900 altı günlük kapanışta yeniden konuş"
     },
     {
       "kod": "INJ",
