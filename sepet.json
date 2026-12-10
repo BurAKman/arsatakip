@@ -1,35 +1,23 @@
 {
- "guncel": "2026-12-11T01:43:00+03:00",
- "nakit": 1537,
- "not": "BOYUT: A+ (alım yeri + alıcı dönmüş + net desen + unlock yok) kasanın %20-30'u · B %8-10 · tren en fazla %5. Tek işlemde en fazla kasanın %2'si kaybedilir. Sepet sabit değil: listede olmayan coin A+ fırsat verirse girer, en zayıf çıkar. ÇIKIŞ MERDİVENİ: H1'de %50 → stop maliyete · H2'de %25 → stop H1'e · son %25 iz süren stop.",
+ "guncel": "2026-12-11T01:55:00+03:00",
+ "nakit": 5607,
+ "not": "KURAL: en fazla 2 büyük pozisyon · sadece sağlam desteğe pusu · hedef min %15 · stop gerçek desteğin altına",
  "coinler": [
-  {
-   "kod": "HYPE",
-   "bn": "HYPEUSDT",
-   "durum": "elde",
-   "rol": "taşıyıcı",
-   "bolge": "ABD",
-   "adet": 0.78796,
-   "maliyet": 3064.89,
-   "al": null,
-   "stop": 3000,
-   "h1": 3460,
-   "h2": null,
-   "not": "ekleme yok (kasanın %34'ü) · H1'de yarısı sat"
-  },
   {
    "kod": "CKB",
    "bn": "CKBUSDT",
-   "durum": "elde",
+   "durum": "pusu",
    "rol": "swing",
    "bolge": "Kore/TR",
-   "adet": 8445,
-   "maliyet": 0.076,
-   "al": null,
-   "stop": 0.0768,
-   "h1": 0.0822,
-   "h2": 0.085,
-   "not": "pusu: 0,0725-0,0730 (3 dokunuş, ort +%28) büyük geri alım · 0,0768 altı kalanı sat"
+   "al": [
+    0.0725,
+    0.073
+   ],
+   "stop": 0.0705,
+   "h1": 0.0803,
+   "h2": 0.0829,
+   "not": "3 dokunuş ort +%28 · 7g +%65 tek momentum coini · 0,090 hedef",
+   "tutar": "BÜYÜK 2000-2500 TL"
   },
   {
    "kod": "RAD",
@@ -46,40 +34,7 @@
    "stop": 6.65,
    "h1": 8.9,
    "h2": 9.9,
-   "not": "ekleme: 7,05-7,15 alıcı dönerse veya 6,84-6,90 · H1 8,9 yarısı"
-  },
-  {
-   "kod": "RITUAL",
-   "gate": "RITUAL_USDT",
-   "durum": "emir",
-   "rol": "swing",
-   "bolge": "Kore",
-   "al": [
-    2.15,
-    2.32
-   ],
-   "iptal": 2.05,
-   "stop": 2.05,
-   "h1": 2.45,
-   "h2": 2.6,
-   "tutar": "emir 2,32 (450) + 2,15 (400)",
-   "not": "taban 2,30 (sabahtan beri) · 2,22 altı alarm · Kore/Asya deseni"
-  },
-  {
-   "kod": "NMR",
-   "bn": "NMRUSDT",
-   "durum": "pusu",
-   "rol": "swing",
-   "bolge": "Kore",
-   "al": [
-    372,
-    376
-   ],
-   "stop": 355,
-   "h1": 398,
-   "h2": 450,
-   "tutar": "A+ · ~1.100 TL (22:00 sonrası, alıcı dönerse)",
-   "not": "en iyi saat 22:00-02:00 · 390 üstünde kovalama"
+   "not": "HİKAYE ZAYIF (karne) · maliyete (7,25) tepkide çık, 6,84 pusu"
   },
   {
    "kod": "ZETA",
@@ -95,24 +50,8 @@
    "stop": 1.5,
    "h1": 1.73,
    "h2": 1.83,
-   "tutar": "emir 1,58 (+1,53 2. kademe)",
+   "tutar": "emir 1,58 (500 TL) · 1,53 2. kademe önerisi",
    "not": "Solana'ya taşındı · Kore deseni · 31 Ara'dan önce çık (1 Oca unlock)"
-  },
-  {
-   "kod": "KAT",
-   "bn": "KATUSDT",
-   "durum": "pusu",
-   "rol": "swing",
-   "bolge": "Kore",
-   "al": [
-    0.112,
-    0.115
-   ],
-   "stop": 0.108,
-   "h1": 0.132,
-   "h2": 0.15,
-   "tutar": "B ~600 TL",
-   "not": "0,1124: 3 dokunuş, ort +%51 · BMT ile benzer"
   },
   {
    "kod": "ALGO",
@@ -132,6 +71,22 @@
    "not": "ekleme 4,74-4,80 (alım yeri) · H1 5,31 · H2 5,56 · ABD seansı",
    "adet": 117.19,
    "maliyet": 5.119
+  },
+  {
+   "kod": "SAPIEN",
+   "bn": "SAPIENUSDT",
+   "durum": "pusu",
+   "rol": "swing",
+   "bolge": "global",
+   "al": [
+    1.52,
+    1.55
+   ],
+   "stop": 1.48,
+   "h1": 1.787,
+   "h2": 1.862,
+   "tutar": "yedek aday",
+   "not": "4 dokunuş ort +%17 · alıcı %63-73 · hacim 2x"
   }
  ]
 }
