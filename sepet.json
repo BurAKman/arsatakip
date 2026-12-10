@@ -1,7 +1,7 @@
 {
-  "guncel": "2026-12-10T18:37:00+03:00",
+  "guncel": "2026-12-10T18:43:00+03:00",
   "nakit": 840,
-  "not": "ÇIKIŞ MERDİVENİ: H1'de %50 sat → stop maliyete · H2'de %25 sat → stop H1'e · son %25 iz süren stopla (1s supertrend / son dip altı). Satıştan gelen para pusudaki alım yerine. Nakit sadece alım yerine gelen VE alıcısı dönen coine girer; kasanın %10'unun altına inmez.",
+  "not": "BOYUT: A+ (alım yeri + alıcı dönmüş + net desen + unlock yok) kasanın %20-30'u · B %8-10 · tren en fazla %5. Tek işlemde en fazla kasanın %2'si kaybedilir. Sepet sabit değil: listede olmayan coin A+ fırsat verirse girer, en zayıf çıkar. ÇIKIŞ MERDİVENİ: H1'de %50 → stop maliyete · H2'de %25 → stop H1'e · son %25 iz süren stop.",
   "coinler": [
     {
       "kod": "HYPE",
@@ -93,7 +93,7 @@
       "stop": 2.05,
       "h1": 2.5,
       "h2": 2.85,
-      "tutar": "2,26'ya 400 + 2,15'e 400 TL",
+      "tutar": "A+ · ~1.100 TL (2,26 + 2,15)",
       "not": "emir yok · akşam 22:00'den sonra bakılacak · kademe 2,26 + 2,15"
     },
     {
@@ -109,7 +109,7 @@
       "stop": 355,
       "h1": 398,
       "h2": 450,
-      "tutar": "350-500 TL",
+      "tutar": "A+ · ~1.100 TL (22:00 sonrası, alıcı dönerse)",
       "not": "en iyi saat 22:00-02:00 · 390 üstünde kovalama"
     },
     {
@@ -125,7 +125,7 @@
       "stop": 14.6,
       "h1": 17.3,
       "h2": 17.7,
-      "tutar": "600-800 TL",
+      "tutar": "takastan para çıkınca",
       "not": "para takastan (HYPE H1)"
     },
     {
@@ -141,7 +141,7 @@
       "stop": 3.9,
       "h1": 5.04,
       "h2": 5.56,
-      "tutar": "600-800 TL",
+      "tutar": "takastan para çıkınca",
       "not": "4,04 güçlü destek (4 dokunuş) · gelmezse zorlama"
     }
   ]
