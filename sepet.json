@@ -1,6 +1,6 @@
 {
  "guncel": "2026-12-11T02:40:00+03:00",
- "nakit": 2227,
+ "nakit": 2728,
  "not": "KURAL: en fazla 2 büyük pozisyon · sadece sağlam desteğe pusu · hedef min %15 · stop gerçek desteğin altına",
  "coinler": [
   {
@@ -27,10 +27,7 @@
    "durum": "elde",
    "rol": "swing",
    "bolge": "Kore",
-   "al": [
-    1.53,
-    1.53
-   ],
+   "al": null,
    "iptal": 1.38,
    "stop": 1.5,
    "h1": 1.73,
