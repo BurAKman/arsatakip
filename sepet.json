@@ -1,150 +1,164 @@
 {
-  "guncel": "2026-12-10T22:34:00+03:00",
-  "nakit": 1537,
-  "not": "BOYUT: A+ (alım yeri + alıcı dönmüş + net desen + unlock yok) kasanın %20-30'u · B %8-10 · tren en fazla %5. Tek işlemde en fazla kasanın %2'si kaybedilir. Sepet sabit değil: listede olmayan coin A+ fırsat verirse girer, en zayıf çıkar. ÇIKIŞ MERDİVENİ: H1'de %50 → stop maliyete · H2'de %25 → stop H1'e · son %25 iz süren stop.",
-  "coinler": [
-    {
-      "kod": "HYPE",
-      "bn": "HYPEUSDT",
-      "durum": "elde",
-      "rol": "taşıyıcı",
-      "bolge": "ABD",
-      "adet": 0.78796,
-      "maliyet": 3064.89,
-      "al": null,
-      "stop": 3000,
-      "h1": 3460,
-      "h2": null,
-      "not": "ekleme yok (kasanın %34'ü) · H1'de yarısı sat"
-    },
-    {
-      "kod": "CKB",
-      "bn": "CKBUSDT",
-      "durum": "elde",
-      "rol": "swing",
-      "bolge": "Kore/TR",
-      "adet": 8445,
-      "maliyet": 0.076,
-      "al": null,
-      "stop": 0.076,
-      "h1": 0.0822,
-      "h2": 0.085,
-      "not": "bugün 3 satış: 0,0765 + 0,0800 + 0,0783 (+130 TL cepte) · kalan 8.445 · maliyet 0,0760 altı sat · 0,0822 üstü yeni tepe"
-    },
-    {
-      "kod": "RAD",
-      "bn": "RADUSDT",
-      "durum": "elde",
-      "rol": "swing",
-      "bolge": "TR",
-      "adet": 207.9,
-      "maliyet": 7.25,
-      "al": [
-        6.85,
-        6.9
-      ],
-      "stop": 6.65,
-      "h1": 8.9,
-      "h2": 9.9,
-      "not": "emir yok · 6,85-6,88'e gelip alıcı dönerse ~400 TL ekleme (anlık karar) · H1'de yarısı"
-    },
-    {
-      "kod": "MEME",
-      "bn": "MEMEUSDT",
-      "durum": "elde",
-      "rol": "tren",
-      "bolge": "global",
-      "adet": 42751,
-      "maliyet": 0.0189,
-      "al": null,
-      "stop": 0.0178,
-      "h1": 0.0206,
-      "h2": 0.0215,
-      "not": "tren · ekleme yok · stop 0,0178 (günün dibi 0,0179 altı) · 0,0206'da 1s trende bak"
-    },
-    {
-      "kod": "RITUAL",
-      "gate": "RITUAL_USDT",
-      "durum": "pusu",
-      "rol": "swing",
-      "bolge": "Kore",
-      "al": [
-        2.15,
-        2.26
-      ],
-      "iptal": 2.05,
-      "stop": 2.05,
-      "h1": 2.5,
-      "h2": 2.85,
-      "tutar": "emir: 2,26 (450) + 2,15 (400)",
-      "not": "emirler verildi · satış sabah Kore'de · stop 2,05 altı"
-    },
-    {
-      "kod": "NMR",
-      "bn": "NMRUSDT",
-      "durum": "pusu",
-      "rol": "swing",
-      "bolge": "Kore",
-      "al": [
-        372,
-        376
-      ],
-      "stop": 355,
-      "h1": 398,
-      "h2": 450,
-      "tutar": "A+ · ~1.100 TL (22:00 sonrası, alıcı dönerse)",
-      "not": "en iyi saat 22:00-02:00 · 390 üstünde kovalama"
-    },
-    {
-      "kod": "ZETA",
-      "gate": "ZETA_USDT",
-      "durum": "pusu",
-      "rol": "swing",
-      "bolge": "Kore",
-      "al": [
-        1.4,
-        1.5
-      ],
-      "iptal": 1.38,
-      "stop": 1.38,
-      "h1": 1.78,
-      "h2": 2.05,
-      "tutar": "emir yok · gece bakılacak",
-      "not": "Solana'ya taşındı · Kore deseni · 31 Ara'dan önce çık (1 Oca unlock)"
-    },
-    {
-      "kod": "KAT",
-      "bn": "KATUSDT",
-      "durum": "pusu",
-      "rol": "swing",
-      "bolge": "Kore",
-      "al": [
-        0.112,
-        0.115
-      ],
-      "stop": 0.108,
-      "h1": 0.132,
-      "h2": 0.15,
-      "tutar": "B ~600 TL",
-      "not": "0,1124: 3 dokunuş, ort +%51 · BMT ile benzer"
-    },
-    {
-      "kod": "TIA",
-      "bn": "TIAUSDT",
-      "durum": "elde",
-      "rol": "swing",
-      "bolge": "bağımsız",
-      "al": [
-        12.1,
-        12.2
-      ],
-      "stop": 11.9,
-      "h1": 13.08,
-      "h2": 13.5,
-      "tutar": null,
-      "not": "ekleme 12,10-12,20 (400 TL) · 12,75 satış duvarı kırılırsa 13,08 / 13,50 · stop 11,90 altı",
-      "adet": 39.68,
-      "maliyet": 12.6
-    }
-  ]
+ "guncel": "2026-12-11T00:41:00+03:00",
+ "nakit": 1537,
+ "not": "BOYUT: A+ (alım yeri + alıcı dönmüş + net desen + unlock yok) kasanın %20-30'u · B %8-10 · tren en fazla %5. Tek işlemde en fazla kasanın %2'si kaybedilir. Sepet sabit değil: listede olmayan coin A+ fırsat verirse girer, en zayıf çıkar. ÇIKIŞ MERDİVENİ: H1'de %50 → stop maliyete · H2'de %25 → stop H1'e · son %25 iz süren stop.",
+ "coinler": [
+  {
+   "kod": "HYPE",
+   "bn": "HYPEUSDT",
+   "durum": "elde",
+   "rol": "taşıyıcı",
+   "bolge": "ABD",
+   "adet": 0.78796,
+   "maliyet": 3064.89,
+   "al": null,
+   "stop": 3000,
+   "h1": 3460,
+   "h2": null,
+   "not": "ekleme yok (kasanın %34'ü) · H1'de yarısı sat"
+  },
+  {
+   "kod": "CKB",
+   "bn": "CKBUSDT",
+   "durum": "elde",
+   "rol": "swing",
+   "bolge": "Kore/TR",
+   "adet": 8445,
+   "maliyet": 0.076,
+   "al": null,
+   "stop": 0.0768,
+   "h1": 0.0822,
+   "h2": 0.085,
+   "not": "bugün 3 satış: 0,0765 + 0,0800 + 0,0783 (+130 TL cepte) · kalan 8.445 · maliyet 0,0760 altı sat · 0,0822 üstü yeni tepe"
+  },
+  {
+   "kod": "RAD",
+   "bn": "RADUSDT",
+   "durum": "elde",
+   "rol": "swing",
+   "bolge": "TR",
+   "adet": 207.9,
+   "maliyet": 7.25,
+   "al": [
+    6.85,
+    6.9
+   ],
+   "stop": 6.65,
+   "h1": 8.9,
+   "h2": 9.9,
+   "not": "ekleme: 7,05-7,15 alıcı dönerse veya 6,84-6,90 · H1 8,9 yarısı"
+  },
+  {
+   "kod": "MEME",
+   "bn": "MEMEUSDT",
+   "durum": "elde",
+   "rol": "tren",
+   "bolge": "global",
+   "adet": 42751,
+   "maliyet": 0.0189,
+   "al": null,
+   "stop": 0.0178,
+   "h1": 0.0206,
+   "h2": 0.0215,
+   "not": "tren · ekleme yok · stop 0,0178 (günün dibi 0,0179 altı) · 0,0206'da 1s trende bak"
+  },
+  {
+   "kod": "RITUAL",
+   "gate": "RITUAL_USDT",
+   "durum": "pusu",
+   "rol": "swing",
+   "bolge": "Kore",
+   "al": [
+    2.15,
+    2.26
+   ],
+   "iptal": 2.05,
+   "stop": 2.05,
+   "h1": 2.5,
+   "h2": 2.85,
+   "tutar": "emir: 2,26 (450) + 2,15 (400)",
+   "not": "emirler verildi · satış sabah Kore'de · stop 2,05 altı"
+  },
+  {
+   "kod": "NMR",
+   "bn": "NMRUSDT",
+   "durum": "pusu",
+   "rol": "swing",
+   "bolge": "Kore",
+   "al": [
+    372,
+    376
+   ],
+   "stop": 355,
+   "h1": 398,
+   "h2": 450,
+   "tutar": "A+ · ~1.100 TL (22:00 sonrası, alıcı dönerse)",
+   "not": "en iyi saat 22:00-02:00 · 390 üstünde kovalama"
+  },
+  {
+   "kod": "ZETA",
+   "gate": "ZETA_USDT",
+   "durum": "pusu",
+   "rol": "swing",
+   "bolge": "Kore",
+   "al": [
+    1.4,
+    1.5
+   ],
+   "iptal": 1.38,
+   "stop": 1.38,
+   "h1": 1.78,
+   "h2": 2.05,
+   "tutar": "emir yok · gece bakılacak",
+   "not": "Solana'ya taşındı · Kore deseni · 31 Ara'dan önce çık (1 Oca unlock)"
+  },
+  {
+   "kod": "KAT",
+   "bn": "KATUSDT",
+   "durum": "pusu",
+   "rol": "swing",
+   "bolge": "Kore",
+   "al": [
+    0.112,
+    0.115
+   ],
+   "stop": 0.108,
+   "h1": 0.132,
+   "h2": 0.15,
+   "tutar": "B ~600 TL",
+   "not": "0,1124: 3 dokunuş, ort +%51 · BMT ile benzer"
+  },
+  {
+   "kod": "TIA",
+   "bn": "TIAUSDT",
+   "durum": "elde",
+   "rol": "swing",
+   "bolge": "bağımsız",
+   "al": null,
+   "stop": 11.9,
+   "h1": 13.08,
+   "h2": 13.5,
+   "tutar": null,
+   "not": "EKLEME YOK (hikaye zayıf, alıcı %25-30) · 12,04 kırılırsa çık",
+   "adet": 39.68,
+   "maliyet": 12.6
+  },
+  {
+   "kod": "ALGO",
+   "bn": "ALGOUSDT",
+   "durum": "emir",
+   "rol": "swing",
+   "bolge": "ABD/global",
+   "al": [
+    5.08,
+    5.12
+   ],
+   "stop": 4.99,
+   "h1": 5.31,
+   "h2": 5.56,
+   "h3": 5.67,
+   "tutar": "emir 5,12 · 600 TL",
+   "not": "fib %61,8 + ST 5,03 · ABD seansında yükselir, Asya'da çekilir"
+  }
+ ]
 }
