@@ -1,6 +1,6 @@
 {
-  "guncel": "2026-12-10T20:12:00+03:00",
-  "nakit": 296,
+  "guncel": "2026-12-10T20:22:00+03:00",
+  "nakit": 1707,
   "not": "BOYUT: A+ (alım yeri + alıcı dönmüş + net desen + unlock yok) kasanın %20-30'u · B %8-10 · tren en fazla %5. Tek işlemde en fazla kasanın %2'si kaybedilir. Sepet sabit değil: listede olmayan coin A+ fırsat verirse girer, en zayıf çıkar. ÇIKIŞ MERDİVENİ: H1'de %50 → stop maliyete · H2'de %25 → stop H1'e · son %25 iz süren stop.",
   "coinler": [
     {
@@ -18,20 +18,6 @@
       "not": "ekleme yok (kasanın %34'ü) · H1'de yarısı sat"
     },
     {
-      "kod": "TAO",
-      "bn": "TAOUSDT",
-      "durum": "elde",
-      "rol": "çıkışta",
-      "bolge": "global",
-      "adet": 0.1877,
-      "maliyet": 7690,
-      "al": null,
-      "stop": 6900,
-      "h1": 7700,
-      "h2": null,
-      "not": "ÇIKIŞ: tamamı 7.700 limit (maliyet) · para havuza (RITUAL/NMR/AERO/ALGO) · 6.900 altı günlük kapanışta yeniden konuş"
-    },
-    {
       "kod": "CKB",
       "bn": "CKBUSDT",
       "durum": "elde",
@@ -43,7 +29,7 @@
       "stop": 0.0765,
       "h1": 0.085,
       "h2": 0.09,
-      "not": "H1 0,0765 + H2 0,0800 satıldı (+112 TL cepte) · son çeyrek: iz süren stop 0,0765 · duvar 0,0778 kırıldı"
+      "not": "son çeyrek 3.707 · iz stop 0,0765 · YENİ ALIM EMRİ 0,0785 (1.000 TL) · 2. kademe 0,0770 dolunca bakılacak · yeni alımın stopu 0,0755, H1 0,0850 yarısı, H2 0,0900"
     },
     {
       "kod": "RAD",
@@ -94,22 +80,6 @@
       "h2": 450,
       "tutar": "A+ · ~1.100 TL (22:00 sonrası, alıcı dönerse)",
       "not": "en iyi saat 22:00-02:00 · 390 üstünde kovalama"
-    },
-    {
-      "kod": "ALGO",
-      "bn": "ALGOUSDT",
-      "durum": "pusu",
-      "rol": "swing",
-      "bolge": "bağımsız",
-      "al": [
-        4.7,
-        4.72
-      ],
-      "stop": 4.6,
-      "h1": 5.04,
-      "h2": 5.56,
-      "tutar": "emir: 4,72 · ~950 TL",
-      "not": "sepetin en bağımsız coini · dolunca elde · 4,60 altı kapanışta çık"
     },
     {
       "kod": "ZETA",
