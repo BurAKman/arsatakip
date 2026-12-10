@@ -3406,6 +3406,15 @@ body.pc .pzSeritK b{font-size:15px;color:#F4F2F0;font-weight:600;grid-column:1}b
 body.pc .pzSeritK.art em{color:#5BD08B}body.pc .pzSeritK.az em{color:#FF5A63}
 body.pc .pzSeritK.art{box-shadow:inset 0 -2px 0 rgba(91,208,139,.5)}body.pc .pzSeritK.az{box-shadow:inset 0 -2px 0 rgba(255,74,85,.55)}
 body.pc .pzSqlUyar{margin:0 0 12px;padding:10px 14px;border-radius:10px;border:1px solid rgba(232,182,97,.45);background:rgba(232,182,97,.08);color:#E8C98A;font-size:12.5px;line-height:1.5}
+.pzSepet{border:1px solid rgba(201,150,63,.45)!important}
+.pzSepet .pcBoxIc{padding:6px 10px 10px!important}
+.pzSpBas{display:flex;align-items:baseline;gap:6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#9A98A0;margin:8px 2px 4px}.pzSpBas span:last-child{margin-left:auto}.pzSpBas small{font-weight:600;text-transform:none;letter-spacing:0}
+.pzSpS{padding:7px 8px;border-radius:9px;background:rgba(255,255,255,.03);margin-bottom:5px;border-left:3px solid transparent}
+.pzSpS.vurgu.altin{border-left-color:#C9963F;background:rgba(201,150,63,.10)}.pzSpS.vurgu.yesil{border-left-color:#2E9E5E;background:rgba(46,158,94,.10)}.pzSpS.vurgu.kirmizi{border-left-color:#C8242E;background:rgba(200,36,46,.10)}
+.pzSpU{display:flex;align-items:baseline;gap:6px}.pzSpU b{font-size:14px}.pzSpU em{font-style:normal;font-size:10.5px;color:#7E7C84}.pzSpF{margin-left:auto;font-weight:700}.pzSpD{font-size:11px;min-width:46px;text-align:right}
+.pzSpO{display:flex;align-items:center;gap:8px;margin:4px 0 3px;font-size:12px}.pzSpO small{margin-left:auto;color:#9A98A0}.pzSpO .art,.pzSpO .az{font-weight:800}
+.pzSpP{font-size:11.5px;color:#B5B3BA;line-height:1.5}.pzSpP b{color:#E6E4E8}.pzSpP b.al{color:#E0B45E}.pzSpP b.st{color:#F07079}.pzSpP b.hd{color:#5BD08B}
+.pzSpN{font-size:10.5px;color:#7E7C84;margin-top:2px}.pzSpKural{font-size:10.5px;color:#8E8C94;border-top:1px solid rgba(255,255,255,.07);margin-top:6px;padding-top:6px;line-height:1.45}
 body.pc .pzIzgara{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;align-items:start}
 @media (max-width:1400px){ body.pc .pzIzgara{grid-template-columns:1fr} }
 body.pc .pzYan{display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -4471,7 +4480,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = document.getElementById("app");
 const T = document.getElementById("toast");
-const SURUM_MORDOR = "v 7.48";
+const SURUM_MORDOR = "v 7.49";
 const SURUM_MELKOR = "v 1.2";
 const SURUM = "v 1.0";          // hata ekrani ve yedek dosyasi icin
 const surumYazi = () => anaTema() === "loca" ? SURUM_MELKOR : SURUM_MORDOR;
@@ -22876,6 +22885,7 @@ async function pzEkran(){
         <div class="pzTabloK" id="pzTablo"><div class="spin"></div></div>
       </section>
       <aside class="pzYan">
+        <section class="pcBox pzSepet"><header><b>🎯 Oyun planı</b><small id="pzSepetZ"></small></header><div class="pcBoxIc" id="pzSepetK"><div class="spin"></div></div></section>
         <section class="pcBox"><header><b>Portföyüm</b><button class="pcLink" onclick="pzPozisyon()">+ Ekle</button></header><div class="pcBoxIc" id="pzPort"><div class="spin"></div></div></section>
         <section class="pcBox"><header><b>Günün hareketlileri</b><span class="hspSeg kucuk" id="pzHarSeg"></span></header><div class="pcBoxIc" id="pzHar"><div class="spin"></div></div></section>
         <section class="pcBox"><header><b>Fırsat radarı</b><small>tarama + Claude/GPT</small></header><div class="pcBoxIc" id="pzRadar"><div class="spin"></div></div></section>
@@ -22885,12 +22895,59 @@ async function pzEkran(){
     </div>`;
   await pzKisiselYukle().catch(() => {});
   if(PZ.dbYok && !document.querySelector(".pzSqlUyar")) document.getElementById("pzSerit")?.insertAdjacentHTML("afterend", pzSqlUyari());
-  pzSekmeCiz(); pzTablo(); pzSeritCiz(); pzPortCiz(); pzOlayKutu(); pzGeceKutu();
+  pzSekmeCiz(); pzTablo(); pzSeritCiz(); pzPortCiz(); pzOlayKutu(); pzGeceKutu(); pzSepetBaslat();
   Promise.all([pzBist().catch(e => (PZ.hataBist = e.message)), pzKripto().catch(() => {}), pzMadenDoviz().catch(() => {}), pzNasdaq().catch(e => (PZ.hataNas = e.message))]).then(() => {
     PZ.usd = PZ.liste.doviz?.find(x => x.kod === "USDTRY")?.f || PZ.usd;
     if(app.dataset.ekran !== "piyasa") return;
     pzCanliBaslat((PZ.liste.kripto || []).map(x => x.bn).concat(["BTCUSDT","ETHUSDT"]));
     pzSekmeCiz(); pzTablo(); pzPortCiz(); pzHarCiz(); pzRadarCiz(); pzSeritCiz(); pzAlarmKontrol().catch(() => {}); });
+}
+/* ---- Oyun planı (sepet.json: Claude'un canlı planı; fiyatlar 20 sn'de bir) ---- */
+let PZ_SEPET = null, PZ_SEPET_T = null;
+async function pzSepetBaslat(){ clearInterval(PZ_SEPET_T); await pzSepetCiz(true); PZ_SEPET_T = setInterval(() => { if(!document.getElementById("pzSepetK")){ clearInterval(PZ_SEPET_T); return; } pzSepetCiz(false); }, 20000); }
+async function pzSepetCiz(planYukle){
+  const k = document.getElementById("pzSepetK"); if(!k) return;
+  try{
+    if(planYukle || !PZ_SEPET || Date.now() - (PZ_SEPET._t || 0) > 5*60000){ const r = await fetch("sepet.json?t=" + Date.now(), { cache:"no-store" }); if(r.ok){ PZ_SEPET = await r.json(); PZ_SEPET._t = Date.now(); } }
+    const S = PZ_SEPET; if(!S){ k.innerHTML = `<div class="pzNot">Plan yüklenemedi.</div>`; return; }
+    const bn = S.coinler.filter(c => c.bn).map(c => c.bn).concat(["USDTTRY"]);
+    const [T, G] = await Promise.all([
+      pzJson(`https://api.binance.com/api/v3/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(bn))}`, 9000).catch(() => []),
+      Promise.all(S.coinler.filter(c => c.gate).map(c => fetch(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${c.gate}`).then(r => r.json()).then(j => [c.gate, j[0]]).catch(() => [c.gate, null]))) ]);
+    const M = {}; (T || []).forEach(x => M[x.symbol] = x); const GM = Object.fromEntries(G);
+    const kur = +(M.USDTTRY?.lastPrice) || PZ.usd || 51;
+    const fx = c => { const x = c.bn ? M[c.bn] : GM[c.gate]; if(!x) return [null, null]; return c.bn ? [+x.lastPrice*kur, +x.priceChangePercent] : [+x.last*kur, +x.change_percentage]; };
+    const n = v => { if(v == null || !isFinite(v)) return "—"; const a = Math.abs(v), d = a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 2 : a >= 0.1 ? 3 : 4; return v.toLocaleString("tr-TR", { minimumFractionDigits:d, maximumFractionDigits:d }); };
+    const ar = a => a ? (a[0] === a[1] || a.length < 2 ? n(a[0]) : n(a[0]) + "–" + n(a[1])) : null;
+    const durum = (c, p) => { if(p == null) return ["gri", "veri yok"];
+      if(c.durum === "elde"){
+        if(p <= c.stop) return ["kirmizi", "STOP ALTINDA"];
+        if(p <= c.stop*1.02) return ["kirmizi", "STOP YAKIN"];
+        if(c.h2 && p >= c.h2) return ["yesil", "H2! KÂR AL"];
+        if(c.h1 && p >= c.h1) return ["yesil", "H1! YARISINI SAT"];
+        if(c.al && p <= c.al[1]*1.005) return ["altin", "EKLEME BÖLGESİ"];
+        if(c.h1 && p >= c.h1*0.97) return ["turuncu", "HEDEFE YAKIN"];
+        return ["gri", "TUT"]; }
+      if(c.iptal && p < c.iptal) return ["kirmizi", "ALTINDA · BEKLE"];
+      if(c.al && p <= c.al[1]*1.005 && p >= c.al[0]*0.99) return ["altin", "ALIM BÖLGESİNDE"];
+      if(c.al && p < c.al[0]*0.99) return ["turuncu", "BÖLGE ALTINDA · dikkat"];
+      if(c.al && p <= c.al[1]*1.03) return ["turuncu", "YAKLAŞIYOR"];
+      return ["gri", c.al ? `BEKLE · %${((p/c.al[1] - 1)*100).toFixed(1).replace(".", ",")} uzakta` : "BEKLE"]; };
+    let topKZ = 0, topDeg = 0;
+    const satir = c => { const [p, d] = fx(c), [renk, yazi] = durum(c, p);
+      let kz = ""; if(c.durum === "elde" && p != null){ const deg = c.adet*p, z = deg - c.adet*c.maliyet; topKZ += z; topDeg += deg; kz = `<span class="${z >= 0 ? "art" : "az"}">${z >= 0 ? "+" : ""}${Math.round(z).toLocaleString("tr-TR")} ₺</span>`; }
+      const plan = [c.durum === "elde" ? `Maliyet <b>${n(c.maliyet)}</b>` : null, c.al ? `${c.durum === "elde" ? "Ekle" : "Al"} <b class="al">${ar(c.al)}</b>` : null, `Stop <b class="st">${n(c.stop)}</b>`, c.h1 ? `H1 <b class="hd">${n(c.h1)}</b>` : null, c.h2 ? `H2 <b class="hd">${n(c.h2)}</b>` : null].filter(Boolean).join(" · ");
+      return `<div class="pzSpS ${renk === "altin" || renk === "yesil" || renk === "kirmizi" ? "vurgu " + renk : ""}">
+        <div class="pzSpU"><b class="tik" onclick="go('piyasaDetay','${esc(c.kod)}')">${esc(c.kod)}</b><em>${esc(c.rol)} · ${esc(c.bolge)}</em>
+          <span class="mono pzSpF">${n(p)} ₺</span><span class="mono ${pzYon(d)} pzSpD">${pzYuzde(d, 1)}</span></div>
+        <div class="pzSpO"><span class="pzNeK ${renk}">${yazi}</span>${kz}${c.tutar ? `<small>${esc(c.tutar)}</small>` : ""}</div>
+        <div class="pzSpP">${plan}</div>${c.not ? `<div class="pzSpN">${esc(c.not)}</div>` : ""}</div>`; };
+    const elde = S.coinler.filter(c => c.durum === "elde"), pusu = S.coinler.filter(c => c.durum !== "elde");
+    const eH = elde.map(satir).join(""), pH = pusu.map(satir).join("");
+    k.innerHTML = `<div class="pzSpBas">Elde · <span class="${topKZ >= 0 ? "art" : "az"}">${topKZ >= 0 ? "+" : ""}${Math.round(topKZ).toLocaleString("tr-TR")} ₺</span> <small>(${Math.round(topDeg).toLocaleString("tr-TR")} ₺)</small><span>Nakit ${(+S.nakit || 0).toLocaleString("tr-TR")} ₺</span></div>${eH}
+      <div class="pzSpBas">Pusuda · alım yeri bekleniyor</div>${pH}${S.not ? `<div class="pzSpKural">${esc(S.not)}</div>` : ""}`;
+    const z = document.getElementById("pzSepetZ"); if(z) z.textContent = `plan ${new Date(S.guncel).toLocaleString("tr-TR", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })} · fiyat ${new Date().toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit", second:"2-digit" })}`;
+  }catch(e){ k.innerHTML = `<div class="pzNot">Plan hatası: ${esc(e.message)}</div>`; }
 }
 const pzSqlUyari = () => `<div class="pzSqlUyar">Takip listesi, portföy ve analizler şimdilik sadece bu bilgisayarda tutuluyor. Telefonla ortak olması ve gece analizlerinin saklanması için Supabase'de <b>piyasa-kurulum.sql</b> dosyasını bir kere çalıştır.</div>`;
 async function pzYenile(){ ["bist","nasdaq","kripto"].forEach(k => delete PZ.cache[k]); Object.keys(PZ.cache).filter(k => /^y\|/.test(k)).forEach(k => delete PZ.cache[k]); toast("Yenileniyor…"); pzEkran(); }
