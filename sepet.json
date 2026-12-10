@@ -1,6 +1,6 @@
 {
-  "guncel": "2026-12-10T19:28:00+03:00",
-  "nakit": 0,
+  "guncel": "2026-12-10T19:29:00+03:00",
+  "nakit": 801,
   "not": "BOYUT: A+ (alım yeri + alıcı dönmüş + net desen + unlock yok) kasanın %20-30'u · B %8-10 · tren en fazla %5. Tek işlemde en fazla kasanın %2'si kaybedilir. Sepet sabit değil: listede olmayan coin A+ fırsat verirse girer, en zayıf çıkar. ÇIKIŞ MERDİVENİ: H1'de %50 → stop maliyete · H2'de %25 → stop H1'e · son %25 iz süren stop.",
   "coinler": [
     {
@@ -113,22 +113,6 @@
       "h2": 5.56,
       "tutar": "emir: 4,72 · ~950 TL",
       "not": "sepetin en bağımsız coini · dolunca elde · 4,60 altı kapanışta çık"
-    },
-    {
-      "kod": "BMT",
-      "bn": "BMTUSDT",
-      "durum": "pusu",
-      "rol": "swing",
-      "bolge": "TR",
-      "al": [
-        0.645,
-        0.67
-      ],
-      "stop": 0.625,
-      "h1": 0.72,
-      "h2": 0.855,
-      "tutar": "emir: 0,645 · 800 TL",
-      "not": "dipten dönüş, alıcı %88-98 · günlük küçük unlock"
     },
     {
       "kod": "ZETA",
