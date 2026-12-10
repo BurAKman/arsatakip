@@ -1,6 +1,6 @@
 {
-  "guncel": "2026-12-10T21:21:00+03:00",
-  "nakit": 896,
+  "guncel": "2026-12-10T21:32:00+03:00",
+  "nakit": 911,
   "not": "BOYUT: A+ (alım yeri + alıcı dönmüş + net desen + unlock yok) kasanın %20-30'u · B %8-10 · tren en fazla %5. Tek işlemde en fazla kasanın %2'si kaybedilir. Sepet sabit değil: listede olmayan coin A+ fırsat verirse girer, en zayıf çıkar. ÇIKIŞ MERDİVENİ: H1'de %50 → stop maliyete · H2'de %25 → stop H1'e · son %25 iz süren stop.",
   "coinler": [
     {
@@ -131,18 +131,20 @@
     {
       "kod": "TIA",
       "bn": "TIAUSDT",
-      "durum": "pusu",
+      "durum": "elde",
       "rol": "swing",
       "bolge": "bağımsız",
       "al": [
         12.1,
-        12.6
+        12.2
       ],
       "stop": 11.9,
       "h1": 13.08,
       "h2": 13.5,
-      "tutar": "emir 12,60 (500) · ekleme 12,10-12,20 (400)",
-      "not": "alıcı %69-85 · 12,75'te 880k satış duvarı · duvar kırılırsa 13,08 / 13,50"
+      "tutar": null,
+      "not": "ekleme 12,10-12,20 (400 TL) · 12,75 satış duvarı kırılırsa 13,08 / 13,50 · stop 11,90 altı",
+      "adet": 39.68,
+      "maliyet": 12.6
     }
   ]
 }
