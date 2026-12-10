@@ -1,6 +1,6 @@
 {
-  "guncel": "2026-12-10T18:43:00+03:00",
-  "nakit": 840,
+  "guncel": "2026-12-10T19:27:00+03:00",
+  "nakit": 996,
   "not": "BOYUT: A+ (alım yeri + alıcı dönmüş + net desen + unlock yok) kasanın %20-30'u · B %8-10 · tren en fazla %5. Tek işlemde en fazla kasanın %2'si kaybedilir. Sepet sabit değil: listede olmayan coin A+ fırsat verirse girer, en zayıf çıkar. ÇIKIŞ MERDİVENİ: H1'de %50 → stop maliyete · H2'de %25 → stop H1'e · son %25 iz süren stop.",
   "coinler": [
     {
@@ -30,20 +30,6 @@
       "h1": 7700,
       "h2": null,
       "not": "ÇIKIŞ: tamamı 7.700 limit (maliyet) · para havuza (RITUAL/NMR/AERO/ALGO) · 6.900 altı günlük kapanışta yeniden konuş"
-    },
-    {
-      "kod": "INJ",
-      "bn": "INJUSDT",
-      "durum": "elde",
-      "rol": "swing",
-      "bolge": "global",
-      "adet": 3.64998,
-      "maliyet": 260.8,
-      "al": null,
-      "stop": 252,
-      "h1": 272,
-      "h2": 285,
-      "not": "285'te 1,2 adet satış emri"
     },
     {
       "kod": "CKB",
@@ -113,36 +99,69 @@
       "not": "en iyi saat 22:00-02:00 · 390 üstünde kovalama"
     },
     {
-      "kod": "AERO",
-      "bn": "AEROUSDT",
-      "durum": "pusu",
-      "rol": "swing",
-      "bolge": "ABD",
-      "al": [
-        15.0,
-        15.5
-      ],
-      "stop": 14.6,
-      "h1": 17.3,
-      "h2": 17.7,
-      "tutar": "takastan para çıkınca",
-      "not": "para takastan (HYPE H1)"
-    },
-    {
       "kod": "ALGO",
       "bn": "ALGOUSDT",
       "durum": "pusu",
       "rol": "swing",
       "bolge": "bağımsız",
       "al": [
-        4.05,
-        4.25
+        4.72,
+        4.76
       ],
-      "stop": 3.9,
+      "stop": 4.6,
       "h1": 5.04,
       "h2": 5.56,
-      "tutar": "takastan para çıkınca",
-      "not": "4,04 güçlü destek (4 dokunuş) · gelmezse zorlama"
+      "tutar": "emir: 4,75 · ~950 TL",
+      "not": "sepetin en bağımsız coini · dolunca elde · 4,60 altı kapanışta çık"
+    },
+    {
+      "kod": "BMT",
+      "bn": "BMTUSDT",
+      "durum": "pusu",
+      "rol": "swing",
+      "bolge": "TR",
+      "al": [
+        0.645,
+        0.67
+      ],
+      "stop": 0.625,
+      "h1": 0.72,
+      "h2": 0.855,
+      "tutar": "emir: 0,645 · 800 TL",
+      "not": "dipten dönüş, alıcı %88-98 · günlük küçük unlock"
+    },
+    {
+      "kod": "ZETA",
+      "gate": "ZETA_USDT",
+      "durum": "pusu",
+      "rol": "swing",
+      "bolge": "Kore",
+      "al": [
+        1.4,
+        1.5
+      ],
+      "iptal": 1.38,
+      "stop": 1.38,
+      "h1": 1.78,
+      "h2": 2.05,
+      "tutar": "emir yok · gece bakılacak",
+      "not": "Solana'ya taşındı · Kore deseni · 31 Ara'dan önce çık (1 Oca unlock)"
+    },
+    {
+      "kod": "KAT",
+      "bn": "KATUSDT",
+      "durum": "pusu",
+      "rol": "swing",
+      "bolge": "Kore",
+      "al": [
+        0.112,
+        0.115
+      ],
+      "stop": 0.108,
+      "h1": 0.132,
+      "h2": 0.15,
+      "tutar": "B ~600 TL",
+      "not": "0,1124: 3 dokunuş, ort +%51 · BMT ile benzer"
     }
   ]
 }
