@@ -1,16 +1,148 @@
 {
-  "guncel": "2026-12-10T16:55:00+03:00",
+  "guncel": "2026-12-10T16:58:00+03:00",
   "nakit": 840,
   "not": "Nakit sadece alım yerine gelen VE alıcısı dönen coine girer. Hedefte yarısı satılır, kalan stop maliyette taşınır. Nakit kasanın %10'unun altına inmez.",
   "coinler": [
-    { "kod": "HYPE", "bn": "HYPEUSDT", "durum": "elde", "rol": "taşıyıcı", "bolge": "ABD", "adet": 0.78796, "maliyet": 3064.89, "al": null, "stop": 3000, "h1": 3460, "h2": null, "not": "ekleme yok (kasanın %34'ü) · H1'de yarısı sat" },
-    { "kod": "TAO", "bn": "TAOUSDT", "durum": "elde", "rol": "taşıyıcı", "bolge": "global", "adet": 0.1877, "maliyet": 7690, "al": null, "stop": 7480, "h1": 7930, "h2": 8190, "not": "şimdilik ekleme yok · H3 8600" },
-    { "kod": "INJ", "bn": "INJUSDT", "durum": "elde", "rol": "swing", "bolge": "global", "adet": 3.64998, "maliyet": 260.8, "al": null, "stop": 252, "h1": 272, "h2": 285, "not": "285'te 1,2 adet satış emri" },
-    { "kod": "CKB", "bn": "CKBUSDT", "durum": "elde", "rol": "swing", "bolge": "Kore/TR", "adet": 14814, "maliyet": 0.0675, "al": [0.0655, 0.0660], "stop": 0.0638, "h1": 0.0762, "h2": 0.0800, "not": "sepetin en bağımsız coini" },
-    { "kod": "RAD", "bn": "RADUSDT", "durum": "elde", "rol": "swing", "bolge": "TR", "adet": 207.9, "maliyet": 7.25, "al": [6.85, 6.90], "stop": 6.65, "h1": 8.9, "h2": 9.9, "not": "ekleme ~400 TL, sadece alıcı dönerse · H1'de yarısı" },
-    { "kod": "RITUAL", "gate": "RITUAL_USDT", "durum": "pusu", "rol": "swing", "bolge": "Kore", "al": [2.24, 2.30], "iptal": 2.10, "stop": 2.10, "h1": 2.50, "h2": 2.85, "tutar": "500-850 TL", "not": "akşam ABD seansında al, sabah Kore'de sat" },
-    { "kod": "NMR", "bn": "NMRUSDT", "durum": "pusu", "rol": "swing", "bolge": "Kore", "al": [372, 376], "stop": 355, "h1": 398, "h2": 450, "tutar": "350-500 TL", "not": "en iyi saat 22:00-02:00 · 390 üstünde kovalama" },
-    { "kod": "AERO", "bn": "AEROUSDT", "durum": "pusu", "rol": "swing", "bolge": "ABD", "al": [15.0, 15.5], "stop": 14.6, "h1": 17.3, "h2": 17.7, "tutar": "600-800 TL", "not": "para takastan (HYPE H1)" },
-    { "kod": "ALGO", "bn": "ALGOUSDT", "durum": "pusu", "rol": "swing", "bolge": "bağımsız", "al": [4.05, 4.25], "stop": 3.90, "h1": 5.04, "h2": 5.56, "tutar": "600-800 TL", "not": "4,04 güçlü destek (4 dokunuş) · gelmezse zorlama" }
+    {
+      "kod": "HYPE",
+      "bn": "HYPEUSDT",
+      "durum": "elde",
+      "rol": "taşıyıcı",
+      "bolge": "ABD",
+      "adet": 0.78796,
+      "maliyet": 3064.89,
+      "al": null,
+      "stop": 3000,
+      "h1": 3460,
+      "h2": null,
+      "not": "ekleme yok (kasanın %34'ü) · H1'de yarısı sat"
+    },
+    {
+      "kod": "TAO",
+      "bn": "TAOUSDT",
+      "durum": "elde",
+      "rol": "taşıyıcı",
+      "bolge": "global",
+      "adet": 0.1877,
+      "maliyet": 7690,
+      "al": null,
+      "stop": 7480,
+      "h1": 7930,
+      "h2": 8190,
+      "not": "şimdilik ekleme yok · H3 8600"
+    },
+    {
+      "kod": "INJ",
+      "bn": "INJUSDT",
+      "durum": "elde",
+      "rol": "swing",
+      "bolge": "global",
+      "adet": 3.64998,
+      "maliyet": 260.8,
+      "al": null,
+      "stop": 252,
+      "h1": 272,
+      "h2": 285,
+      "not": "285'te 1,2 adet satış emri"
+    },
+    {
+      "kod": "CKB",
+      "bn": "CKBUSDT",
+      "durum": "elde",
+      "rol": "swing",
+      "bolge": "Kore/TR",
+      "adet": 14814,
+      "maliyet": 0.0675,
+      "al": [
+        0.0655,
+        0.066
+      ],
+      "stop": 0.0638,
+      "h1": 0.0762,
+      "h2": 0.08,
+      "not": "sepetin en bağımsız coini"
+    },
+    {
+      "kod": "RAD",
+      "bn": "RADUSDT",
+      "durum": "elde",
+      "rol": "swing",
+      "bolge": "TR",
+      "adet": 207.9,
+      "maliyet": 7.25,
+      "al": [
+        6.85,
+        6.9
+      ],
+      "stop": 6.65,
+      "h1": 8.9,
+      "h2": 9.9,
+      "not": "ekleme 6,88 limit · 58 adet (~400 TL) · H1'de yarısı"
+    },
+    {
+      "kod": "RITUAL",
+      "gate": "RITUAL_USDT",
+      "durum": "pusu",
+      "rol": "swing",
+      "bolge": "Kore",
+      "al": [
+        2.15,
+        2.26
+      ],
+      "iptal": 2.05,
+      "stop": 2.05,
+      "h1": 2.5,
+      "h2": 2.85,
+      "tutar": "2,26'ya 400 + 2,15'e 400 TL",
+      "not": "kademeli: 2,26 + 2,15 (ort ~2,20) · satış sabah Kore'de"
+    },
+    {
+      "kod": "NMR",
+      "bn": "NMRUSDT",
+      "durum": "pusu",
+      "rol": "swing",
+      "bolge": "Kore",
+      "al": [
+        372,
+        376
+      ],
+      "stop": 355,
+      "h1": 398,
+      "h2": 450,
+      "tutar": "350-500 TL",
+      "not": "en iyi saat 22:00-02:00 · 390 üstünde kovalama"
+    },
+    {
+      "kod": "AERO",
+      "bn": "AEROUSDT",
+      "durum": "pusu",
+      "rol": "swing",
+      "bolge": "ABD",
+      "al": [
+        15.0,
+        15.5
+      ],
+      "stop": 14.6,
+      "h1": 17.3,
+      "h2": 17.7,
+      "tutar": "600-800 TL",
+      "not": "para takastan (HYPE H1)"
+    },
+    {
+      "kod": "ALGO",
+      "bn": "ALGOUSDT",
+      "durum": "pusu",
+      "rol": "swing",
+      "bolge": "bağımsız",
+      "al": [
+        4.05,
+        4.25
+      ],
+      "stop": 3.9,
+      "h1": 5.04,
+      "h2": 5.56,
+      "tutar": "600-800 TL",
+      "not": "4,04 güçlü destek (4 dokunuş) · gelmezse zorlama"
+    }
   ]
 }
