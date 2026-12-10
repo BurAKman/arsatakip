@@ -1,6 +1,6 @@
 {
-  "guncel": "2026-12-10T19:29:00+03:00",
-  "nakit": 801,
+  "guncel": "2026-12-10T19:37:00+03:00",
+  "nakit": 1367,
   "not": "BOYUT: A+ (alım yeri + alıcı dönmüş + net desen + unlock yok) kasanın %20-30'u · B %8-10 · tren en fazla %5. Tek işlemde en fazla kasanın %2'si kaybedilir. Sepet sabit değil: listede olmayan coin A+ fırsat verirse girer, en zayıf çıkar. ÇIKIŞ MERDİVENİ: H1'de %50 → stop maliyete · H2'de %25 → stop H1'e · son %25 iz süren stop.",
   "coinler": [
     {
@@ -37,16 +37,13 @@
       "durum": "elde",
       "rol": "swing",
       "bolge": "Kore/TR",
-      "adet": 14814,
+      "adet": 7407,
       "maliyet": 0.0675,
-      "al": [
-        0.0655,
-        0.066
-      ],
-      "stop": 0.0638,
-      "h1": 0.0765,
-      "h2": 0.08,
-      "not": "0,0778 = geçen pompanın tepesi (duvar) · H1'de yarısı, duvar kırılırsa kalan 0,0800+"
+      "al": null,
+      "stop": 0.0675,
+      "h1": 0.08,
+      "h2": 0.085,
+      "not": "H1 0,0765'te yarısı satıldı (+66 TL) · kalan bedava: stop maliyete (0,0675) · 0,0800'de 3.700 adet · son çeyrek iz süren stop"
     },
     {
       "kod": "RAD",
