@@ -1,12 +1,12 @@
 {
- "guncel": "2026-12-11T01:55:00+03:00",
- "nakit": 5607,
+ "guncel": "2026-12-11T02:07:00+03:00",
+ "nakit": 3728,
  "not": "KURAL: en fazla 2 büyük pozisyon · sadece sağlam desteğe pusu · hedef min %15 · stop gerçek desteğin altına",
  "coinler": [
   {
    "kod": "CKB",
    "bn": "CKBUSDT",
-   "durum": "pusu",
+   "durum": "elde",
    "rol": "swing",
    "bolge": "Kore/TR",
    "al": [
@@ -17,41 +17,28 @@
    "h1": 0.0803,
    "h2": 0.0829,
    "not": "3 dokunuş ort +%28 · 7g +%65 tek momentum coini · 0,090 hedef",
-   "tutar": "BÜYÜK 2000-2500 TL"
-  },
-  {
-   "kod": "RAD",
-   "bn": "RADUSDT",
-   "durum": "elde",
-   "rol": "swing",
-   "bolge": "TR",
-   "adet": 207.9,
-   "maliyet": 7.25,
-   "al": [
-    6.85,
-    6.9
-   ],
-   "stop": 6.65,
-   "h1": 8.9,
-   "h2": 9.9,
-   "not": "HİKAYE ZAYIF (karne) · maliyete (7,25) tepkide çık, 6,84 pusu"
+   "tutar": null,
+   "adet": 16993,
+   "maliyet": 0.0765
   },
   {
    "kod": "ZETA",
    "gate": "ZETA_USDT",
-   "durum": "emir",
+   "durum": "elde",
    "rol": "swing",
    "bolge": "Kore",
    "al": [
     1.53,
-    1.58
+    1.53
    ],
    "iptal": 1.38,
    "stop": 1.5,
    "h1": 1.73,
    "h2": 1.83,
-   "tutar": "emir 1,58 (500 TL) · 1,53 2. kademe önerisi",
-   "not": "Solana'ya taşındı · Kore deseni · 31 Ara'dan önce çık (1 Oca unlock)"
+   "tutar": null,
+   "not": "Solana'ya taşındı · Kore deseni · 31 Ara'dan önce çık (1 Oca unlock)",
+   "adet": 500,
+   "maliyet": 1.5996
   },
   {
    "kod": "ALGO",
@@ -60,33 +47,17 @@
    "rol": "swing",
    "bolge": "ABD/global",
    "al": [
-    4.74,
-    4.8
+    4.78,
+    4.78
    ],
-   "stop": 4.72,
+   "stop": 4.7,
    "h1": 5.31,
    "h2": 5.56,
    "h3": 5.67,
    "tutar": null,
    "not": "ekleme 4,74-4,80 (alım yeri) · H1 5,31 · H2 5,56 · ABD seansı",
-   "adet": 117.19,
-   "maliyet": 5.119
-  },
-  {
-   "kod": "SAPIEN",
-   "bn": "SAPIENUSDT",
-   "durum": "pusu",
-   "rol": "swing",
-   "bolge": "global",
-   "al": [
-    1.52,
-    1.55
-   ],
-   "stop": 1.48,
-   "h1": 1.787,
-   "h2": 1.862,
-   "tutar": "yedek aday",
-   "not": "4 dokunuş ort +%17 · alıcı %63-73 · hacim 2x"
+   "adet": 167.69,
+   "maliyet": 5.068
   }
  ]
 }
