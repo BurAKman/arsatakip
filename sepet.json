@@ -1,6 +1,6 @@
 {
- "guncel": "2026-12-11T02:07:00+03:00",
- "nakit": 3728,
+ "guncel": "2026-12-11T02:28:00+03:00",
+ "nakit": 2528,
  "not": "KURAL: en fazla 2 büyük pozisyon · sadece sağlam desteğe pusu · hedef min %15 · stop gerçek desteğin altına",
  "coinler": [
   {
@@ -58,6 +58,22 @@
    "not": "ekleme 4,74-4,80 (alım yeri) · H1 5,31 · H2 5,56 · ABD seansı",
    "adet": 167.69,
    "maliyet": 5.068
+  },
+  {
+   "kod": "EDEN",
+   "bn": "EDENUSDT",
+   "durum": "emir",
+   "rol": "swing",
+   "bolge": "global/TR/Kore",
+   "al": [
+    5.92,
+    6.12
+   ],
+   "stop": 5.7,
+   "h1": 6.54,
+   "h2": 7.52,
+   "tutar": "emir 6,12 700 TL",
+   "not": "7g +%210 · Asya +%97 · H3 8,05"
   }
  ]
 }
