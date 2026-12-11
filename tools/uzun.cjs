@@ -1,5 +1,5 @@
 // UZUN VADE BAKIS (5 Ara 2026): coinin 1 yillik/tum-zaman konumu, haftalik mumlar, Upbit akisi. Liste: L
-const L = ["EGLD", "AAVE", "ALGO", "VANA"];
+const L = process.env.C ? process.env.C.split(/[ ,]+/).filter(Boolean) : ["EGLD", "AAVE", "ALGO", "VANA"];
 const BN = "https://data-api.binance.vision", bk = ms => new Promise(r => setTimeout(r, ms));
 async function J(u){ for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return await r.json(); }catch(e){} await bk(700); } return null; }
 (async () => { const kur = +(await J(`${BN}/api/v3/ticker/price?symbol=USDTTRY`))?.price;
