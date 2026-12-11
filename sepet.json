@@ -1,6 +1,6 @@
 {
- "guncel": "2026-12-11T03:04:00+03:00",
- "nakit": 1727,
+ "guncel": "2026-12-11T04:16:00+03:00",
+ "nakit": 0,
  "not": "KURAL: en fazla 2 büyük pozisyon · sadece sağlam desteğe pusu · hedef min %15 · stop gerçek desteğin altına",
  "coinler": [
   {
@@ -9,33 +9,14 @@
    "durum": "elde",
    "rol": "swing",
    "bolge": "Kore/TR",
-   "al": [
-    0.0725,
-    0.073
-   ],
+   "al": null,
    "stop": 0.0705,
    "h1": 0.0803,
    "h2": 0.0829,
    "not": "3 dokunuş ort +%28 · 7g +%65 tek momentum coini · 0,090 hedef",
    "tutar": null,
-   "adet": 30099,
-   "maliyet": 0.0764
-  },
-  {
-   "kod": "ZETA",
-   "gate": "ZETA_USDT",
-   "durum": "elde",
-   "rol": "swing",
-   "bolge": "Kore",
-   "al": null,
-   "iptal": 1.38,
-   "stop": 1.5,
-   "h1": 1.73,
-   "h2": 1.83,
-   "tutar": null,
-   "not": "Solana'ya taşındı · Kore deseni · 31 Ara'dan önce çık (1 Oca unlock)",
-   "adet": 500,
-   "maliyet": 1.5996
+   "adet": 47404,
+   "maliyet": 0.0755
   },
   {
    "kod": "ALGO",
@@ -70,6 +51,21 @@
    "h2": 0.397,
    "tutar": null,
    "not": "krediler 1 Ara'da ödendi · 0,367 kırılınca stop maliyete · 30g -%85"
+  },
+  {
+   "kod": "MEME",
+   "bn": "MEMEUSDT",
+   "durum": "elde",
+   "rol": "swing",
+   "bolge": "global",
+   "adet": 56179,
+   "maliyet": 0.0179,
+   "al": null,
+   "stop": 0.017,
+   "h1": 0.0206,
+   "h2": 0.0223,
+   "tutar": null,
+   "not": "0,0186 kırılınca stop maliyete"
   }
  ]
 }
