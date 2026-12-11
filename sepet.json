@@ -1,6 +1,6 @@
 {
- "guncel": "2026-12-11T04:16:00+03:00",
- "nakit": 0,
+ "guncel": "2026-12-11T05:15:00+03:00",
+ "nakit": 1101,
  "not": "KURAL: en fazla 2 büyük pozisyon · sadece sağlam desteğe pusu · hedef min %15 · stop gerçek desteğin altına",
  "coinler": [
   {
@@ -17,25 +17,6 @@
    "tutar": null,
    "adet": 47404,
    "maliyet": 0.0755
-  },
-  {
-   "kod": "ALGO",
-   "bn": "ALGOUSDT",
-   "durum": "elde",
-   "rol": "swing",
-   "bolge": "ABD/global",
-   "al": [
-    4.78,
-    4.78
-   ],
-   "stop": 4.7,
-   "h1": 5.31,
-   "h2": 5.56,
-   "h3": 5.67,
-   "tutar": null,
-   "not": "ekleme 4,74-4,80 (alım yeri) · H1 5,31 · H2 5,56 · ABD seansı",
-   "adet": 167.69,
-   "maliyet": 5.068
   },
   {
    "kod": "WLFI",
