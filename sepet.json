@@ -1,6 +1,6 @@
 {
- "guncel": "2026-12-11T06:08:00+03:00",
- "nakit": 1101,
+ "guncel": "2026-12-11T06:16:00+03:00",
+ "nakit": 1664,
  "not": "KURAL: en fazla 2 büyük pozisyon · sadece sağlam desteğe pusu · hedef min %15 · stop gerçek desteğin altına",
  "coinler": [
   {
@@ -19,19 +19,20 @@
    "maliyet": 0.0755
   },
   {
-   "kod": "MEME",
-   "bn": "MEMEUSDT",
-   "durum": "elde",
+   "kod": "KAT",
+   "bn": "KATUSDT",
+   "durum": "emir",
    "rol": "swing",
-   "bolge": "global",
-   "adet": 56179,
-   "maliyet": 0.0179,
-   "al": null,
-   "stop": 0.017,
-   "h1": 0.0206,
-   "h2": 0.0223,
-   "tutar": null,
-   "not": "0,0186 kırılınca stop maliyete"
+   "bolge": "Kore",
+   "al": [
+    0.1132,
+    0.115
+   ],
+   "stop": 0.108,
+   "h1": 0.1451,
+   "h2": 0.1511,
+   "tutar": "emir 0,1150 + 0,1132 ~3000 TL",
+   "not": "alım yeri 0,1124 (3 dokunuş ort +%51) · 0,124 kırılınca stop maliyete"
   }
  ]
 }
