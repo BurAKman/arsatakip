@@ -1,6 +1,6 @@
 {
- "guncel": "2026-12-11T02:40:00+03:00",
- "nakit": 2728,
+ "guncel": "2026-12-11T03:04:00+03:00",
+ "nakit": 1727,
  "not": "KURAL: en fazla 2 büyük pozisyon · sadece sağlam desteğe pusu · hedef min %15 · stop gerçek desteğin altına",
  "coinler": [
   {
@@ -55,6 +55,21 @@
    "not": "ekleme 4,74-4,80 (alım yeri) · H1 5,31 · H2 5,56 · ABD seansı",
    "adet": 167.69,
    "maliyet": 5.068
+  },
+  {
+   "kod": "WLFI",
+   "bn": "WLFIUSDT",
+   "durum": "elde",
+   "rol": "spekulatif",
+   "bolge": "ABD/global",
+   "adet": 2890,
+   "maliyet": 0.346,
+   "al": null,
+   "stop": 0.333,
+   "h1": 0.3825,
+   "h2": 0.397,
+   "tutar": null,
+   "not": "krediler 1 Ara'da ödendi · 0,367 kırılınca stop maliyete · 30g -%85"
   }
  ]
 }
