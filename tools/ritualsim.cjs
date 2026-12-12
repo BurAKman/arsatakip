@@ -3,7 +3,8 @@
 // (B) Monte Carlo: son 7 gunun saatlik log getirileri, TR saat dilimine gore (Asya 03-11, Avrupa 11-17, ABD 17-24, Gece 00-03) torbalara ayrilir;
 //     simdiki saatten baslayarak her saat kendi diliminin torbasindan rastgele cekilir. Mum ici tepe icin her saate ayni dilimden "tepe/kapanis" orani eklenir.
 //     10.000 yol, 168 saat. Hedef: ilk varis saati; once 2,62 (saatlik kapanis) gelirse yol "cizgi" sayilir.
-const C = process.env.C && process.env.C !== "x" ? process.env.C : "RITUAL";
+// C="RITUAL|2.95,3.04,3.12|2.60" -> coin | hedefler | cizgi (opsiyonel)
+const [C0, H0, Z0] = (process.env.C || "").split("|"); const C = C0 && C0 !== "x" ? C0 : "RITUAL";
 const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 500)); } return null; };
 (async () => {
   const kur = +((await J("https://data-api.binance.vision/api/v3/ticker/price?symbol=USDTTRY"))?.price || 51.2);
@@ -11,7 +12,7 @@ const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u)
   if(!Array.isArray(K)){ console.log("veri yok"); return; }
   const H = K.map(k => ({ t: +k[0]*1000, c: +k[2]*kur, h: +k[3]*kur, l: +k[4]*kur })).sort((a, b) => a.t - b.t);
   const n = H.length, S = H[n - 1].c;
-  const HED = [2.97, 3.10, 3.17, 3.50, 4.25], CIZ = 2.62;
+  const HED = H0 ? H0.split(",").map(Number) : [2.97, 3.10, 3.17, 3.50, 4.25], CIZ = Z0 ? +Z0 : 2.62;
   console.log(`SIM ${C} · ${n} saat · simdi ${S.toFixed(3)} TL · ilk ${new Date(H[0].t).toISOString().slice(0, 13)}`);
   // A) ampirik
   const pompa = t => t >= Date.UTC(2026, 11, 2) && t < Date.UTC(2026, 11, 6);
@@ -37,7 +38,7 @@ const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u)
       HED.forEach((hd, z) => { if(!done[z] && !cizgi && hi >= hd){ done[z] = true; hit[z].push(k); } });
       if(!cizgi && c < CIZ){ cizgi = true; HED.forEach((hd, z) => { if(!done[z]) cz[z]++; }); }
       if(done.every(Boolean)) break; } }
-  console.log("-- MONTE CARLO (10.000 yol, simdiden 168 saat, cizgi 2,62 saatlik kapanis) --");
+  console.log(`-- MONTE CARLO (10.000 yol, simdiden 168 saat, cizgi ${CIZ} saatlik kapanis) --`);
   HED.forEach((hd, z) => { const a = hit[z].sort((x, y) => x - y); const q = p => a.length ? a[Math.floor(p*(a.length - 1))] : "-";
     const by = h => (a.filter(x => x <= h).length/N*100).toFixed(0);
     console.log(`  ${hd}: 168s icinde %${(a.length/N*100).toFixed(0)} · once cizgi %${(cz[z]/N*100).toFixed(0)} · 6s %${by(6)} 12s %${by(12)} 24s %${by(24)} 48s %${by(48)} 72s %${by(72)} · ulasanlarda medyan ${q(0.5)} saat (ceyrek ${q(0.25)}-${q(0.75)})`); });
