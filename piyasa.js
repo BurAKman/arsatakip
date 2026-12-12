@@ -129,7 +129,7 @@ table.trT tr.simdi td{background:rgba(232,182,97,.08)}
   .trSat{min-width:118px;background:var(--kart2)}.trSag{display:flex}#trGrafik{height:300px}.trKutuL{padding:8px}}
 /* eski Piyasalar menuleri gizli */
 button[data-r="pzbenim"],button[data-r="pzbot"],.v62G,#pysAnaKutu,.pysAnaKutu{display:none!important}
-body.pc.pzMod{--pcGez:0px}body.pc.pzMod #pcGezgin{display:none!important}
+body.pc.trMod{--pcGez:0px}body.pc.trMod #pcGezgin{display:none!important}
 `; document.head.appendChild(s); }
 
 function listeCiz(){ const el = document.getElementById("trListe"); if(!el) return; const q = T.ara.trim().toUpperCase();
@@ -261,7 +261,7 @@ T.pozSil = () => { if(!confirm(`${T.sec} pozisyonunu silmek istiyor musun?`)) re
 T.araG = v => { T.ara = v; listeCiz(); };
 
 async function ekran(arg){ if(arg){ const k = String(arg).split(":").pop().toUpperCase(); if(MIDAS.includes(k) || T.tik[k]) T.sec = k; }
-  stil(); canliKapat(); T.ser = null; T.czKey = "";
+  stil(); canliKapat(); T.ser = null; T.czKey = ""; document.body.classList.add("trMod");
   const ust = typeof head === "function" ? head("Piyasa", "pcGit('ana')") : "";
   app.innerHTML = ust + `<div id="trSayfa"><div class="trSeans" id="trSeans"></div>
     <div class="trIzgara"><div class="trKutu trKutuL"><input class="trAra" id="trAraG" placeholder="Coin ara (Midas listesi)…" oninput="TRP.araG(this.value)"><div class="trListe" id="trListe"></div></div>
@@ -270,8 +270,17 @@ async function ekran(arg){ if(arg){ const k = String(arg).split(":").pop().toUpp
   clearInterval(T.ustSaat); T.ustSaat = setInterval(async () => { if(!document.getElementById("trSayfa")){ clearInterval(T.ustSaat); return; } seansCiz(); await tikGuncelle(); listeCiz(); const d = document.getElementById("trDeg"); if(d && T.tik[T.sec]){ d.textContent = fP(T.tik[T.sec].ch) + " 24 sa"; d.className = renk(T.tik[T.sec].ch); } }, 60000); }
 
 /* ---------- uygulamaya bagla: eski Piyasalar ekranlari yerine ---------- */
+try{ Object.assign(ic, { grafik:'<path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/>' }); }catch(err){}
+try{ UST_EKRAN.piyasa = "ana"; }catch(err){} try{ PC_BASLIK_IKON.piyasa = "grafik"; }catch(err){}
 function bagla(){ try{ ekranlar.piyasa = ekran; ekranlar.piyasaDetay = ekran; ekranlar.pzbenim = ekran; ekranlar.pzbot = ekran; }catch(err){} try{ if(typeof PC_AD === "object") PC_AD.piyasa = "Piyasa"; }catch(err){} }
 bagla(); setTimeout(bagla, 1500); setTimeout(bagla, 6000);
-try{ const eskiC = ekraniCiz; ekraniCiz = function(r){ if(r !== "piyasa" && r !== "piyasaDetay"){ canliKapat(); clearInterval(T.ustSaat); } return eskiC.apply(this, arguments); }; }catch(err){}
+// telefon ana menusu: PIYASA basligi + Piyasa seridi (eski Piyasalar / Bot kasasi seritleri kalkti)
+try{ const eskiA = anaMenu; anaMenu = async function(){ const r = await eskiA.apply(this, arguments);
+    try{ if(typeof pcAcik === "function" && pcAcik()) return r; const v = app.querySelector(".vitrin"); if(!v || v.querySelector(".trSerit")) return r;
+      v.insertAdjacentHTML("beforeend", `<div class="v46MBas">📈 PİYASA</div><button class="serit kizil trSerit" onclick="go('piyasa')"><div class="sDoku"></div><div class="sCizgi"></div><span class="sIkon">${svg("grafik")}</span><div class="sIcerik"><b>Piyasa</b><small>seanslar · canlı akış · giriş / çıkış</small></div><span class="sOk">${svg("chevron")}</span></button>`); }catch(e){} return r; };
+  ekranlar.ana = anaMenu; }catch(err){}
+function rayIkon(){ try{ const b = document.querySelector('#pcRay button[data-r="piyasa"]'); if(!b) return; const v = b.querySelector("svg"); if(!v || !v.innerHTML.trim()){ v?.remove(); b.insertAdjacentHTML("afterbegin", svg("grafik")); } }catch(err){} }
+try{ const eskiC = ekraniCiz; ekraniCiz = function(r){ if(r !== "piyasa" && r !== "piyasaDetay"){ canliKapat(); clearInterval(T.ustSaat); document.body.classList.remove("trMod"); } const x = eskiC.apply(this, arguments); setTimeout(rayIkon, 0); return x; }; }catch(err){}
+setTimeout(rayIkon, 1500);
 stil();
 })();
