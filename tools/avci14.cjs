@@ -2,7 +2,7 @@
 // 30 sentetik seride dogrulandi) 1 yillik Binance 1s veride. Evren: Midas listesindeki Binance USDT coinleri (survivorship VAR).
 // Giris: kurulum mumunun kapanisindan 1 saat sonraki acilis, bolge icindeyse. 24 saat, %0,75 masraf, ayni mumda stop once, ust uste binme yok.
 // Kontrol: ayni coinde rastgele 20 saat, ayni % stop/hedef mesafesi ve ayni 24 saat (taban oran). Ek: BTC rejimi, zaman yarilari, en iyi islemi cikar.
-const B = "https://data-api.binance.vision/api/v3", HS = 3600e3, HF = 0.0075, GUN = +(process.env.GUN || 365);
+const B = "https://data-api.binance.vision/api/v3", HS = 3600e3, HF = 0.0075, GUN = +((process.env.C || "").split("|")[0] || process.env.GUN || 365), LIM = +((process.env.C || "").split("|")[1] || 9999);
 const J = async u => { for(let i = 0; i < 5; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 600 + i*700)); } return null; };
 const src = require("fs").readFileSync(__dirname + "/../piyasa.js", "utf8");
 const MIDAS = src.match(/const MIDAS = \("([^"]+)"\)/)[1].split(",");
@@ -17,7 +17,7 @@ const ort = a => a.length ? a.reduce((x, y) => x + y, 0)/a.length : NaN, pc = x 
 (async () => {
   const btc = await mumlar("BTC"), bt = new Map(); { const g = []; for(const x of btc){ g.push(x.c); bt.set(x.t, g.length >= 24*200 ? x.c > ort(g.slice(-24*200)) : null); } }
   const R = []; let coin = 0;
-  for(const b of MIDAS){ if(/^(USDT|PAXG)$/.test(b)) continue; const a = await mumlar(b); if(a.length < 24*30) continue; coin++;
+  for(const b of MIDAS.slice(0, LIM)){ if(/^(USDT|PAXG)$/.test(b)) continue; const a = await mumlar(b); if(a.length < 24*30) continue; coin++;
     for(let i = 24; i + 25 < a.length; i++){ const z = fn.kurulum(a, i); if(!z) continue; const g = i + 2; if(a[g].t - (a[i].t + HS) !== HS) continue; const e = a[g].o;
       if(e < z.alt || e > z.ust){ R.push({ b, mod:z.mod, kac:true, t:a[g].t }); continue; }
       const net = cik(a, g, z.stop, z.hedef); if(net == null) continue; const sp = z.stop/e, hp = z.hedef/e, K = [];
