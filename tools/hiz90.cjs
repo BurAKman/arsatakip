@@ -56,9 +56,9 @@ const ort = a => a.length ? a.reduce((x, y) => x + y, 0)/a.length : NaN, pc = (x
   const ARAS = 60; // ilk 60 gun arastirma (isinma gunu haric: gun 1..60), sonrasi test
   log(`olay ${E.length} · 3 kontrol bulunamayan ${kontrolYok} · arastirma gun < ${ARAS + 1}, test sonrasi`);
   // ham CSV
-  const bas = ["coin", "zaman_utc", "gun", "grup", "yukselis", "hacim_orani_3dk", "btc_3dk", "degisim_24s", "seans", "ayrik24", "kontrol_sayisi"];
+  const GADc = ["0.4-1%", "1-2%", "2-4%", "4-8%"]; const bas = ["coin", "zaman_utc", "gun", "grup", "yukselis", "hacim_orani_3dk", "btc_3dk", "degisim_24s", "seans", "ayrik24", "kontrol_sayisi"];
   for(const d of D) for(const h of H) bas.push(`d${d}_h${h}_brut`, `d${d}_h${h}_mfe`, `d${d}_h${h}_mae`, `d${d}_h${h}_kontrol_brut`);
-  const satir = [bas.join(",")]; for(const e of E){ const s = [e.b, new Date(e.t).toISOString(), e.gun, GAD[e.gr], e.r.toFixed(5), e.volr.toFixed(2), e.btcr.toFixed(5), e.ch24.toFixed(4), e.ses, e.sep24 ? 1 : 0, e.nk];
+  const satir = [bas.join(",")]; for(const e of E){ const s = [e.b, new Date(e.t).toISOString(), e.gun, GADc[e.gr], e.r.toFixed(5), e.volr.toFixed(2), e.btcr.toFixed(5), e.ch24.toFixed(4), e.ses, e.sep24 ? 1 : 0, e.nk];
     D.forEach((d, di) => H.forEach(h => { const x = e.R[di][h]; s.push(x.g.toFixed(5), x.mfe.toFixed(5), x.mae.toFixed(5), e.K ? ort(e.K.map(k => k[di][h].g)).toFixed(5) : ""); })); satir.push(s.join(",")); }
   fs.writeFileSync("out/hiz90_olaylar.csv", satir.join("\n"));
   // istatistik
