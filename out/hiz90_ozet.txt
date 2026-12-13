@@ -1,0 +1,140 @@
+HIZ90 · 90 gun · aday 148 coin · indiriliyor…
+yuklenen 143 coin · 131040 dakika
+olay 171436 · 3 kontrol bulunamayan 62367 · arastirma gun < 61, test sonrasi
+
+===== ARASTIRMA (ilk 60 gun) · maliyet %0,75 · net = brut - maliyet · fark = olay - esli 3 kontrol ortalamasi =====
+%0,4-1 · gecikme 1 dk · 15 dk      n=67860 gun=60 net= -0.75% kontrol= -0.74% fark= -0.01% GA95[-0.02% -0.01%] isabet=8% medyan=-0.75% -eniyi=-0.75% -eniyi%1=-0.78% MFE=0.43% MAE=-0.42% net@0,5=-0.50% net@1=-1.00%
+%0,4-1 · gecikme 1 dk · 60 dk      n=67860 gun=60 net= -0.75% kontrol= -0.74% fark= -0.01% GA95[-0.02% -0.01%] isabet=20% medyan=-0.79% -eniyi=-0.75% -eniyi%1=-0.80% MFE=0.88% MAE=-0.85% net@0,5=-0.50% net@1=-1.00%
+%0,4-1 · gecikme 1 dk · 240 dk     n=67860 gun=60 net= -0.72% kontrol= -0.70% fark= -0.02% GA95[-0.04% -0.00%] isabet=32% medyan=-0.81% -eniyi=-0.72% -eniyi%1=-0.83% MFE=1.83% MAE=-1.68% net@0,5=-0.47% net@1=-0.97%
+%0,4-1 · gecikme 1 dk · 1440 dk    n=  376 gun=59 net= -0.82% kontrol= -0.82% fark=  0.00% GA95[-0.42% 0.46%] isabet=39% medyan=-1.03% -eniyi=-1.02% -eniyi%1=-1.10% MFE=4.14% MAE=-3.39% net@0,5=-0.57% net@1=-1.07%
+%0,4-1 · gecikme 5 dk · 15 dk      n=67860 gun=60 net= -0.74% kontrol= -0.74% fark= -0.00% GA95[-0.01% 0.00%] isabet=8% medyan=-0.75% -eniyi=-0.74% -eniyi%1=-0.77% MFE=0.43% MAE=-0.41% net@0,5=-0.49% net@1=-0.99%
+%0,4-1 · gecikme 5 dk · 60 dk      n=67860 gun=60 net= -0.74% kontrol= -0.74% fark= -0.00% GA95[-0.01% 0.00%] isabet=20% medyan=-0.76% -eniyi=-0.74% -eniyi%1=-0.79% MFE=0.88% MAE=-0.84% net@0,5=-0.49% net@1=-0.99%
+%0,4-1 · gecikme 5 dk · 240 dk     n=67860 gun=60 net= -0.71% kontrol= -0.70% fark= -0.01% GA95[-0.03% 0.01%] isabet=32% medyan=-0.80% -eniyi=-0.71% -eniyi%1=-0.82% MFE=1.83% MAE=-1.67% net@0,5=-0.46% net@1=-0.96%
+%0,4-1 · gecikme 5 dk · 1440 dk    n=  376 gun=59 net= -0.81% kontrol= -0.85% fark=  0.04% GA95[-0.39% 0.51%] isabet=40% medyan=-0.92% -eniyi=-1.02% -eniyi%1=-1.10% MFE=4.11% MAE=-3.39% net@0,5=-0.56% net@1=-1.06%
+%0,4-1 · gecikme 15 dk · 15 dk     n=67860 gun=60 net= -0.76% kontrol= -0.75% fark= -0.00% GA95[-0.01% 0.00%] isabet=8% medyan=-0.75% -eniyi=-0.76% -eniyi%1=-0.78% MFE=0.41% MAE=-0.41% net@0,5=-0.51% net@1=-1.01%
+%0,4-1 · gecikme 15 dk · 60 dk     n=67860 gun=60 net= -0.74% kontrol= -0.74% fark= -0.00% GA95[-0.01% 0.01%] isabet=20% medyan=-0.75% -eniyi=-0.74% -eniyi%1=-0.79% MFE=0.87% MAE=-0.84% net@0,5=-0.49% net@1=-0.99%
+%0,4-1 · gecikme 15 dk · 240 dk    n=67860 gun=60 net= -0.71% kontrol= -0.71% fark= -0.01% GA95[-0.03% 0.01%] isabet=32% medyan=-0.80% -eniyi=-0.71% -eniyi%1=-0.82% MFE=1.83% MAE=-1.68% net@0,5=-0.46% net@1=-0.96%
+%0,4-1 · gecikme 15 dk · 1440 dk   n=  376 gun=59 net= -0.82% kontrol= -0.88% fark=  0.06% GA95[-0.36% 0.48%] isabet=39% medyan=-1.22% -eniyi=-1.01% -eniyi%1=-1.09% MFE=4.07% MAE=-3.36% net@0,5=-0.57% net@1=-1.07%
+
+%1-2 · gecikme 1 dk · 15 dk        n= 7099 gun=60 net= -0.74% kontrol= -0.73% fark= -0.01% GA95[-0.04% 0.02%] isabet=17% medyan=-0.83% -eniyi=-0.74% -eniyi%1=-0.80% MFE=0.83% MAE=-0.70% net@0,5=-0.49% net@1=-0.99%
+%1-2 · gecikme 1 dk · 60 dk        n= 7099 gun=60 net= -0.78% kontrol= -0.73% fark= -0.04% GA95[-0.09% 0.01%] isabet=26% medyan=-0.97% -eniyi=-0.78% -eniyi%1=-0.88% MFE=1.54% MAE=-1.32% net@0,5=-0.53% net@1=-1.03%
+%1-2 · gecikme 1 dk · 240 dk       n= 7099 gun=60 net= -0.70% kontrol= -0.66% fark= -0.04% GA95[-0.14% 0.06%] isabet=34% medyan=-1.05% -eniyi=-0.70% -eniyi%1=-0.87% MFE=2.88% MAE=-2.33% net@0,5=-0.45% net@1=-0.95%
+%1-2 · gecikme 1 dk · 1440 dk      n=  692 gun=60 net= -1.36% kontrol= -1.39% fark=  0.03% GA95[-0.53% 0.77%] isabet=30% medyan=-2.21% -eniyi=-1.62% -eniyi%1=-2.00% MFE=5.08% MAE=-4.65% net@0,5=-1.11% net@1=-1.61%
+%1-2 · gecikme 5 dk · 15 dk        n= 7099 gun=60 net= -0.73% kontrol= -0.74% fark=  0.01% GA95[-0.02% 0.04%] isabet=17% medyan=-0.79% -eniyi=-0.73% -eniyi%1=-0.79% MFE=0.76% MAE=-0.66% net@0,5=-0.48% net@1=-0.98%
+%1-2 · gecikme 5 dk · 60 dk        n= 7099 gun=60 net= -0.76% kontrol= -0.74% fark= -0.02% GA95[-0.07% 0.03%] isabet=27% medyan=-0.93% -eniyi=-0.77% -eniyi%1=-0.86% MFE=1.48% MAE=-1.29% net@0,5=-0.51% net@1=-1.01%
+%1-2 · gecikme 5 dk · 240 dk       n= 7099 gun=60 net= -0.69% kontrol= -0.66% fark= -0.03% GA95[-0.13% 0.07%] isabet=34% medyan=-1.01% -eniyi=-0.70% -eniyi%1=-0.86% MFE=2.84% MAE=-2.31% net@0,5=-0.44% net@1=-0.94%
+%1-2 · gecikme 5 dk · 1440 dk      n=  692 gun=60 net= -1.34% kontrol= -1.41% fark=  0.07% GA95[-0.45% 0.77%] isabet=30% medyan=-2.10% -eniyi=-1.58% -eniyi%1=-1.95% MFE=5.05% MAE=-4.62% net@0,5=-1.09% net@1=-1.59%
+%1-2 · gecikme 15 dk · 15 dk       n= 7099 gun=60 net= -0.75% kontrol= -0.75% fark=  0.00% GA95[-0.02% 0.02%] isabet=15% medyan=-0.81% -eniyi=-0.76% -eniyi%1=-0.80% MFE=0.70% MAE=-0.64% net@0,5=-0.50% net@1=-1.00%
+%1-2 · gecikme 15 dk · 60 dk       n= 7099 gun=60 net= -0.76% kontrol= -0.75% fark= -0.01% GA95[-0.05% 0.04%] isabet=26% medyan=-0.89% -eniyi=-0.76% -eniyi%1=-0.85% MFE=1.41% MAE=-1.27% net@0,5=-0.51% net@1=-1.01%
+%1-2 · gecikme 15 dk · 240 dk      n= 7099 gun=60 net= -0.69% kontrol= -0.66% fark= -0.03% GA95[-0.13% 0.07%] isabet=34% medyan=-0.96% -eniyi=-0.69% -eniyi%1=-0.86% MFE=2.77% MAE=-2.28% net@0,5=-0.44% net@1=-0.94%
+%1-2 · gecikme 15 dk · 1440 dk     n=  692 gun=60 net= -1.35% kontrol= -1.39% fark=  0.04% GA95[-0.47% 0.69%] isabet=30% medyan=-2.12% -eniyi=-1.58% -eniyi%1=-1.94% MFE=4.96% MAE=-4.60% net@0,5=-1.10% net@1=-1.60%
+
+%2-4 · gecikme 1 dk · 15 dk        n=  915 gun=60 net= -0.52% kontrol= -0.74% fark=  0.22% GA95[0.05% 0.40%] isabet=29% medyan=-0.89% -eniyi=-0.55% -eniyi%1=-0.69% MFE=1.84% MAE=-1.24% net@0,5=-0.27% net@1=-0.77%
+%2-4 · gecikme 1 dk · 60 dk        n=  915 gun=60 net= -0.79% kontrol= -0.74% fark= -0.04% GA95[-0.29% 0.20%] isabet=29% medyan=-1.25% -eniyi=-0.83% -eniyi%1=-0.99% MFE=2.94% MAE=-2.10% net@0,5=-0.54% net@1=-1.04%
+%2-4 · gecikme 1 dk · 240 dk       n=  915 gun=60 net= -1.02% kontrol= -0.68% fark= -0.33% GA95[-0.74% 0.11%] isabet=32% medyan=-1.60% -eniyi=-1.06% -eniyi%1=-1.25% MFE=4.47% MAE=-3.26% net@0,5=-0.77% net@1=-1.27%
+%2-4 · gecikme 1 dk · 1440 dk      n=  493 gun=60 net= -0.46% kontrol= -0.78% fark=  0.32% GA95[-0.84% 1.72%] isabet=34% medyan=-2.36% -eniyi=-0.87% -eniyi%1=-1.26% MFE=8.06% MAE=-5.61% net@0,5=-0.21% net@1=-0.71%
+%2-4 · gecikme 5 dk · 15 dk        n=  915 gun=60 net= -0.52% kontrol= -0.75% fark=  0.23% GA95[0.08% 0.38%] isabet=27% medyan=-0.84% -eniyi=-0.56% -eniyi%1=-0.68% MFE=1.60% MAE=-1.10% net@0,5=-0.27% net@1=-0.77%
+%2-4 · gecikme 5 dk · 60 dk        n=  915 gun=60 net= -0.81% kontrol= -0.74% fark= -0.07% GA95[-0.29% 0.15%] isabet=30% medyan=-1.21% -eniyi=-0.85% -eniyi%1=-1.01% MFE=2.70% MAE=-2.02% net@0,5=-0.56% net@1=-1.06%
+%2-4 · gecikme 5 dk · 240 dk       n=  915 gun=60 net= -1.01% kontrol= -0.67% fark= -0.34% GA95[-0.75% 0.05%] isabet=33% medyan=-1.51% -eniyi=-1.06% -eniyi%1=-1.24% MFE=4.30% MAE=-3.20% net@0,5=-0.76% net@1=-1.26%
+%2-4 · gecikme 5 dk · 1440 dk      n=  493 gun=60 net= -0.58% kontrol= -0.79% fark=  0.22% GA95[-0.81% 1.41%] isabet=33% medyan=-2.16% -eniyi=-0.91% -eniyi%1=-1.30% MFE=7.91% MAE=-5.59% net@0,5=-0.33% net@1=-0.83%
+%2-4 · gecikme 15 dk · 15 dk       n=  915 gun=60 net= -0.79% kontrol= -0.73% fark= -0.06% GA95[-0.19% 0.07%] isabet=22% medyan=-0.86% -eniyi=-0.81% -eniyi%1=-0.90% MFE=1.25% MAE=-1.09% net@0,5=-0.54% net@1=-1.04%
+%2-4 · gecikme 15 dk · 60 dk       n=  915 gun=60 net= -0.96% kontrol= -0.75% fark= -0.21% GA95[-0.41% -0.03%] isabet=28% medyan=-1.16% -eniyi=-0.98% -eniyi%1=-1.08% MFE=2.27% MAE=-2.03% net@0,5=-0.71% net@1=-1.21%
+%2-4 · gecikme 15 dk · 240 dk      n=  915 gun=60 net= -1.18% kontrol= -0.65% fark= -0.53% GA95[-0.92% -0.13%] isabet=32% medyan=-1.35% -eniyi=-1.21% -eniyi%1=-1.38% MFE=3.86% MAE=-3.22% net@0,5=-0.93% net@1=-1.43%
+%2-4 · gecikme 15 dk · 1440 dk     n=  493 gun=60 net= -0.75% kontrol= -0.77% fark=  0.02% GA95[-0.96% 1.28%] isabet=32% medyan=-1.97% -eniyi=-1.07% -eniyi%1=-1.42% MFE=7.53% MAE=-5.63% net@0,5=-0.50% net@1=-1.00%
+
+%4-8 · gecikme 1 dk · 15 dk        n=  125 gun=48 net= -0.40% kontrol= -0.80% fark=  0.40% GA95[-0.41% 1.26%] isabet=28% medyan=-1.19% -eniyi=-0.56% -eniyi%1=-0.56% MFE=3.93% MAE=-2.64% net@0,5=-0.15% net@1=-0.65%
+%4-8 · gecikme 1 dk · 60 dk        n=  125 gun=48 net= -0.26% kontrol= -0.72% fark=  0.46% GA95[-0.65% 1.60%] isabet=37% medyan=-1.71% -eniyi=-0.51% -eniyi%1=-0.51% MFE=6.06% MAE=-3.93% net@0,5=-0.01% net@1=-0.51%
+%4-8 · gecikme 1 dk · 240 dk       n=  125 gun=48 net= -1.42% kontrol= -0.50% fark= -0.92% GA95[-2.44% 0.64%] isabet=31% medyan=-2.51% -eniyi=-1.71% -eniyi%1=-1.71% MFE=7.96% MAE=-5.35% net@0,5=-1.17% net@1=-1.67%
+%4-8 · gecikme 1 dk · 1440 dk      n=  116 gun=48 net=  1.28% kontrol= -0.13% fark=  1.41% GA95[-1.87% 5.33%] isabet=40% medyan=-3.16% -eniyi=-0.16% -eniyi%1=-0.16% MFE=14.71% MAE=-7.43% net@0,5=1.53% net@1=1.03%
+%4-8 · gecikme 5 dk · 15 dk        n=  125 gun=48 net=  0.21% kontrol= -0.78% fark=  0.99% GA95[0.21% 1.77%] isabet=36% medyan=-0.75% -eniyi=-0.08% -eniyi%1=-0.08% MFE=3.70% MAE=-1.88% net@0,5=0.46% net@1=-0.04%
+%4-8 · gecikme 5 dk · 60 dk        n=  125 gun=48 net=  0.19% kontrol= -0.65% fark=  0.84% GA95[-0.24% 1.83%] isabet=45% medyan=-1.10% -eniyi=-0.07% -eniyi%1=-0.07% MFE=5.83% MAE=-3.21% net@0,5=0.44% net@1=-0.06%
+%4-8 · gecikme 5 dk · 240 dk       n=  125 gun=48 net= -1.08% kontrol= -0.48% fark= -0.61% GA95[-1.87% 0.57%] isabet=39% medyan=-1.25% -eniyi=-1.35% -eniyi%1=-1.35% MFE=7.92% MAE=-4.68% net@0,5=-0.83% net@1=-1.33%
+%4-8 · gecikme 5 dk · 1440 dk      n=  116 gun=48 net=  1.69% kontrol= -0.09% fark=  1.78% GA95[-1.30% 5.56%] isabet=41% medyan=-2.35% -eniyi=0.28% -eniyi%1=0.28% MFE=14.97% MAE=-6.81% net@0,5=1.94% net@1=1.44%
+%4-8 · gecikme 15 dk · 15 dk       n=  125 gun=48 net= -0.50% kontrol= -0.75% fark=  0.25% GA95[-0.39% 0.86%] isabet=32% medyan=-0.89% -eniyi=-0.65% -eniyi%1=-0.65% MFE=2.56% MAE=-2.01% net@0,5=-0.25% net@1=-0.75%
+%4-8 · gecikme 15 dk · 60 dk       n=  125 gun=48 net= -0.70% kontrol= -0.66% fark= -0.05% GA95[-0.75% 0.64%] isabet=39% medyan=-1.15% -eniyi=-0.86% -eniyi%1=-0.86% MFE=4.26% MAE=-3.31% net@0,5=-0.45% net@1=-0.95%
+%4-8 · gecikme 15 dk · 240 dk      n=  125 gun=48 net= -1.92% kontrol= -0.42% fark= -1.50% GA95[-2.63% -0.54%] isabet=34% medyan=-1.68% -eniyi=-2.13% -eniyi%1=-2.13% MFE=6.28% MAE=-4.78% net@0,5=-1.67% net@1=-2.17%
+%4-8 · gecikme 15 dk · 1440 dk     n=  116 gun=48 net=  0.61% kontrol= -0.04% fark=  0.65% GA95[-1.91% 3.79%] isabet=40% medyan=-2.96% -eniyi=-0.58% -eniyi%1=-0.58% MFE=13.31% MAE=-7.05% net@0,5=0.86% net@1=0.36%
+
+
+===== TEST (son 30 gun, dokunulmamis) · maliyet %0,75 · net = brut - maliyet · fark = olay - esli 3 kontrol ortalamasi =====
+%0,4-1 · gecikme 1 dk · 15 dk      n=30329 gun=29 net= -0.78% kontrol= -0.76% fark= -0.02% GA95[-0.03% -0.01%] isabet=8% medyan=-0.75% -eniyi=-0.78% -eniyi%1=-0.80% MFE=0.44% MAE=-0.45% net@0,5=-0.53% net@1=-1.03%
+%0,4-1 · gecikme 1 dk · 60 dk      n=30329 gun=29 net= -0.83% kontrol= -0.82% fark= -0.02% GA95[-0.03% -0.00%] isabet=20% medyan=-0.83% -eniyi=-0.84% -eniyi%1=-0.89% MFE=0.90% MAE=-0.95% net@0,5=-0.58% net@1=-1.08%
+%0,4-1 · gecikme 1 dk · 240 dk     n=30329 gun=29 net= -0.98% kontrol= -0.96% fark= -0.01% GA95[-0.05% 0.02%] isabet=30% medyan=-0.99% -eniyi=-0.98% -eniyi%1=-1.10% MFE=1.82% MAE=-1.99% net@0,5=-0.73% net@1=-1.23%
+%0,4-1 · gecikme 1 dk · 1440 dk    n=  135 gun=28 net= -0.90% kontrol= -1.62% fark=  0.72% GA95[-0.74% 2.87%] isabet=36% medyan=-1.71% -eniyi=-1.66% -eniyi%1=-1.66% MFE=6.95% MAE=-4.54% net@0,5=-0.65% net@1=-1.15%
+%0,4-1 · gecikme 5 dk · 15 dk      n=30329 gun=29 net= -0.77% kontrol= -0.76% fark= -0.00% GA95[-0.01% 0.00%] isabet=8% medyan=-0.75% -eniyi=-0.77% -eniyi%1=-0.79% MFE=0.43% MAE=-0.44% net@0,5=-0.52% net@1=-1.02%
+%0,4-1 · gecikme 5 dk · 60 dk      n=30329 gun=29 net= -0.82% kontrol= -0.82% fark= -0.00% GA95[-0.01% 0.01%] isabet=20% medyan=-0.83% -eniyi=-0.82% -eniyi%1=-0.88% MFE=0.91% MAE=-0.94% net@0,5=-0.57% net@1=-1.07%
+%0,4-1 · gecikme 5 dk · 240 dk     n=30329 gun=29 net= -0.96% kontrol= -0.97% fark=  0.01% GA95[-0.03% 0.04%] isabet=30% medyan=-0.97% -eniyi=-0.97% -eniyi%1=-1.08% MFE=1.82% MAE=-1.98% net@0,5=-0.71% net@1=-1.21%
+%0,4-1 · gecikme 5 dk · 1440 dk    n=  135 gun=28 net= -0.86% kontrol= -1.64% fark=  0.78% GA95[-0.80% 2.88%] isabet=33% medyan=-1.59% -eniyi=-1.64% -eniyi%1=-1.64% MFE=6.93% MAE=-4.53% net@0,5=-0.61% net@1=-1.11%
+%0,4-1 · gecikme 15 dk · 15 dk     n=30329 gun=29 net= -0.77% kontrol= -0.76% fark= -0.00% GA95[-0.01% 0.01%] isabet=8% medyan=-0.75% -eniyi=-0.77% -eniyi%1=-0.79% MFE=0.43% MAE=-0.44% net@0,5=-0.52% net@1=-1.02%
+%0,4-1 · gecikme 15 dk · 60 dk     n=30329 gun=29 net= -0.82% kontrol= -0.82% fark= -0.00% GA95[-0.01% 0.01%] isabet=20% medyan=-0.83% -eniyi=-0.82% -eniyi%1=-0.88% MFE=0.91% MAE=-0.95% net@0,5=-0.57% net@1=-1.07%
+%0,4-1 · gecikme 15 dk · 240 dk    n=30329 gun=29 net= -0.95% kontrol= -0.97% fark=  0.01% GA95[-0.02% 0.05%] isabet=30% medyan=-0.98% -eniyi=-0.96% -eniyi%1=-1.07% MFE=1.82% MAE=-1.97% net@0,5=-0.70% net@1=-1.20%
+%0,4-1 · gecikme 15 dk · 1440 dk   n=  135 gun=28 net= -0.56% kontrol= -1.71% fark=  1.15% GA95[-0.64% 3.94%] isabet=34% medyan=-1.74% -eniyi=-1.58% -eniyi%1=-1.58% MFE=6.97% MAE=-4.40% net@0,5=-0.31% net@1=-0.81%
+
+%1-2 · gecikme 1 dk · 15 dk        n= 2382 gun=29 net= -0.74% kontrol= -0.75% fark=  0.01% GA95[-0.06% 0.07%] isabet=19% medyan=-0.78% -eniyi=-0.74% -eniyi%1=-0.80% MFE=0.94% MAE=-0.77% net@0,5=-0.49% net@1=-0.99%
+%1-2 · gecikme 1 dk · 60 dk        n= 2382 gun=29 net= -0.59% kontrol= -0.75% fark=  0.17% GA95[0.03% 0.30%] isabet=29% medyan=-0.88% -eniyi=-0.61% -eniyi%1=-0.76% MFE=1.94% MAE=-1.40% net@0,5=-0.34% net@1=-0.84%
+%1-2 · gecikme 1 dk · 240 dk       n= 2382 gun=29 net= -0.60% kontrol= -0.85% fark=  0.25% GA95[-0.01% 0.56%] isabet=36% medyan=-1.06% -eniyi=-0.63% -eniyi%1=-0.89% MFE=3.58% MAE=-2.60% net@0,5=-0.35% net@1=-0.85%
+%1-2 · gecikme 1 dk · 1440 dk      n=  213 gun=27 net= -1.71% kontrol= -1.72% fark=  0.01% GA95[-1.14% 1.48%] isabet=31% medyan=-2.45% -eniyi=-2.20% -eniyi%1=-2.36% MFE=6.22% MAE=-5.69% net@0,5=-1.46% net@1=-1.96%
+%1-2 · gecikme 5 dk · 15 dk        n= 2382 gun=29 net= -0.76% kontrol= -0.78% fark=  0.02% GA95[-0.06% 0.09%] isabet=16% medyan=-0.80% -eniyi=-0.77% -eniyi%1=-0.82% MFE=0.86% MAE=-0.76% net@0,5=-0.51% net@1=-1.01%
+%1-2 · gecikme 5 dk · 60 dk        n= 2382 gun=29 net= -0.62% kontrol= -0.77% fark=  0.15% GA95[0.02% 0.28%] isabet=28% medyan=-0.88% -eniyi=-0.64% -eniyi%1=-0.79% MFE=1.86% MAE=-1.40% net@0,5=-0.37% net@1=-0.87%
+%1-2 · gecikme 5 dk · 240 dk       n= 2382 gun=29 net= -0.64% kontrol= -0.87% fark=  0.24% GA95[-0.02% 0.51%] isabet=35% medyan=-1.04% -eniyi=-0.67% -eniyi%1=-0.93% MFE=3.49% MAE=-2.61% net@0,5=-0.39% net@1=-0.89%
+%1-2 · gecikme 5 dk · 1440 dk      n=  213 gun=27 net= -1.71% kontrol= -1.71% fark=  0.00% GA95[-1.14% 1.64%] isabet=29% medyan=-2.42% -eniyi=-2.21% -eniyi%1=-2.39% MFE=6.13% MAE=-5.71% net@0,5=-1.46% net@1=-1.96%
+%1-2 · gecikme 15 dk · 15 dk       n= 2382 gun=29 net= -0.70% kontrol= -0.76% fark=  0.06% GA95[0.01% 0.12%] isabet=17% medyan=-0.75% -eniyi=-0.71% -eniyi%1=-0.78% MFE=0.84% MAE=-0.71% net@0,5=-0.45% net@1=-0.95%
+%1-2 · gecikme 15 dk · 60 dk       n= 2382 gun=29 net= -0.61% kontrol= -0.77% fark=  0.16% GA95[0.06% 0.26%] isabet=29% medyan=-0.83% -eniyi=-0.63% -eniyi%1=-0.78% MFE=1.81% MAE=-1.38% net@0,5=-0.36% net@1=-0.86%
+%1-2 · gecikme 15 dk · 240 dk      n= 2382 gun=29 net= -0.61% kontrol= -0.87% fark=  0.25% GA95[-0.01% 0.52%] isabet=36% medyan=-0.97% -eniyi=-0.65% -eniyi%1=-0.89% MFE=3.43% MAE=-2.55% net@0,5=-0.36% net@1=-0.86%
+%1-2 · gecikme 15 dk · 1440 dk     n=  213 gun=27 net= -1.32% kontrol= -1.69% fark=  0.37% GA95[-0.93% 2.37%] isabet=32% medyan=-2.45% -eniyi=-1.95% -eniyi%1=-2.15% MFE=6.16% MAE=-5.49% net@0,5=-1.07% net@1=-1.57%
+
+%2-4 · gecikme 1 dk · 15 dk        n=  290 gun=29 net= -0.51% kontrol= -0.72% fark=  0.21% GA95[-0.16% 0.65%] isabet=28% medyan=-0.97% -eniyi=-0.59% -eniyi%1=-0.64% MFE=2.90% MAE=-1.62% net@0,5=-0.26% net@1=-0.76%
+%2-4 · gecikme 1 dk · 60 dk        n=  290 gun=29 net= -0.41% kontrol= -0.69% fark=  0.28% GA95[-0.28% 0.84%] isabet=30% medyan=-1.23% -eniyi=-0.57% -eniyi%1=-0.68% MFE=4.62% MAE=-2.53% net@0,5=-0.16% net@1=-0.66%
+%2-4 · gecikme 1 dk · 240 dk       n=  290 gun=29 net= -0.44% kontrol= -0.84% fark=  0.39% GA95[-0.68% 1.50%] isabet=32% medyan=-1.89% -eniyi=-0.60% -eniyi%1=-0.74% MFE=7.16% MAE=-3.88% net@0,5=-0.19% net@1=-0.69%
+%2-4 · gecikme 1 dk · 1440 dk      n=  143 gun=29 net= -0.96% kontrol= -1.32% fark=  0.36% GA95[-1.77% 2.88%] isabet=34% medyan=-2.24% -eniyi=-1.86% -eniyi%1=-1.86% MFE=11.21% MAE=-6.47% net@0,5=-0.71% net@1=-1.21%
+%2-4 · gecikme 5 dk · 15 dk        n=  290 gun=29 net= -0.73% kontrol= -0.76% fark=  0.03% GA95[-0.36% 0.53%] isabet=24% medyan=-0.92% -eniyi=-0.81% -eniyi%1=-0.90% MFE=2.24% MAE=-1.64% net@0,5=-0.48% net@1=-0.98%
+%2-4 · gecikme 5 dk · 60 dk        n=  290 gun=29 net= -0.51% kontrol= -0.72% fark=  0.21% GA95[-0.33% 0.80%] isabet=31% medyan=-1.08% -eniyi=-0.63% -eniyi%1=-0.74% MFE=3.98% MAE=-2.54% net@0,5=-0.26% net@1=-0.76%
+%2-4 · gecikme 5 dk · 240 dk       n=  290 gun=29 net= -0.62% kontrol= -0.86% fark=  0.24% GA95[-0.81% 1.33%] isabet=31% medyan=-1.82% -eniyi=-0.77% -eniyi%1=-0.92% MFE=6.61% MAE=-3.93% net@0,5=-0.37% net@1=-0.87%
+%2-4 · gecikme 5 dk · 1440 dk      n=  143 gun=29 net= -1.23% kontrol= -1.31% fark=  0.08% GA95[-1.99% 2.57%] isabet=32% medyan=-2.55% -eniyi=-2.09% -eniyi%1=-2.09% MFE=10.71% MAE=-6.64% net@0,5=-0.98% net@1=-1.48%
+%2-4 · gecikme 15 dk · 15 dk       n=  290 gun=29 net= -0.99% kontrol= -0.79% fark= -0.20% GA95[-0.47% 0.10%] isabet=22% medyan=-0.95% -eniyi=-1.06% -eniyi%1=-1.09% MFE=1.58% MAE=-1.52% net@0,5=-0.74% net@1=-1.24%
+%2-4 · gecikme 15 dk · 60 dk       n=  290 gun=29 net= -0.63% kontrol= -0.70% fark=  0.07% GA95[-0.42% 0.52%] isabet=31% medyan=-1.01% -eniyi=-0.74% -eniyi%1=-0.79% MFE=3.36% MAE=-2.34% net@0,5=-0.38% net@1=-0.88%
+%2-4 · gecikme 15 dk · 240 dk      n=  290 gun=29 net= -0.79% kontrol= -0.87% fark=  0.09% GA95[-0.85% 1.01%] isabet=32% medyan=-1.69% -eniyi=-0.93% -eniyi%1=-1.08% MFE=5.94% MAE=-3.81% net@0,5=-0.54% net@1=-1.04%
+%2-4 · gecikme 15 dk · 1440 dk     n=  143 gun=29 net= -1.04% kontrol= -1.31% fark=  0.27% GA95[-1.92% 2.92%] isabet=34% medyan=-2.74% -eniyi=-1.96% -eniyi%1=-1.96% MFE=10.56% MAE=-6.41% net@0,5=-0.79% net@1=-1.29%
+
+%4-8 · gecikme 1 dk · 15 dk        n=   69 gun=24 net=  2.12% kontrol= -0.70% fark=  2.82% GA95[0.08% 5.58%] isabet=45% medyan=-0.35% -eniyi=1.11% -eniyi%1=1.11% MFE=7.97% MAE=-2.86% net@0,5=2.37% net@1=1.87%
+%4-8 · gecikme 1 dk · 60 dk        n=   69 gun=24 net=  0.31% kontrol= -0.72% fark=  1.03% GA95[-0.59% 2.70%] isabet=36% medyan=-2.14% -eniyi=-0.27% -eniyi%1=-0.27% MFE=9.87% MAE=-4.29% net@0,5=0.56% net@1=0.06%
+%4-8 · gecikme 1 dk · 240 dk       n=   69 gun=24 net=  1.44% kontrol= -0.61% fark=  2.05% GA95[-0.51% 5.31%] isabet=35% medyan=-2.54% -eniyi=0.24% -eniyi%1=0.24% MFE=13.16% MAE=-5.52% net@0,5=1.69% net@1=1.19%
+%4-8 · gecikme 1 dk · 1440 dk      n=   59 gun=23 net=  0.40% kontrol= -2.17% fark=  2.57% GA95[-0.55% 5.66%] isabet=36% medyan=-2.63% -eniyi=-0.39% -eniyi%1=-0.39% MFE=19.85% MAE=-8.58% net@0,5=0.65% net@1=0.15%
+%4-8 · gecikme 5 dk · 15 dk        n=   69 gun=24 net= -0.09% kontrol= -0.78% fark=  0.69% GA95[-0.78% 2.31%] isabet=38% medyan=-0.75% -eniyi=-0.43% -eniyi%1=-0.43% MFE=5.59% MAE=-3.05% net@0,5=0.16% net@1=-0.34%
+%4-8 · gecikme 5 dk · 60 dk        n=   69 gun=24 net= -0.97% kontrol= -0.79% fark= -0.17% GA95[-1.65% 1.48%] isabet=38% medyan=-1.90% -eniyi=-1.32% -eniyi%1=-1.32% MFE=7.34% MAE=-4.48% net@0,5=-0.72% net@1=-1.22%
+%4-8 · gecikme 5 dk · 240 dk       n=   69 gun=24 net=  0.03% kontrol= -0.70% fark=  0.74% GA95[-1.92% 4.35%] isabet=35% medyan=-2.21% -eniyi=-1.15% -eniyi%1=-1.15% MFE=10.82% MAE=-5.84% net@0,5=0.28% net@1=-0.22%
+%4-8 · gecikme 5 dk · 1440 dk      n=   59 gun=23 net= -1.14% kontrol= -2.21% fark=  1.07% GA95[-1.83% 4.08%] isabet=39% medyan=-3.71% -eniyi=-1.70% -eniyi%1=-1.70% MFE=17.58% MAE=-9.46% net@0,5=-0.89% net@1=-1.39%
+%4-8 · gecikme 15 dk · 15 dk       n=   69 gun=24 net= -1.43% kontrol= -0.83% fark= -0.60% GA95[-1.61% 0.48%] isabet=33% medyan=-1.41% -eniyi=-1.65% -eniyi%1=-1.65% MFE=2.93% MAE=-3.31% net@0,5=-1.18% net@1=-1.68%
+%4-8 · gecikme 15 dk · 60 dk       n=   69 gun=24 net= -1.89% kontrol= -0.75% fark= -1.14% GA95[-3.33% 1.23%] isabet=30% medyan=-2.13% -eniyi=-2.25% -eniyi%1=-2.25% MFE=4.83% MAE=-4.92% net@0,5=-1.64% net@1=-2.14%
+%4-8 · gecikme 15 dk · 240 dk      n=   69 gun=24 net= -1.23% kontrol= -0.63% fark= -0.60% GA95[-4.23% 3.90%] isabet=29% medyan=-2.38% -eniyi=-2.56% -eniyi%1=-2.56% MFE=8.24% MAE=-6.37% net@0,5=-0.98% net@1=-1.48%
+%4-8 · gecikme 15 dk · 1440 dk     n=   59 gun=23 net= -2.20% kontrol= -2.17% fark= -0.03% GA95[-4.04% 4.29%] isabet=37% medyan=-2.96% -eniyi=-2.88% -eniyi%1=-2.88% MFE=15.02% MAE=-10.40% net@0,5=-1.95% net@1=-2.45%
+
+
+===== KOSUL TARAMASI · gecikme 1 dk · arastirmada secim: n>=150, net>0 ve fark GA95 alt>0 · secilenler testte =====
+taranan hucre 100 · secilen 0
+
+--- arastirmada farki en yuksek 12 hucre (n>=150), testteki karsiliklari ---
+ARS %2-4 & hacim5-15x · 60 dk      n=  327 gun=59 net= -0.49% kontrol= -0.77% fark=  0.28% GA95[-0.14% 0.71%] isabet=32% medyan=-1.26% -eniyi=-0.62% -eniyi%1=-0.76% MFE=3.30% MAE=-2.01% net@0,5=-0.24% net@1=-0.74%
+TST %2-4 & hacim5-15x · 60 dk      n=   84 gun=28 net= -0.10% kontrol= -0.81% fark=  0.71% GA95[-0.46% 2.26%] isabet=32% medyan=-1.02% -eniyi=-0.63% -eniyi%1=-0.63% MFE=4.27% MAE=-2.55% net@0,5=0.15% net@1=-0.35%
+ARS %2-4 & ABD · 60 dk             n=  312 gun=56 net= -0.55% kontrol= -0.73% fark=  0.18% GA95[-0.23% 0.64%] isabet=31% medyan=-1.13% -eniyi=-0.63% -eniyi%1=-0.73% MFE=3.27% MAE=-1.96% net@0,5=-0.30% net@1=-0.80%
+TST %2-4 & ABD · 60 dk             n=   93 gun=27 net= -1.06% kontrol= -0.82% fark= -0.24% GA95[-0.99% 0.59%] isabet=24% medyan=-1.61% -eniyi=-1.27% -eniyi%1=-1.27% MFE=4.42% MAE=-2.30% net@0,5=-0.81% net@1=-1.31%
+ARS %2-4 & hacim5-15x · 240 dk     n=  327 gun=59 net= -0.63% kontrol= -0.80% fark=  0.16% GA95[-0.39% 0.77%] isabet=33% medyan=-1.61% -eniyi=-0.76% -eniyi%1=-0.90% MFE=5.04% MAE=-3.10% net@0,5=-0.38% net@1=-0.88%
+TST %2-4 & hacim5-15x · 240 dk     n=   84 gun=28 net=  0.74% kontrol= -0.65% fark=  1.39% GA95[-0.57% 4.05%] isabet=40% medyan=-0.94% -eniyi=0.25% -eniyi%1=0.25% MFE=7.49% MAE=-3.56% net@0,5=0.99% net@1=0.49%
+ARS %1-2 & 24s<-5 · 240 dk         n=  822 gun=56 net= -0.35% kontrol= -0.50% fark=  0.14% GA95[-0.12% 0.38%] isabet=40% medyan=-0.57% -eniyi=-0.38% -eniyi%1=-0.49% MFE=2.83% MAE=-2.26% net@0,5=-0.10% net@1=-0.60%
+TST %1-2 & 24s<-5 · 240 dk         n=  600 gun=29 net= -1.02% kontrol= -0.93% fark= -0.09% GA95[-0.58% 0.27%] isabet=41% medyan=-1.01% -eniyi=-1.09% -eniyi%1=-1.20% MFE=3.06% MAE=-3.26% net@0,5=-0.77% net@1=-1.27%
+ARS %0,4-1 & btc>0,3 · 240 dk      n= 1508 gun=48 net= -0.64% kontrol= -0.73% fark=  0.09% GA95[-0.02% 0.22%] isabet=34% medyan=-0.75% -eniyi=-0.65% -eniyi%1=-0.72% MFE=1.70% MAE=-1.55% net@0,5=-0.39% net@1=-0.89%
+TST %0,4-1 & btc>0,3 · 240 dk      n= 5336 gun=29 net= -1.02% kontrol= -0.97% fark= -0.05% GA95[-0.15% 0.06%] isabet=33% medyan=-0.91% -eniyi=-1.02% -eniyi%1=-1.10% MFE=1.82% MAE=-2.12% net@0,5=-0.77% net@1=-1.27%
+ARS %1-2 & btc- · 240 dk           n= 2162 gun=60 net= -0.59% kontrol= -0.66% fark=  0.06% GA95[-0.15% 0.26%] isabet=35% medyan=-1.06% -eniyi=-0.61% -eniyi%1=-0.77% MFE=3.21% MAE=-2.40% net@0,5=-0.34% net@1=-0.84%
+TST %1-2 & btc- · 240 dk           n=  668 gun=29 net= -0.49% kontrol= -0.88% fark=  0.38% GA95[-0.14% 0.93%] isabet=33% medyan=-1.15% -eniyi=-0.62% -eniyi%1=-0.84% MFE=4.15% MAE=-2.71% net@0,5=-0.24% net@1=-0.74%
+ARS %1-2 & Gece · 240 dk           n=  574 gun=57 net= -0.73% kontrol= -0.78% fark=  0.06% GA95[-0.29% 0.40%] isabet=31% medyan=-1.11% -eniyi=-0.80% -eniyi%1=-0.88% MFE=2.65% MAE=-2.32% net@0,5=-0.48% net@1=-0.98%
+TST %1-2 & Gece · 240 dk           n=  256 gun=28 net= -1.37% kontrol= -1.22% fark= -0.16% GA95[-0.52% 0.23%] isabet=31% medyan=-1.12% -eniyi=-1.43% -eniyi%1=-1.46% MFE=2.72% MAE=-2.94% net@0,5=-1.12% net@1=-1.62%
+ARS %1-2 & hacim5-15x · 240 dk     n= 1651 gun=60 net= -0.66% kontrol= -0.72% fark=  0.05% GA95[-0.08% 0.20%] isabet=32% medyan=-1.07% -eniyi=-0.69% -eniyi%1=-0.84% MFE=2.65% MAE=-2.12% net@0,5=-0.41% net@1=-0.91%
+TST %1-2 & hacim5-15x · 240 dk     n=  443 gun=29 net= -0.94% kontrol= -0.88% fark= -0.06% GA95[-0.37% 0.27%] isabet=32% medyan=-1.29% -eniyi=-1.01% -eniyi%1=-1.09% MFE=2.70% MAE=-2.34% net@0,5=-0.69% net@1=-1.19%
+ARS %1-2 & hacim2-5x · 240 dk      n= 2113 gun=60 net= -0.62% kontrol= -0.67% fark=  0.05% GA95[-0.08% 0.19%] isabet=35% medyan=-1.06% -eniyi=-0.63% -eniyi%1=-0.78% MFE=2.96% MAE=-2.31% net@0,5=-0.37% net@1=-0.87%
+TST %1-2 & hacim2-5x · 240 dk      n=  621 gun=29 net= -0.33% kontrol= -0.78% fark=  0.45% GA95[0.01% 0.94%] isabet=38% medyan=-0.75% -eniyi=-0.40% -eniyi%1=-0.66% MFE=3.53% MAE=-2.34% net@0,5=-0.08% net@1=-0.58%
+ARS %1-2 & Avrupa · 60 dk          n= 1896 gun=60 net= -0.71% kontrol= -0.76% fark=  0.05% GA95[-0.03% 0.13%] isabet=27% medyan=-0.92% -eniyi=-0.72% -eniyi%1=-0.80% MFE=1.65% MAE=-1.29% net@0,5=-0.46% net@1=-0.96%
+TST %1-2 & Avrupa · 60 dk          n=  700 gun=29 net= -0.39% kontrol= -0.64% fark=  0.25% GA95[0.02% 0.52%] isabet=33% medyan=-0.75% -eniyi=-0.46% -eniyi%1=-0.63% MFE=2.18% MAE=-1.39% net@0,5=-0.14% net@1=-0.64%
+ARS %0,4-1 & 24s<-5 · 240 dk       n=10651 gun=60 net= -0.37% kontrol= -0.42% fark=  0.04% GA95[-0.03% 0.11%] isabet=39% medyan=-0.51% -eniyi=-0.38% -eniyi%1=-0.47% MFE=2.02% MAE=-1.70% net@0,5=-0.12% net@1=-0.62%
+TST %0,4-1 & 24s<-5 · 240 dk       n= 6482 gun=29 net= -1.31% kontrol= -1.22% fark= -0.10% GA95[-0.20% 0.01%] isabet=35% medyan=-1.11% -eniyi=-1.32% -eniyi%1=-1.42% MFE=2.15% MAE=-2.99% net@0,5=-1.06% net@1=-1.56%
+ARS %1-2 & Avrupa · 240 dk         n= 1896 gun=60 net= -0.65% kontrol= -0.68% fark=  0.03% GA95[-0.17% 0.22%] isabet=34% medyan=-1.03% -eniyi=-0.67% -eniyi%1=-0.85% MFE=3.30% MAE=-2.47% net@0,5=-0.40% net@1=-0.90%
+TST %1-2 & Avrupa · 240 dk         n=  700 gun=29 net= -0.08% kontrol= -0.65% fark=  0.57% GA95[0.18% 1.04%] isabet=41% medyan=-0.75% -eniyi=-0.21% -eniyi%1=-0.46% MFE=4.32% MAE=-2.54% net@0,5=0.17% net@1=-0.33%
