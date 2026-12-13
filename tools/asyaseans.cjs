@@ -2,7 +2,7 @@
 // Her gun 03:00 acilistan giris: once +%3 mu yoksa -%3 mu (ayni mumda stop once), pencere sonu kapanis, MFE. Ilk 30 / son 30 gun ayri (tutarlilik).
 const B="https://data-api.binance.vision/api/v3",fs=require("fs");const src=fs.readFileSync(__dirname+"/../piyasa.js","utf8"),MIDAS=src.match(/const MIDAS = \("([^"]+)"\)/)[1].split(",");
 const J=async u=>{for(let i=0;i<3;i++){try{const r=await fetch(u);if(r.ok)return r.json();if(r.status===400)return null}catch(e){}await new Promise(r=>setTimeout(r,400))}return null};
-const TP=+(process.env.TP||.03),SL=+(process.env.SL||.03),G=60;
+const TP=+(process.env.TP||.03),SL=+(process.env.SL||.03),G=40;
 (async()=>{const tk=await J(B+"/ticker/24hr"),ok=new Map((tk||[]).filter(x=>x.symbol.endsWith("USDT")&&+x.quoteVolume>=2e6).map(x=>[x.symbol.slice(0,-4),+x.quoteVolume]));
  const L=MIDAS.filter(b=>ok.has(b)&&!/^(USDT|USDC|FDUSD|PAXG)$/.test(b)),R=[];let ix=0;
  await Promise.all(Array.from({length:6},async()=>{while(ix<L.length){const b=L[ix++];const k=await J(`${B}/klines?symbol=${b}USDT&interval=1h&limit=${G*24+30}`);if(!k||k.length<G*24)continue;
