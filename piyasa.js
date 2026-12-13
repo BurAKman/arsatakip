@@ -76,10 +76,10 @@ function plan(f, sw, dv){ // f: USDT fiyat. Giris = en guclu alis duvari ile en 
 function canliKapat(){ try{ T.ws?.close(); }catch(err){} T.ws = null; clearInterval(T.saat); T.saat = null; }
 function canliAc(b){ canliKapat(); const D = T.d; if(!D) return; D.isl = D.isl || []; const gate = T.gate.has(b);
   try{ if(!gate){ const s = b.toLowerCase() + "usdt"; const ws = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${s}@aggTrade/${s}@depth20@1000ms`);
-      ws.onmessage = m => { try{ const x = JSON.parse(m.data); if(x.stream.endsWith("aggTrade")){ const t = x.data; D.isl.push({ t:t.T, q:+t.p*+t.q, al:!t.m }); D.f = +t.p; } else { D.top = { a:x.data.asks.map(y => [+y[0], +y[1]]), b:x.data.bids.map(y => [+y[0], +y[1]]) }; } }catch(err){} }; T.ws = ws; }
+      ws.onmessage = m => { try{ const x = JSON.parse(m.data); if(x.stream.endsWith("aggTrade")){ const t = x.data; D.isl.push({ t:t.T, q:+t.p*+t.q, al:!t.m }); D.f = +t.p; D.sonT = Date.now(); } else { D.top = { a:x.data.asks.map(y => [+y[0], +y[1]]), b:x.data.bids.map(y => [+y[0], +y[1]]) }; } }catch(err){} }; T.ws = ws; }
     else { const p = b + "_USDT", ws = new WebSocket("wss://api.gateio.ws/ws/v4/");
       ws.onopen = () => { const t = Math.floor(Date.now()/1000); ws.send(JSON.stringify({ time:t, channel:"spot.trades", event:"subscribe", payload:[p] })); ws.send(JSON.stringify({ time:t, channel:"spot.order_book", event:"subscribe", payload:[p, "20", "1000ms"] })); };
-      ws.onmessage = m => { try{ const x = JSON.parse(m.data); if(x.event !== "update") return; if(x.channel === "spot.trades"){ const r = x.result; D.isl.push({ t:+r.create_time_ms || Date.now(), q:+r.price*+r.amount, al:r.side === "buy" }); D.f = +r.price; }
+      ws.onmessage = m => { try{ const x = JSON.parse(m.data); if(x.event !== "update") return; if(x.channel === "spot.trades"){ const r = x.result; D.isl.push({ t:+r.create_time_ms || Date.now(), q:+r.price*+r.amount, al:r.side === "buy" }); D.f = +r.price; D.sonT = Date.now(); }
         else if(x.channel === "spot.order_book"){ D.top = { a:x.result.asks.map(y => [+y[0], +y[1]]), b:x.result.bids.map(y => [+y[0], +y[1]]) }; } }catch(err){} }; T.ws = ws; } }catch(err){ console.log("trp ws", err); }
   T.saat = setInterval(() => { if(document.getElementById("trSayfa")) canliCiz(); else canliKapat(); }, 1000);
   T.defSaat = 0; }
@@ -91,7 +91,7 @@ function akis(D){ const now = Date.now(); D.isl = D.isl.filter(x => now - x.t < 
 
 /* ---------- ekran ---------- */
 function stil(){ if(document.getElementById("trStil")) return; const s = document.createElement("style"); s.id = "trStil"; s.textContent = `
-#trSayfa{--bg:#0E0F12;--kart:#16181D;--kart2:#1C1F26;--cizgi:#2A2E37;--yazi:#E6E7EA;--soluk:#8B90A0;--y:#3DD68C;--k:#F0616D;--t:#F5A524;--a:#E8B661;color:var(--yazi);font-size:14px;max-width:1700px;margin:0 auto;padding:0 10px 40px}
+#trSayfa{--bg:#0e0f13;--kart:#191b21;--kart2:#202229;--cizgi:#30323b;--yazi:#f4f5f9;--soluk:#a1a5b3;--y:#44e1af;--k:#ff505e;--t:#f6bb66;--a:#f6bb66;color:var(--yazi);font-size:14px;max-width:1700px;margin:0 auto;padding:0 10px 40px}
 #trSayfa .trY{color:var(--y)}#trSayfa .trK{color:var(--k)}#trSayfa .trT{color:var(--t)}#trSayfa .sl{color:var(--soluk)}#trSayfa .mono{font-variant-numeric:tabular-nums}
 .trSeans{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:8px;margin:8px 0 12px}
 .trSe{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;position:relative}
@@ -105,7 +105,15 @@ function stil(){ if(document.getElementById("trStil")) return; const s = documen
 .trKutu{background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:12px}.trKutu h3{font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--soluk);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .trListe{display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 210px);overflow:auto}
 .trAra{width:100%;box-sizing:border-box;background:var(--kart2);border:1px solid var(--cizgi);color:var(--yazi);border-radius:9px;padding:8px 10px;margin-bottom:8px;font-size:14px}
-.trSat{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:7px 8px;border-radius:9px;cursor:pointer;border:1px solid transparent}.trSat:hover{background:var(--kart2)}.trSat.on{background:var(--kart2);border-color:var(--a)}
+.trSat{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:7px 8px;border-radius:9px;cursor:pointer;border:1px solid transparent}.trSat:hover{background:var(--kart2)}.trSat.on{background:linear-gradient(90deg,#412129,#23232b);border-color:transparent;border-left:3px solid var(--k);border-radius:0 9px 9px 0}
+.trHist{display:grid;grid-template-columns:repeat(30,1fr);gap:2px;height:64px;margin:8px 0 2px;background:linear-gradient(transparent calc(50% - .5px),var(--cizgi) calc(50% - .5px),var(--cizgi) calc(50% + .5px),transparent calc(50% + .5px))}
+.trHist div{display:flex;flex-direction:column;height:100%}.trHist i,.trHist em{display:block;width:100%;flex:1;position:relative}
+.trHist i::after,.trHist em::after{content:"";position:absolute;left:0;right:0;height:var(--h,0%);border-radius:2px}.trHist i::after{bottom:0;background:var(--y)}.trHist em::after{top:0;background:var(--k)}
+.trHistE{display:flex;justify-content:space-between;font-size:10.5px;color:var(--soluk)}
+.trKr{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--cizgi)}
+.trTah{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.trTah button{background:var(--kart2);border:1px solid var(--cizgi);color:var(--yazi);border-radius:8px;padding:6px 10px;font-size:12.5px;cursor:pointer;font-weight:600}.trTah button:hover{border-color:#545660}
+.trTL{list-style:none;margin:0;padding:0;font-size:12.5px}.trTL li{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:6px 0;border-bottom:1px dashed var(--cizgi)}.trTL .trTS{display:flex;gap:8px;flex-wrap:wrap;grid-column:2}
+.trBayat{opacity:.55;filter:grayscale(.6)}.trKutu h3 small{text-transform:none;letter-spacing:0;font-weight:500}
 .trSat b{font-size:14px}.trSat small{font-size:11.5px}.trSat .sag{text-align:right}.trGrp{font-size:11px;color:var(--soluk);margin:8px 8px 2px;letter-spacing:.06em}
 .trBas{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}.trBas h2{margin:0;font-size:24px}.trBas .trFi{font-size:24px;font-weight:800}.trYil{cursor:pointer;font-size:20px;color:var(--soluk)}.trYil.on{color:var(--a)}
 #trGrafik{height:380px;border-radius:10px;overflow:hidden;background:var(--kart2)}
@@ -167,7 +175,8 @@ function detayCiz(){ const el = document.getElementById("trOrta"), sg = document
     <div class="trKutu"><h3>Seans karnesi · son 14 gün <small class="sl" style="text-transform:none;letter-spacing:0">hangi saatlerde yükselmiş / düşmüş</small></h3><div id="trKarne"></div></div>`;
   sg.innerHTML = `<div class="trKutu"><h3>Pozisyonum</h3><div id="trPoz"></div></div>
     <div class="trKutu"><h3>Giriş · çıkış bölgeleri <small class="sl" id="trRR"></small></h3><div id="trPlan"></div></div>
-    <div class="trKutu"><h3>Canlı alım-satım akışı <small class="sl" id="trCanliD">bağlanıyor…</small></h3><div id="trAkis"></div></div>
+    <div class="trKutu"><h3>Canlı alım-satım akışı <small class="sl" id="trCanliD">bağlanıyor…</small></h3><div id="trHistK"></div><div id="trAkis"></div><div id="trKore" class="trKr"></div></div>
+    <div class="trKutu"><h3>Tahmin defterim <small class="sl">1 · 4 · 12 · 24 saat sonra ne oldu?</small></h3><div id="trTahmin"></div></div>
     <div class="trKutu"><h3>Emir defteri <small class="sl">kim nerede bekliyor</small></h3><div id="trDefter"></div></div>`;
   karneCiz(); pozCiz(); canliCiz(); }
 
@@ -200,13 +209,21 @@ function canliCiz(){ const D = T.d; if(!D || D.yuk || D.hata || !D.M) return; co
   const dv = duvarlar(DF, f), pl = plan(f, D.sw, dv), A = akis(D); D.pl = pl; D.dvIlk = D.dvIlk || {};
   for(const w of [...dv.alis, ...dv.satis]){ const key = w.p.toPrecision(4); if(!D.dvIlk[key]) D.dvIlk[key] = Date.now(); w.yas = (Date.now() - D.dvIlk[key])/60e3; w.ilk = D.dvIlk[key] - D.acilis < 30e3; }
   const yas = w => `<small class="sl" title="bu sayfayı açtığından beri görülüyor">${w.yas < 1 ? "yeni" : (w.ilk ? "≥" : "") + Math.round(w.yas) + " dk"}</small>`;
+  // 10 sn serit (son 5 dk): yesil yukari agresif alis, kirmizi asagi agresif satis
+  const hk = document.getElementById("trHistK"); if(hk){ const son = Math.floor(Date.now()/10000), B = Array.from({ length:30 }, () => [0, 0]);
+    for(const x of D.isl){ const i = 29 + Math.floor(x.t/10000) - son; if(i >= 0 && i < 30) B[i][x.al ? 0 : 1] += x.q; }
+    const tepe = Math.max(1, ...B.flat()), saat = t => new Date(t).toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+    hk.innerHTML = `<div class="trHist">${B.map(([a, s], i) => `<div title="${saat((son + i - 29)*10000)} · alış ${fM(a)} $ / satış ${fM(s)} $"><i style="--h:${a/tepe*100}%"></i><em style="--h:${s/tepe*100}%"></em></div>`).join("")}</div><div class="trHistE"><span>5 dk önce</span><span>her çubuk 10 sn · yeşil alış ▲ kırmızı satış ▼</span><span>şimdi</span></div>`; }
+  // tazelik kilidi: son islem / baglanti / kur bayatsa karar verilmez
+  const sonSn = D.sonT ? (Date.now() - D.sonT)/1000 : null, wsAcik = T.ws && T.ws.readyState === 1, kurBayat = Date.now() - (T.tikT || 0) > 8*60e3;
+  const bayat = !wsAcik || kurBayat || (sonSn == null ? Date.now() - D.acilis > 45000 : sonSn > (T.gate.has(b) ? 120 : 45));
   // akis
   const ak = document.getElementById("trAkis"); if(ak){ const k = x => x ? `<b class="${x.p >= 55 ? "trY" : x.p <= 45 ? "trK" : ""}">%${x.p.toFixed(0)}</b><small>${fM(x.t)} $</small>` : `<b class="sl">—</b><small>işlem yok</small>`;
     const k60 = A.s60 === D.taban60 || (D.kapsam || 0) >= 58 ? "60 dk" : `60 dk <span title="ilk veri ${Math.round(D.kapsam || 0)} dk öncesine kadar">*</span>`;
     ak.innerHTML = `<div class="trAk"><div><small>1 dk</small>${k(A.s1)}</div><div><small>5 dk</small>${k(A.s5)}</div><div><small>15 dk</small>${k(A.s15)}</div><div><small>${k60}</small>${k(A.s60)}</div></div>
       <div class="trNot">Yüzde = agresif ALIM payı (piyasadan alan / toplam işlem). %55 üstü alıcılar baskın, %45 altı satıcılar.</div>
       ${A.buyuk.length ? `<div style="margin-top:6px;font-size:12.5px">Son 15 dk en büyük işlemler: ${A.buyuk.map(x => `<span class="${x.al ? "trY" : "trK"}">${x.al ? "▲" : "▼"} ${fM(x.q)}$</span>`).join(" · ")}</div>` : ""}`;
-    const cd = document.getElementById("trCanliD"); if(cd) cd.textContent = T.ws && T.ws.readyState === 1 ? "● canlı" : "bağlantı yok"; }
+    const cd = document.getElementById("trCanliD"); if(cd){ cd.textContent = !wsAcik ? "bağlantı yok" : sonSn == null ? "● canlı · işlem bekleniyor" : `● canlı · son işlem ${sonSn < 60 ? Math.round(sonSn) + " sn" : Math.round(sonSn/60) + " dk"} önce`; cd.className = bayat ? "trK" : "trY"; } }
   // defter
   const df = document.getElementById("trDefter"); if(df){ const bar = (a, s) => { const t = a + s; return `<div class="trBar"><div style="width:${t ? a/t*100 : 50}%"></div></div>`; };
     const row = (ad, a, s) => `<div style="display:grid;grid-template-columns:52px 1fr 90px;gap:8px;align-items:center;margin:4px 0;font-size:12.5px"><span class="sl">${ad}</span>${bar(a, s)}<span class="mono" style="text-align:right"><span class="trY">${fM(tl(a))}</span> / <span class="trK">${fM(tl(s))}</span> ₺</span></div>`;
@@ -232,7 +249,10 @@ function canliCiz(){ const D = T.d; if(!D || D.yuk || D.hata || !D.M) return; co
   else { const uz = (f/pl.giris - 1)*100;
     if(uz <= 1.5) kr = { c:"y", m:`🟢 GİRİŞ BÖLGESİNDE · ${fTL(tl(pl.giris))} civarı`, a:`Stop ${fTL(tl(pl.stop))}, hedef ${fTL(tl(pl.h1))}. ${s15 != null && s15 < 45 ? "Ama alıcı akışı zayıf (15 dk %" + s15.toFixed(0) + "): dönüşü görmeden girme." : ""}` };
     else kr = { c:"n", m:`⏳ BEKLE: en uygun giriş ${fTL(tl(pl.giris))} (%${uz.toFixed(1).replace(".", ",")} aşağıda)`, a:"Limit emri o bölgeye koy; kovalama. Kırılım girişi istersen hedef 1 üstünde saatlik kapanış bekle." }; }
-  const kk = document.getElementById("trKarar"); if(kk) kk.innerHTML = `<div class="trKarar ${kr.c}">${kr.m}<small>${kr.a}${sk ? ` · Şimdi ${sk.ad} seansı: bu coinde 14 günde ${fP(sk.getiri)}, hacmin %${sk.hacim.toFixed(0)}'i.` : ""}</small></div>`;
+  if(bayat) kr = { c:"n", m:"⏸ VERİ BAYAT · karar yok", a:!wsAcik ? "Canlı bağlantı kurulamadı; yeniden deneniyor." : kurBayat ? "USDT/TL kuru 8 dakikadan eski." : `Son işlem ${sonSn == null ? "henüz gelmedi" : Math.round(sonSn) + " sn önce"}. Eski veriyle yön gösterilmez; taze işlem bekleniyor.` };
+  const kk = document.getElementById("trKarar"); if(kk) kk.innerHTML = `<div class="trKarar ${kr.c}">${kr.m}<small>${kr.a}${sk && !bayat ? ` · Şimdi ${sk.ad} seansı: bu coinde 14 günde ${fP(sk.getiri)}, hacmin %${sk.hacim.toFixed(0)}'i.` : ""}</small><div class="trTah"><button onclick="TRP.tahmin('yukari')">📌 Tahmin: yükselir ▲</button><button onclick="TRP.tahmin('asagi')">📌 Tahmin: düşer ▼</button></div></div>`;
+  ["trPlan", "trDefter"].forEach(id => document.getElementById(id)?.classList.toggle("trBayat", bayat));
+  if(Date.now() - (D.krT || 0) > 60000){ D.krT = Date.now(); korePrim(D); } koreCiz(D); if(Date.now() - (D.tahT || 0) > 15000){ D.tahT = Date.now(); tahminCiz(); }
   // grafik canli mum + cizgiler
   if(T.ser && D.M){ const m = D.M.at(-1), t = Math.floor(Date.now()/3600e3)*3600; const kv = tl(f); try{ const son = T.sonMum && T.sonMum.time === t ? T.sonMum : { time:t, open:tl(m.t/1000 === t ? m.o : m.c), high:kv, low:kv, close:kv };
     son.high = Math.max(son.high, kv); son.low = Math.min(son.low, kv); son.close = kv; T.sonMum = son; T.ser.update(son); }catch(err){}
@@ -259,6 +279,27 @@ T.pozKaydet = () => { const a = sayi(document.getElementById("trAdet")?.value), 
   T.poz[T.sec] = { adet:a, maliyet:m, t:Date.now() }; LS.yaz("trPoz", T.poz); T.czKey = ""; pozCiz(); listeCiz(); canliCiz(); };
 T.pozSil = () => { if(!confirm(`${T.sec} pozisyonunu silmek istiyor musun?`)) return; delete T.poz[T.sec]; LS.yaz("trPoz", T.poz); T.czKey = ""; pozCiz(); listeCiz(); canliCiz(); };
 T.araG = v => { T.ara = v; listeCiz(); };
+/* Kore primi (Upbit / Bithumb KRW): KRW fiyati / USDT-KRW = USDT karsiligi; prim = bunun Binance/Gate fiyatina gore farki */
+async function korePrim(D){ const b = D.b; D.kr = D.kr || {};
+  await Promise.all([["upbit", "https://api.upbit.com/v1/ticker?markets=KRW-" + b + ",KRW-USDT"], ["bithumb", "https://api.bithumb.com/v1/ticker?markets=KRW-" + b + ",KRW-USDT"]].map(async ([ad, u]) => {
+    try{ const L = await J(u, 6000), x = L.find(o => o.market === "KRW-" + b), k = L.find(o => o.market === "KRW-USDT"); D.kr[ad] = x && k ? { usd:+x.trade_price/+k.trade_price, t:Date.now() } : { yok:true, t:Date.now() }; }
+    catch(err){ D.kr[ad] = { yok:true, t:Date.now() }; } })); }
+function koreCiz(D){ const el = document.getElementById("trKore"); if(!el) return; const f = D.f, sat = ad => { const x = D.kr?.[ad]; if(!x) return "…"; if(x.yok || !(f > 0)) return "<span class='sl'>yok</span>"; const p = (x.usd/f - 1)*100; return `<b class="${p > 1 ? "trY" : p < -1 ? "trK" : ""}">${fP(p)}</b>`; };
+  el.innerHTML = `<span>🇰🇷 Kore primi</span><span>Upbit ${sat("upbit")}</span><span>Bithumb ${sat("bithumb")}</span><small class="sl" style="flex-basis:100%">Pozitif prim: Kore'de daha pahalı (oradan alım baskısı). Sadece KRW paritesi olan coinlerde görünür; 60 sn'de bir.</small>`; }
+/* Tahmin defteri: secili coinde yon tahmini kaydedilir, 1/4/12/24 saat sonra saatlik mumdan sonuc yazilir (masraf %0,75 dusulur) */
+T.tahmin = yon => { const D = T.d; if(!D?.f) return; const L = LS.oku("trTahmin", []); L.unshift({ id:Date.now(), k:D.b, t:Date.now(), f:D.f, kur:T.kur, yon }); LS.yaz("trTahmin", L.slice(0, 200));
+  try{ toast(`📌 ${D.b} için "${yon === "yukari" ? "yükselir" : "düşer"}" tahmini kaydedildi · ${fTL(tl(D.f))}`); }catch(err){} tahminCiz(); };
+T.tahminSil = id => { LS.yaz("trTahmin", LS.oku("trTahmin", []).filter(x => x.id !== id)); tahminCiz(); };
+function tahminCiz(){ const el = document.getElementById("trTahmin"), D = T.d; if(!el || !D) return; const L = LS.oku("trTahmin", []), bu = L.filter(x => x.k === D.b).slice(0, 8), H = [1, 4, 12, 24];
+  const fiyatAn = t => { const m = (D.M || []).find(x => x.t <= t && t < x.t + 3600e3); return m ? m.c : null; };
+  const sat = x => H.map(h => { const t = x.t + h*3600e3; if(Date.now() < t) return `<span class="sl">${h} sa ⏳</span>`; const v = fiyatAn(t) ?? (Date.now() - t < 3600e3 ? D.f : null); if(!v) return `<span class="sl">${h} sa —</span>`;
+    const d = (v/x.f - 1)*100, net = (x.yon === "yukari" ? d : -d) - 0.75; return `<span>${h} sa <b class="${net > 0 ? "trY" : "trK"}">${net > 0 ? "✓" : "✗"} ${fP(d)}</b></span>`; }).join("");
+  const tum = L.filter(x => Date.now() - x.t > 4*3600e3), dog = tum.filter(x => { if(x.k !== D.b) return null; const v = fiyatAn(x.t + 4*3600e3); return v && ((x.yon === "yukari" ? v/x.f - 1 : 1 - v/x.f)*100 - 0.75) > 0; });
+  el.innerHTML = bu.length ? `<ul class="trTL">${bu.map(x => `<li><b class="${x.yon === "yukari" ? "trY" : "trK"}">${x.yon === "yukari" ? "▲" : "▼"}</b><span>${new Date(x.t).toLocaleString("tr-TR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" })} · ${fTL(x.kur ? x.f*x.kur : tl(x.f))} <a class="sl" style="cursor:pointer;float:right" onclick="TRP.tahminSil(${x.id})">sil</a></span><div class="trTS">${sat(x)}</div></li>`).join("")}</ul>
+    <div class="trNot">✓ = yön doğru ve hareket %0,75 masrafı aştı. Bu coinde 4 saati dolan ${tum.filter(x => x.k === D.b).length} tahminin ${dog.length}'i tuttu. Amaç kendi gözümüzü ölçmek: 20-30 tahmin birikince isabetin rastgele (%50) üstünde mi, göreceğiz.</div>`
+    : `<div class="trNot">Henüz bu coinde tahmin yok. Karar kutusundaki 📌 tuşlarıyla "şimdi yükselir / düşer" diye kaydet; program 1, 4, 12 ve 24 saat sonra ne olduğunu kendisi yazar.</div>`; }
+/* sekme / pencere gizliyken canli baglanti durur (oyun oynarken yormasin), gorununce yeniden baglanir */
+document.addEventListener("visibilitychange", () => { try{ if(document.hidden){ if(T.ws) canliKapat(); } else if(document.getElementById("trSayfa") && T.d && !T.d.yuk && !T.ws){ canliAc(T.d.b); } }catch(err){} });
 
 async function ekran(arg){ if(arg){ const k = String(arg).split(":").pop().toUpperCase(); if(MIDAS.includes(k) || T.tik[k]) T.sec = k; }
   stil(); canliKapat(); T.ser = null; T.czKey = ""; document.body.classList.add("trMod");
