@@ -1,0 +1,10 @@
+// PARSELBUL (13 Ara 2026): TKGM parsel sorgu + (denemeli) sahibinden ilan metni. C="Istanbul|Silivri|Beyciler|9077|2" ; URLS env: virgulle ilan linkleri
+const T="https://cbsapi.tkgm.gov.tr/megsiswebapi.v3/api";const UA={headers:{"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36","Accept":"application/json, text/html","Accept-Language":"tr-TR,tr;q=0.9"}};
+const J=async u=>{try{const r=await fetch(u,UA);const t=await r.text();try{return JSON.parse(t)}catch(e){return {_status:r.status,_text:t.slice(0,300)}}}catch(e){return {_err:String(e)}}};
+const norm=s=>s.toLocaleUpperCase("tr-TR").replace(/İ/g,"I").replace(/Ş/g,"S").replace(/Ğ/g,"G").replace(/Ü/g,"U").replace(/Ö/g,"O").replace(/Ç/g,"C");
+(async()=>{const [il,ilce,mah,ada,par]=(process.env.C||"Istanbul|Silivri|Beyciler|9077|2").split("|");
+ const iller=await J(T+"/idariYapi/ilListe");const I=(iller.features||[]).find(f=>norm(f.properties.text)===norm(il));console.log("il",I&&I.properties.id,I?"":JSON.stringify(iller).slice(0,200));if(!I)return;
+ const ilceler=await J(T+"/idariYapi/ilceListe/"+I.properties.id);const C=(ilceler.features||[]).find(f=>norm(f.properties.text)===norm(ilce));console.log("ilce",C&&C.properties.id);
+ const mler=await J(T+"/idariYapi/mahalleListe/"+C.properties.id);const M=(mler.features||[]).filter(f=>norm(f.properties.text).includes(norm(mah)));console.log("mahalleler",M.map(m=>m.properties.text+"="+m.properties.id).join(", "));
+ for(const m of M){const p=await J(`${T}/parsel/${m.properties.id}/${ada}/${par}`);console.log("PARSEL",m.properties.text,JSON.stringify(p.properties||p).slice(0,800));if(p.geometry){const c=p.geometry.coordinates[0];const cx=c.reduce((s,x)=>s+x[0],0)/c.length,cy=c.reduce((s,x)=>s+x[1],0)/c.length;console.log("MERKEZ",cy.toFixed(6),cx.toFixed(6),"kose",c.length)}}
+ for(const u of (process.env.URLS||"").split(",").filter(Boolean)){const r=await fetch(u,UA).catch(e=>null);const t=r?await r.text():"";console.log("ILAN",r&&r.status,u.slice(-14),t.length,(t.match(/<title>([^<]*)/)||[])[1])}})();
