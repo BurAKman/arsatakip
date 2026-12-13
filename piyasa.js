@@ -64,13 +64,25 @@ function duvarlar(D, f){ const top = (arr, a, b) => arr.filter(([p]) => p/f - 1 
   const sum = (arr, a, b) => arr.filter(([p]) => p/f - 1 >= a && p/f - 1 <= b).reduce((s, [p, q]) => s + p*q, 0);
   return { alis:top(D.b, -0.10, -0.002).slice(0, 4), satis:top(D.a, 0.002, 0.20).slice(0, 4),
     b1:sum(D.b, -0.01, 0), a1:sum(D.a, 0, 0.01), b3:sum(D.b, -0.03, 0), a3:sum(D.a, 0, 0.03), b5:sum(D.b, -0.05, 0), a5:sum(D.a, 0, 0.05), yol:sum(D.a, 0.02, 0.15) }; }
-function plan(f, sw, dv){ // f: USDT fiyat. Giris = en guclu alis duvari ile en yakin salinim dibinin ustteki; cikis = en buyuk satis duvari / ilk direnc
+function plan(f, sw, dv, atrP = 0){ // f: USDT fiyat. Giris = en guclu alis duvari ile en yakin salinim dibinin ustteki; cikis = en buyuk satis duvari / ilk direnc
   const dvA = dv.alis.find(w => w.p/f - 1 > -0.08) || dv.alis[0], sp = sw.sup[0]?.p;
   const giris = [dvA?.p, sp].filter(x => x && x < f && x/f > 0.88).sort((a, b) => b - a)[0] || f*0.97;
   const dip = [sp, dvA?.p, sw.sup[1]?.p].filter(x => x && x < giris && x > giris*0.88).sort((a, b) => b - a)[0] || giris*0.95, stop = Math.max(Math.min(dip, giris*0.97)*0.99, giris*0.88);
   const dvS = dv.satis.filter(w => w.p/f - 1 >= 0.02), r1 = sw.res.find(x => x.p/f - 1 >= 0.02)?.p;
   const h1 = [dvS[0]?.p, r1].filter(Boolean).sort((a, b) => a - b)[0] || f*1.08, h2 = [sw.res.find(x => x.p > h1*1.02)?.p, dvS.find(w => w.p > h1*1.02)?.p, sw.H7].filter(x => x && x > h1*1.02).sort((a, b) => a - b)[0] || h1*1.07;
-  return { giris, stop, h1, h2, rr:(h1 - giris)/(giris - stop) }; }
+  // gurultu kontrolu: stop, girise 1,5 saatlik ATR'den yakinsa normal dalgalanmada tetiklenir -> asagi itilir (en fazla -%12)
+  let st = stop, gurultu = false; if(atrP > 0 && (giris - st)/giris < 1.5*atrP){ st = Math.max(giris*(1 - 1.5*atrP), giris*0.88); gurultu = true; }
+  return { giris, stop:st, h1, h2, rr:(h1 - giris)/(giris - st), gurultu }; }
+// coinin kendi 1 saatlik gecmisinde: her saat kapanisindan girilseydi, once +up mu yoksa -dn mi gelirdi (H saat icinde)? ayni mumda ikisi = stop (kotumser)
+function gecmisTest(M, up, dn, H = 72){ const L = M.slice(-1000), n = L.length, sure = []; let hit = 0, stp = 0, tm = 0, top = 0, adet = 0;
+  for(let i = 0; i + H < n; i++){ const e = L[i].c, hu = e*(1 + up), sd = e*(1 - dn); let son = null;
+    for(let j = i + 1; j <= i + H; j++){ const x = L[j]; if(x.l <= sd){ son = { r:-dn }; break; } if(x.h >= hu){ son = { r:up, h:j - i }; break; } }
+    adet++; if(!son){ tm++; top += L[i + H].c/e - 1; } else if(son.h){ hit++; top += son.r; sure.push(son.h); } else { stp++; top += son.r; } }
+  if(!adet) return null; sure.sort((a, b) => a - b);
+  return { n:adet, hit:hit/adet*100, stop:stp/adet*100, sure:tm/adet*100, medH:sure.length ? sure[Math.floor(sure.length/2)] : null, ev:(top/adet - 0.0075)*100, gun:Math.round(n/24) }; }
+function testCache(D, key, up, dn){ D.tc = D.tc || {}; const k = key + ":" + up.toFixed(3) + ":" + dn.toFixed(3); if(!D.tc[k]) D.tc[k] = gecmisTest(D.M || [], up, dn); return D.tc[k]; }
+function not(G){ if(!G || G.n < 150) return { ad:"VERİ AZ", c:"sl" }; if(G.ev > 1 && G.hit >= G.stop) return { ad:"GÜÇLÜ", c:"trY" }; if(G.ev > 0) return { ad:"ORTA", c:"trT" }; return { ad:"ZAYIF", c:"trK" }; }
+const pctS = v => v == null ? "—" : "%" + Math.round(v);
 
 /* ---------- canli akis ---------- */
 function canliKapat(){ try{ T.ws?.close(); }catch(err){} T.ws = null; clearInterval(T.saat); T.saat = null; }
@@ -208,7 +220,9 @@ function canliCiz(){ const D = T.d; if(!D || D.yuk || D.hata || !D.M) return; co
   if(Date.now() - (T.defSaat || 0) > 20000){ T.defSaat = Date.now(); if(Date.now() - D.acilis > 15000) defterTazele(); }
   // derin defter (REST) + canli ust kademeler (WS) birlesimi
   const base = D.def || { a:[], b:[] }; let DF = base; if(D.top){ const mx = D.top.a.at(-1)?.[0] ?? 0, mn = D.top.b.at(-1)?.[0] ?? Infinity; DF = { a:[...D.top.a, ...base.a.filter(([p]) => p > mx)], b:[...D.top.b, ...base.b.filter(([p]) => p < mn)] }; }
-  const dv = duvarlar(DF, f), pl = plan(f, D.sw, dv), A = akis(D); D.pl = pl; D.dvIlk = D.dvIlk || {};
+  if(!D.atrP && D.M?.length > 20){ const L = D.M.slice(-15); let t = 0; for(let i = 1; i < L.length; i++) t += Math.max(L[i].h - L[i].l, Math.abs(L[i].h - L[i-1].c), Math.abs(L[i].l - L[i-1].c))/L[i].c; D.atrP = t/(L.length - 1); }
+  const dv = duvarlar(DF, f), pl = plan(f, D.sw, dv, D.atrP), A = akis(D); D.pl = pl;
+  const G1 = testCache(D, "g1", pl.h1/pl.giris - 1, 1 - pl.stop/pl.giris), G2 = testCache(D, "g2", pl.h2/pl.giris - 1, 1 - pl.stop/pl.giris), N1 = not(G1); D.dvIlk = D.dvIlk || {};
   for(const w of [...dv.alis, ...dv.satis]){ const key = w.p.toPrecision(4); if(!D.dvIlk[key]) D.dvIlk[key] = Date.now(); w.yas = (Date.now() - D.dvIlk[key])/60e3; w.ilk = D.dvIlk[key] - D.acilis < 30e3; }
   const yas = w => `<small class="sl" title="bu sayfayı açtığından beri görülüyor">${w.yas < 1 ? "yeni" : (w.ilk ? "≥" : "") + Math.round(w.yas) + " dk"}</small>`;
   // 10 sn serit (son 5 dk): yesil yukari agresif alis, kirmizi asagi agresif satis
@@ -236,21 +250,26 @@ function canliCiz(){ const D = T.d; if(!D || D.yuk || D.hata || !D.M) return; co
   // plan
   const pe = document.getElementById("trPlan"); if(pe){ const r = (ad, v, cls, not) => `<span class="${cls}">${ad}</span><b class="mono ${cls}">${fTL(tl(v))}</b><span class="sl">${fP((v/f - 1)*100)}${not ? " · " + not : ""}</span>`;
     pe.innerHTML = `<div class="trSev">${r("🎯 Hedef 2", pl.h2, "trT", "")}${r("🎯 Hedef 1", pl.h1, "trT", "ilk satış duvarı / direnç")}<span>📍 Şimdi</span><b class="mono">${fTL(tl(f))}</b><span></span>${r("🟢 En uygun giriş", pl.giris, "trY", "alıcı duvarı / salınım dibi")}${r("🛑 Stop", pl.stop, "trK", "bu altında yapı bozulur")}</div>
-      <div class="trNot">Kural: giriş = fiyatın altındaki en güçlü alış duvarı ile son 7 günün salınım diplerinden üstteki; hedef = yukarıdaki ilk büyük satış duvarı / direnç; stop = bir alttaki destek −%1. Test edilmiş sinyal değildir, karar aracıdır.</div>`;
+      <div style="margin-top:10px;padding:10px;border-radius:10px;background:var(--kart2)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:13px">📊 Bu planın geçmiş testi</b><b class="${N1.c}" style="font-size:13px">${N1.ad}</b></div>
+        ${[["Hedef 1", G1], ["Hedef 2", G2]].map(([ad, G]) => G ? `<div style="font-size:12.5px;margin:3px 0">${ad}: önce hedef <b class="trY">${pctS(G.hit)}</b> · önce stop <b class="trK">${pctS(G.stop)}</b> · 72 sa'te sonuçsuz ${pctS(G.sure)}${G.medH ? ` · hedefe medyan <b>${G.medH} sa</b>` : ""} · beklenen <b class="${G.ev > 0 ? "trY" : "trK"}">${fP(G.ev)}</b></div>` : "").join("")}
+        <div class="trNot" style="margin-top:4px">Son ~${G1?.gun || "?"} günün her saatinde ${fTL(tl(pl.giris))} yerine o anki fiyattan bu mesafelerle (hedef ${fP((pl.h1/pl.giris - 1)*100)}, stop ${fP((pl.stop/pl.giris - 1)*100)}) girilseydi ne olurdu. Beklenen sonuçtan %0,75 masraf düşüldü. Aynı mumda ikisi birden = stop sayıldı. Örnekler örtüşür, kesinlik değil eğilimdir.${pl.gurultu ? " ⚠️ Stop, coinin normal saatlik oynaklığına (ATR " + fP(D.atrP*100).replace("+", "") + ") göre çok yakındı, 1,5 ATR aşağı çekildi." : ""}</div></div>
+      <div class="trNot">Kural: giriş = fiyatın altındaki en güçlü alış duvarı ile son 7 günün salınım diplerinden üstteki; hedef = yukarıdaki ilk büyük satış duvarı / direnç; stop = bir alttaki destek −%1 (en az 1,5 ATR). Notu: GÜÇLÜ = beklenen +%1 üstü ve hedef, stoptan sık; ORTA = beklenen artı; ZAYIF = beklenen eksi.</div>`;
     const rr = document.getElementById("trRR"); if(rr) rr.textContent = isFinite(pl.rr) ? `kazanç/risk ${pl.rr.toFixed(1).replace(".", ",")}` : ""; }
   // pozisyon durumu + karar
   const p = T.poz[b], fT = tl(f), sz = seansDurum().find(s => s.d === "acik" || s.d === "kapaniyor"), sk = D.kar?.S.find(s => s.k === sz?.k);
   let kr = { c:"n", m:"", a:"" }; const s15 = A.s15?.p, s60 = A.s60?.p;
   if(p){ const kz = (fT/p.maliyet - 1)*100, tlk = (fT - p.maliyet)*p.adet; const pd = document.getElementById("trPozDurum");
     if(pd) pd.innerHTML = `<div class="trSev"><span>Değer</span><b class="mono">${fTL(fT*p.adet)}</b><span></span><span>Kâr / zarar</span><b class="mono ${renk(kz)}">${(tlk >= 0 ? "+" : "−") + Math.abs(tlk).toLocaleString("tr-TR", { maximumFractionDigits:0 })} ₺</b><span class="${renk(kz)}">${fP(kz)}</span>
-      <span>Hedef 1'de</span><b class="mono trT">+${Math.round((tl(pl.h1) - p.maliyet)*p.adet).toLocaleString("tr-TR")} ₺</b><span class="sl">${fP((tl(pl.h1)/p.maliyet - 1)*100)}</span><span>Stopta</span><b class="mono trK">${Math.round((tl(pl.stop) - p.maliyet)*p.adet).toLocaleString("tr-TR")} ₺</b><span class="sl">${fP((tl(pl.stop)/p.maliyet - 1)*100)}</span></div>`;
+      <span>Hedef 1'de</span><b class="mono trT">+${Math.round((tl(pl.h1) - p.maliyet)*p.adet).toLocaleString("tr-TR")} ₺</b><span class="sl">${fP((tl(pl.h1)/p.maliyet - 1)*100)}</span><span>Stopta</span><b class="mono trK">${Math.round((tl(pl.stop) - p.maliyet)*p.adet).toLocaleString("tr-TR")} ₺</b><span class="sl">${fP((tl(pl.stop)/p.maliyet - 1)*100)}</span></div>${(() => { if(!(pl.h1 > f && pl.stop < f)) return ""; const GF = testCache(D, "f", pl.h1/f - 1, 1 - pl.stop/f); return GF ? `<div class="trNot" style="margin-top:6px">Şu andan itibaren (geçmiş testi): önce hedef 1 <b class="trY">${pctS(GF.hit)}</b> · önce stop <b class="trK">${pctS(GF.stop)}</b>${GF.medH ? ` · medyan ${GF.medH} sa` : ""} · beklenen <b class="${GF.ev > 0 ? "trY" : "trK"}">${fP(GF.ev)}</b></div>` : ""; })()}`;
     if(f <= pl.stop*1.01) kr = { c:"k", m:`🛑 STOP BÖLGESİ: ${fTL(tl(pl.stop))} altı yapı bozuluyor`, a:"Saatlik kapanış bunun altında olursa çık; fitilse bekle." };
     else if(f >= pl.h1*0.985) kr = { c:"t", m:`🎯 HEDEF BÖLGESİ: ${fTL(tl(pl.h1))} satış duvarına geldi`, a:s15 >= 55 ? "Alıcılar hâlâ güçlü (15 dk %" + s15.toFixed(0) + "): duvar kırılırsa hedef 2'ye taşı, kırılamazsa sat." : "Alıcı gücü zayıf: duvarı kıramazsa burada sat." };
     else if(s15 != null && s15 < 40 && s60 != null && s60 < 45) kr = { c:"t", m:"⚠️ DİKKAT: satıcılar baskın", a:`15 dk alım %${s15.toFixed(0)}, 60 dk %${s60.toFixed(0)}. Stop ${fTL(tl(pl.stop))}; oraya kadar plan bozulmadı.` };
     else kr = { c:"y", m:`✅ TUT · ${fP(kz)}`, a:`Hedef 1 ${fTL(tl(pl.h1))} (${fP((pl.h1/f - 1)*100)}), stop ${fTL(tl(pl.stop))}. ${s15 != null ? "Akış 15 dk %" + s15.toFixed(0) + "." : ""}` }; }
   else { const uz = (f/pl.giris - 1)*100;
-    if(uz <= 1.5) kr = { c:"y", m:`🟢 GİRİŞ BÖLGESİNDE · ${fTL(tl(pl.giris))} civarı`, a:`Stop ${fTL(tl(pl.stop))}, hedef ${fTL(tl(pl.h1))}. ${s15 != null && s15 < 45 ? "Ama alıcı akışı zayıf (15 dk %" + s15.toFixed(0) + "): dönüşü görmeden girme." : ""}` };
-    else kr = { c:"n", m:`⏳ BEKLE: en uygun giriş ${fTL(tl(pl.giris))} (%${uz.toFixed(1).replace(".", ",")} aşağıda)`, a:"Limit emri o bölgeye koy; kovalama. Kırılım girişi istersen hedef 1 üstünde saatlik kapanış bekle." }; }
+    const gt = G1 ? `Geçmiş testi: önce hedef ${pctS(G1.hit)}, önce stop ${pctS(G1.stop)}, beklenen ${fP(G1.ev)} (${N1.ad}).` : "";
+    if(uz <= 1.5 && N1.ad === "ZAYIF") kr = { c:"t", m:`🟡 GİRİŞ BÖLGESİ ama plan ZAYIF`, a:`${gt} Bu coinde bu seviyelerle geçmişte kaybettirmiş: girme ya da daha aşağıdan / daha geniş hedefle bekle.` };
+    else if(uz <= 1.5) kr = { c:"y", m:`🟢 GİRİŞ BÖLGESİNDE · ${fTL(tl(pl.giris))} civarı · plan ${N1.ad}`, a:`Stop ${fTL(tl(pl.stop))}, hedef ${fTL(tl(pl.h1))}. ${gt} ${s15 != null && s15 < 45 ? "Ama alıcı akışı zayıf (15 dk %" + s15.toFixed(0) + "): dönüşü görmeden girme." : ""}` };
+    else kr = { c:"n", m:`⏳ BEKLE: en uygun giriş ${fTL(tl(pl.giris))} (%${uz.toFixed(1).replace(".", ",")} aşağıda) · plan ${N1.ad}`, a:`Limit emri o bölgeye koy; kovalama. ${gt}` }; }
   if(bayat) kr = { c:"n", m:"⏸ VERİ BAYAT · karar yok", a:!wsAcik ? "Canlı bağlantı kurulamadı; yeniden deneniyor." : kurBayat ? "USDT/TL kuru 8 dakikadan eski." : `Son işlem ${sonSn == null ? "henüz gelmedi" : Math.round(sonSn) + " sn önce"}. Eski veriyle yön gösterilmez; taze işlem bekleniyor.` };
   const kk = document.getElementById("trKarar"); if(kk) kk.innerHTML = `<div class="trKarar ${kr.c}">${kr.m}<small>${kr.a}${sk && !bayat ? ` · Şimdi ${sk.ad} seansı: bu coinde 14 günde ${fP(sk.getiri)}, hacmin %${sk.hacim.toFixed(0)}'i.` : ""}</small><div class="trTah"><button onclick="TRP.tahmin('yukari')">📌 Tahmin: yükselir ▲</button><button onclick="TRP.tahmin('asagi')">📌 Tahmin: düşer ▼</button></div></div>`;
   ["trPlan", "trDefter"].forEach(id => document.getElementById(id)?.classList.toggle("trBayat", bayat));
