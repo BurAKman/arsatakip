@@ -113,7 +113,9 @@ function stil(){ if(document.getElementById("trStil")) return; const s = documen
 .trKr{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--cizgi)}
 .trTah{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.trTah button{background:var(--kart2);border:1px solid var(--cizgi);color:var(--yazi);border-radius:8px;padding:6px 10px;font-size:12.5px;cursor:pointer;font-weight:600}.trTah button:hover{border-color:#545660}
 .trTL{list-style:none;margin:0;padding:0;font-size:12.5px}.trTL li{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:6px 0;border-bottom:1px dashed var(--cizgi)}.trTL .trTS{display:flex;gap:8px;flex-wrap:wrap;grid-column:2}
-.trBayat{opacity:.55;filter:grayscale(.6)}.trKutu h3 small{text-transform:none;letter-spacing:0;font-weight:500}
+.trBayat{opacity:.55;filter:grayscale(.6)}
+.trTf{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.trTf button{background:transparent;border:1px solid transparent;color:#adb0bf;border-radius:7px;padding:5px 10px;font-size:12.5px;font-weight:600;cursor:pointer}.trTf button.on{background:#373943;border-color:#464954;color:#fff}.trTf button:hover{background:#2a2c34}.trTf .sl{margin-left:auto;font-size:11.5px}
+details.trKat > summary{list-style:none;cursor:pointer}details.trKat > summary::-webkit-details-marker{display:none}details.trKat > summary h3{margin:0}details.trKat > summary h3::after{content:"▸";margin-left:auto;color:var(--soluk);font-size:14px}details.trKat[open] > summary h3{margin-bottom:8px}details.trKat[open] > summary h3::after{content:"▾"}.trKutu h3 small{text-transform:none;letter-spacing:0;font-weight:500}
 .trSat b{font-size:14px}.trSat small{font-size:11.5px}.trSat .sag{text-align:right}.trGrp{font-size:11px;color:var(--soluk);margin:8px 8px 2px;letter-spacing:.06em}
 .trBas{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}.trBas h2{margin:0;font-size:24px}.trBas .trFi{font-size:24px;font-weight:800}.trYil{cursor:pointer;font-size:20px;color:var(--soluk)}.trYil.on{color:var(--a)}
 #trGrafik{height:380px;border-radius:10px;overflow:hidden;background:var(--kart2)}
@@ -170,14 +172,14 @@ function detayCiz(){ const el = document.getElementById("trOrta"), sg = document
   if(!D || D.yuk){ el.innerHTML = `<div class="trKutu"><div class="trBas"><h2>${e(b)}</h2><span class="trYil ${yil ? "on" : ""}" onclick="TRP.fav_('${e(b)}')">★</span></div><div class="sl">Veri yükleniyor…</div></div>`; sg.innerHTML = ""; return; }
   if(D.hata){ el.innerHTML = `<div class="trKutu"><div class="trBas"><h2>${e(b)}</h2></div><div class="trK">Veri alınamadı: ${e(D.hata)}. ${T.gate.has(b) ? "Bu coin Binance'te yok, Gate'ten okunuyor; Gate bu cihazdan engelli olabilir." : ""}</div></div>`; sg.innerHTML = ""; return; }
   el.innerHTML = `<div class="trKutu"><div class="trBas"><h2>${e(b)}</h2><span class="trYil ${yil ? "on" : ""}" title="takibe al / çıkar" onclick="TRP.fav_('${e(b)}')">★</span>
-      <span class="trFi mono" id="trFiyat">${fTL(tl(D.f))}</span><span id="trDeg" class="${renk(T.tik[b]?.ch)}">${fP(T.tik[b]?.ch)} 24 sa</span><small class="sl">${T.gate.has(b) ? "Gate" : "Binance"} · USDT × kur · 1 saatlik</small></div>
-      <div id="trKarar"></div><div id="trGrafik"></div><div class="trNot">Çizgiler: <span class="trY">yeşil = en uygun giriş</span>, <span class="trT">turuncu = hedefler</span>, <span class="trK">kırmızı = stop</span>, beyaz kesik = senin maliyetin.</div></div>
-    <div class="trKutu"><h3>Seans karnesi · son 14 gün <small class="sl" style="text-transform:none;letter-spacing:0">hangi saatlerde yükselmiş / düşmüş</small></h3><div id="trKarne"></div></div>`;
+      <span class="trFi mono" id="trFiyat">${fTL(tl(D.f))}</span><span id="trDeg" class="${renk(T.tik[b]?.ch)}">${fP(T.tik[b]?.ch)} 24 sa</span><small class="sl">${T.gate.has(b) ? "Gate" : "Binance"} · USDT × kur</small></div>
+      <div id="trKarar"></div><div class="trTf">${TF.map(([k, ad]) => `<button class="${T.tf === k ? "on" : ""}" onclick="TRP.tf_('${k}')">${ad}</button>`).join("")}<span class="sl">tekerlek: yakınlaştır · sürükle: geçmiş · <span style="color:#f6bb66">─</span> EMA20 <span style="color:#7aa2ff">─</span> EMA50</span></div><div id="trGrafik"></div><div class="trNot">Çizgiler: <span class="trY">yeşil = en uygun giriş</span>, <span class="trT">turuncu = hedefler</span>, <span class="trK">kırmızı = stop</span>, beyaz kesik = senin maliyetin.</div></div>
+    ${kat("karne", "Seans karnesi · son 14 gün", "hangi saatlerde yükselmiş / düşmüş", `<div id="trKarne"></div>`)}`;
   sg.innerHTML = `<div class="trKutu"><h3>Pozisyonum</h3><div id="trPoz"></div></div>
     <div class="trKutu"><h3>Giriş · çıkış bölgeleri <small class="sl" id="trRR"></small></h3><div id="trPlan"></div></div>
     <div class="trKutu"><h3>Canlı alım-satım akışı <small class="sl" id="trCanliD">bağlanıyor…</small></h3><div id="trHistK"></div><div id="trAkis"></div><div id="trKore" class="trKr"></div></div>
-    <div class="trKutu"><h3>Tahmin defterim <small class="sl">1 · 4 · 12 · 24 saat sonra ne oldu?</small></h3><div id="trTahmin"></div></div>
-    <div class="trKutu"><h3>Emir defteri <small class="sl">kim nerede bekliyor</small></h3><div id="trDefter"></div></div>`;
+    <div class="trKutu"><h3>Emir defteri <small class="sl">kim nerede bekliyor</small></h3><div id="trDefter"></div></div>
+    ${kat("tahmin", "Tahmin defterim", "1 · 4 · 12 · 24 saat sonra ne oldu?", `<div id="trTahmin"></div>`)}`;
   karneCiz(); pozCiz(); canliCiz(); }
 
 function zamanlama(D){ const S = D.kar.saat, w = 3; let en = null, ek = null;
@@ -210,10 +212,10 @@ function canliCiz(){ const D = T.d; if(!D || D.yuk || D.hata || !D.M) return; co
   for(const w of [...dv.alis, ...dv.satis]){ const key = w.p.toPrecision(4); if(!D.dvIlk[key]) D.dvIlk[key] = Date.now(); w.yas = (Date.now() - D.dvIlk[key])/60e3; w.ilk = D.dvIlk[key] - D.acilis < 30e3; }
   const yas = w => `<small class="sl" title="bu sayfayı açtığından beri görülüyor">${w.yas < 1 ? "yeni" : (w.ilk ? "≥" : "") + Math.round(w.yas) + " dk"}</small>`;
   // 10 sn serit (son 5 dk): yesil yukari agresif alis, kirmizi asagi agresif satis
-  const hk = document.getElementById("trHistK"); if(hk){ const son = Math.floor(Date.now()/10000), B = Array.from({ length:30 }, () => [0, 0]);
-    for(const x of D.isl){ const i = 29 + Math.floor(x.t/10000) - son; if(i >= 0 && i < 30) B[i][x.al ? 0 : 1] += x.q; }
+  const hk = document.getElementById("trHistK"); if(hk){ const adim = T.serit === 1 ? 2000 : 10000, son = Math.floor(Date.now()/adim), B = Array.from({ length:30 }, () => [0, 0]);
+    for(const x of D.isl){ const i = 29 + Math.floor(x.t/adim) - son; if(i >= 0 && i < 30) B[i][x.al ? 0 : 1] += x.q; }
     const tepe = Math.max(1, ...B.flat()), saat = t => new Date(t).toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
-    hk.innerHTML = `<div class="trHist">${B.map(([a, s], i) => `<div title="${saat((son + i - 29)*10000)} · alış ${fM(a)} $ / satış ${fM(s)} $"><i style="--h:${a/tepe*100}%"></i><em style="--h:${s/tepe*100}%"></em></div>`).join("")}</div><div class="trHistE"><span>5 dk önce</span><span>her çubuk 10 sn · yeşil alış ▲ kırmızı satış ▼</span><span>şimdi</span></div>`; }
+    hk.innerHTML = `<div class="trHist">${B.map(([a, s], i) => `<div title="${saat((son + i - 29)*adim)} · alış ${fM(a)} $ / satış ${fM(s)} $"><i style="--h:${a/tepe*100}%"></i><em style="--h:${s/tepe*100}%"></em></div>`).join("")}</div><div class="trHistE"><span>${T.serit === 1 ? "1 dk" : "5 dk"} önce</span><span><a style="cursor:pointer" onclick="TRP.serit_(${T.serit === 1 ? 5 : 1})">${T.serit === 1 ? "her çubuk 2 sn · 5 dk'ya geç" : "her çubuk 10 sn · 1 dk'ya geç"}</a> · yeşil alış ▲ kırmızı satış ▼</span><span>şimdi</span></div>`; }
   // tazelik kilidi: son islem / baglanti / kur bayatsa karar verilmez
   const sonSn = D.sonT ? (Date.now() - D.sonT)/1000 : null, wsAcik = T.ws && T.ws.readyState === 1, kurBayat = Date.now() - (T.tikT || 0) > 8*60e3;
   const bayat = !wsAcik || kurBayat || (sonSn == null ? Date.now() - D.acilis > 45000 : sonSn > (T.gate.has(b) ? 120 : 45));
@@ -254,16 +256,29 @@ function canliCiz(){ const D = T.d; if(!D || D.yuk || D.hata || !D.M) return; co
   ["trPlan", "trDefter"].forEach(id => document.getElementById(id)?.classList.toggle("trBayat", bayat));
   if(Date.now() - (D.krT || 0) > 60000){ D.krT = Date.now(); korePrim(D); } koreCiz(D); if(Date.now() - (D.tahT || 0) > 15000){ D.tahT = Date.now(); tahminCiz(); }
   // grafik canli mum + cizgiler
-  if(T.ser && D.M){ const m = D.M.at(-1), t = Math.floor(Date.now()/3600e3)*3600; const kv = tl(f); try{ const son = T.sonMum && T.sonMum.time === t ? T.sonMum : { time:t, open:tl(m.t/1000 === t ? m.o : m.c), high:kv, low:kv, close:kv };
+  if(T.ser && T.gm?.length){ const sn = TF_SN[T.tf], m = T.gm.at(-1), t = Math.floor(Date.now()/1000/sn)*sn; const kv = tl(f); try{ const son = T.sonMum && T.sonMum.time === t ? T.sonMum : { time:t, open:tl(m.t/1000 === t ? m.o : m.c), high:kv, low:kv, close:kv };
     son.high = Math.max(son.high, kv); son.low = Math.min(son.low, kv); son.close = kv; T.sonMum = son; T.ser.update(son); }catch(err){}
     cizgiler(pl); } }
 let LWP = null;
 function lw(){ if(window.LightweightCharts) return Promise.resolve(); return LWP = LWP || new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function tfVeri(D, tf){ D.tfv = D.tfv || {}; const c = D.tfv[tf]; if(c && Date.now() - c.t < 45000) return c.L; if(tf === "60" && D.M) return D.M.slice(-300);
+  const iv = { "1":"1m", "5":"5m", "15":"15m", "60":"1h", "240":"4h", "1440":"1d" }[tf];
+  const L = T.gate.has(D.b) ? (await J(`${GT}/spot/candlesticks?currency_pair=${D.b}_USDT&interval=${iv}&limit=300`)).map(x => ({ t:+x[0]*1000, q:+x[1], c:+x[2], h:+x[3], l:+x[4], o:+x[5] }))
+    : (await J(`${BN}/klines?symbol=${D.b}USDT&interval=${iv}&limit=300`)).map(x => ({ t:+x[0], o:+x[1], h:+x[2], l:+x[3], c:+x[4], q:+x[7] }));
+  D.tfv[tf] = { t:Date.now(), L }; return L; }
+const emaHesap = (a, n) => { let e = a[0]; return a.map(v => e += (v - e)*2/(n + 1)); };
 async function grafikCiz(){ const el = document.getElementById("trGrafik"), D = T.d; if(!el || !D?.M) return; try{ await lw(); }catch(err){ el.innerHTML = `<div class="sl" style="padding:20px">Grafik kütüphanesi yüklenemedi</div>`; return; }
-  el.innerHTML = ""; const ch = LightweightCharts.createChart(el, { autoSize:true, layout:{ background:{ color:"#1C1F26" }, textColor:"#8B90A0" }, grid:{ vertLines:{ color:"#23262E" }, horzLines:{ color:"#23262E" } }, rightPriceScale:{ borderColor:"#2A2E37" }, timeScale:{ borderColor:"#2A2E37", timeVisible:true }, localization:{ priceFormatter:v => fTL(v).replace(" ₺", ""), timeFormatter:t => new Date((t + 3*3600)*1000).toISOString().slice(5, 16).replace("T", " ") } });
-  const ser = ch.addCandlestickSeries({ upColor:"#3DD68C", downColor:"#F0616D", borderVisible:false, wickUpColor:"#3DD68C", wickDownColor:"#F0616D" });
-  const L = D.M.slice(-24*14); ser.setData(L.map(m => ({ time:m.t/1000, open:tl(m.o), high:tl(m.h), low:tl(m.l), close:tl(m.c) })));
-  const v = ch.addHistogramSeries({ priceFormat:{ type:"volume" }, priceScaleId:"v", lastValueVisible:false, priceLineVisible:false }); ch.priceScale("v").applyOptions({ scaleMargins:{ top:0.82, bottom:0 } }); v.setData(L.map(m => ({ time:m.t/1000, value:m.q, color:m.c >= m.o ? "rgba(61,214,140,.35)" : "rgba(240,97,109,.35)" })));
+  let L; try{ L = (await tfVeri(D, T.tf)).filter(m => m.t <= Date.now()); }catch(err){ L = D.M.slice(-300); T.tf = "60"; } if(T.d !== D) return; T.gm = L;
+  const trSaat = t => new Date((t + 3*3600)*1000), iki = n => String(n).padStart(2, "0");
+  el.innerHTML = ""; const ch = LightweightCharts.createChart(el, { autoSize:true, layout:{ background:{ color:"#202229" }, textColor:"#a1a5b3" }, grid:{ vertLines:{ color:"#272a32" }, horzLines:{ color:"#272a32" } }, rightPriceScale:{ borderColor:"#30323b" },
+    timeScale:{ borderColor:"#30323b", timeVisible:true, tickMarkFormatter:(t, tip) => { const d = trSaat(t); return tip >= 3 ? `${iki(d.getUTCHours())}:${iki(d.getUTCMinutes())}` : `${d.getUTCDate()} ${["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"][d.getUTCMonth()]}`; } },
+    localization:{ priceFormatter:v => fTL(v).replace(" ₺", ""), timeFormatter:t => trSaat(t).toISOString().slice(5, 16).replace("T", " ") } });
+  const ser = ch.addCandlestickSeries({ upColor:"#44e1af", downColor:"#ff505e", borderVisible:false, wickUpColor:"#44e1af", wickDownColor:"#ff505e" });
+  ser.setData(L.map(m => ({ time:m.t/1000, open:tl(m.o), high:tl(m.h), low:tl(m.l), close:tl(m.c) })));
+  const v = ch.addHistogramSeries({ priceFormat:{ type:"volume" }, priceScaleId:"v", lastValueVisible:false, priceLineVisible:false }); ch.priceScale("v").applyOptions({ scaleMargins:{ top:0.82, bottom:0 } }); v.setData(L.map(m => ({ time:m.t/1000, value:m.q, color:m.c >= m.o ? "rgba(68,225,175,.35)" : "rgba(255,80,94,.35)" })));
+  const kap = L.map(m => tl(m.c)), e20 = emaHesap(kap, 20), e50 = emaHesap(kap, 50);
+  ch.addLineSeries({ color:"#f6bb66", lineWidth:1, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false }).setData(L.map((m, i) => ({ time:m.t/1000, value:e20[i] })));
+  ch.addLineSeries({ color:"#7aa2ff", lineWidth:1, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false }).setData(L.map((m, i) => ({ time:m.t/1000, value:e50[i] })));
   T.ch = ch; T.ser = ser; T.cz = []; T.sonMum = null; try{ ch.timeScale().setVisibleLogicalRange({ from:Math.max(0, L.length - 120), to:L.length + 4 }); }catch(err){ ch.timeScale().fitContent(); } }
 function cizgiler(pl){ if(!T.ser) return; const p = T.poz[T.sec]; const key = [pl.giris, pl.stop, pl.h1, pl.h2, p?.maliyet].map(x => x ? x.toPrecision(4) : "").join("|"); if(key === T.czKey) return; T.czKey = key;
   (T.cz || []).forEach(l => { try{ T.ser.removePriceLine(l); }catch(err){} }); T.cz = [];
@@ -279,6 +294,13 @@ T.pozKaydet = () => { const a = sayi(document.getElementById("trAdet")?.value), 
   T.poz[T.sec] = { adet:a, maliyet:m, t:Date.now() }; LS.yaz("trPoz", T.poz); T.czKey = ""; pozCiz(); listeCiz(); canliCiz(); };
 T.pozSil = () => { if(!confirm(`${T.sec} pozisyonunu silmek istiyor musun?`)) return; delete T.poz[T.sec]; LS.yaz("trPoz", T.poz); T.czKey = ""; pozCiz(); listeCiz(); canliCiz(); };
 T.araG = v => { T.ara = v; listeCiz(); };
+const TF = [["1", "1 dk"], ["5", "5 dk"], ["15", "15 dk"], ["60", "1 sa"], ["240", "4 sa"], ["1440", "1 gün"]], TF_SN = { "1":60, "5":300, "15":900, "60":3600, "240":14400, "1440":86400 };
+T.tf = LS.oku("trTf", "60"); if(!TF_SN[T.tf]) T.tf = "60"; T.serit = LS.oku("trSerit", 5);
+T.tf_ = k => { if(!TF_SN[k]) return; T.tf = k; LS.yaz("trTf", k); T.ser = null; T.czKey = ""; document.querySelectorAll(".trTf button").forEach(b => b.classList.toggle("on", b.textContent === TF.find(x => x[0] === k)[1])); grafikCiz(); };
+T.serit_ = n => { T.serit = n; LS.yaz("trSerit", n); };
+const KAT = LS.oku("trKat", {});
+function kat(id, baslik, alt, ic){ return `<details class="trKutu trKat" data-k="${id}" ${KAT[id] ? "open" : ""} ontoggle="TRP.kat_(this)"><summary><h3>${baslik} <small class="sl">${alt}</small></h3></summary>${ic}</details>`; }
+T.kat_ = el => { KAT[el.dataset.k] = el.open; LS.yaz("trKat", KAT); if(el.open){ if(el.dataset.k === "karne") karneCiz(); if(el.dataset.k === "tahmin") tahminCiz(); } };
 /* Kore primi (Upbit / Bithumb KRW): KRW fiyati / USDT-KRW = USDT karsiligi; prim = bunun Binance/Gate fiyatina gore farki */
 async function korePrim(D){ const b = D.b; D.kr = D.kr || {};
   await Promise.all([["upbit", "https://api.upbit.com/v1/ticker?markets=KRW-" + b + ",KRW-USDT"], ["bithumb", "https://api.bithumb.com/v1/ticker?markets=KRW-" + b + ",KRW-USDT"]].map(async ([ad, u]) => {
