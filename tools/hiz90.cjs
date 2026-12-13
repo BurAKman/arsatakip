@@ -1,8 +1,9 @@
 // HIZ90 (13 Ara 2026): GPT test istegi 1 + 5. Binance 1 dk mum, son 90 gun (+1 gun isinma), Midas evrenindeki Binance USDT coinleri
 // (24 sa hacmi >= 300 B$ olanlar; survivorship VAR). Cikti: out/hiz90_olaylar.csv (ham), out/hiz90_ozet.txt.
 // Sinyal: dakika i kapanisinda yukselis = c[i] / min(c[i-2], c[i-3], c[i-4]) - 1 (son 2-4 dk); gruplar %0,4-1, 1-2, 2-4, 4-8.
-//   Yeni olay: bir onceki dakikada yukselis < %0,4, 24 sa kayan hacim >= 500 B$, ayni coinde son 60 dk icinde olay yok.
-//   sep24 = ayni coinde onceki 24 saatte olay yok (24 sa ufku yalnizca bu altkumede raporlanir).
+//   Her grup AYRI olay kumesidir: yukselis grubun alt sinirini o dakikada ilk kez gecer (onceki dakikada alt sinirin altinda) ve ust sinirin altindadir;
+//   24 sa kayan hacim >= 500 B$; ayni coin + ayni grupta son 60 dk icinde olay yok. Ayni hareket birden fazla grupta (farkli dakikalarda) gorunebilir.
+//   sep24 = ayni coin + grupta onceki 24 saatte olay yok (24 sa ufku yalnizca bu altkumede raporlanir).
 // Giris: i + d dakikasinin acilisi (d = 1, 5, 15). Ufuk h = 15, 60, 240, 1440 dk: brut = kapanis(e+h-1)/acilis(e) - 1; MFE/MAE ayni pencerede.
 // Kontrol: ayni dakikada 3 farkli coin; 24 sa hacim orani 0,5-2, onceki 24 sa 1 dk oynaklik orani 0,67-1,5, son 15 dk icinde >= %0,4 sinyal yok;
 //   en yakin 3 (|ln hacim orani| + |ln oynaklik orani|). Ayni giris dakikasi ve ufuk. 3 kontrol bulunamayan olay esli analizden cikar.
@@ -39,9 +40,10 @@ const ort = a => a.length ? a.reduce((x, y) => x + y, 0)/a.length : NaN, pc = (x
   const D = [1, 5, 15], H = [15, 60, 240, 1440], GR = [[.004, .01], [.01, .02], [.02, .04], [.04, .08]], GAD = ["%0,4-1", "%1-2", "%2-4", "%4-8"];
   const SES = h => h >= 3 && h < 11 ? "Asya" : h >= 11 && h < 17 ? "Avrupa" : h >= 17 ? "ABD" : "Gece";
   const E = [], sonOlay = new Map(); let kontrolYok = 0;
-  for(let i = 1441; i < N - 1440 - 16; i++){ for(const A of C){ if(A === btc) continue; const r = A.r[i];
-      if(!(r >= .004 && r < .08) || !(A.r[i-1] < .004)) continue; const v = A.v24(i); if(!(v >= 5e5)) continue; const so = sonOlay.get(A.b) ?? -1e9; if(i - so < 60) continue;
-      const vol = A.vol(i); if(!(vol > 0)) continue; const gr = GR.findIndex(([a, b]) => r >= a && r < b);
+  for(let i = 1441; i < N - 1440 - 16; i++){ for(const A of C){ if(A === btc) continue; const r = A.r[i]; if(!(r >= .004)) continue;
+    for(let gr = 0; gr < 4; gr++){ const [lo, hi] = GR[gr];
+      if(!(r >= lo && r < hi) || !(A.r[i-1] < lo)) continue; const v = A.v24(i); if(!(v >= 5e5)) continue; const so = sonOlay.get(A.b + gr) ?? -1e9; if(i - so < 60) continue;
+      const vol = A.vol(i); if(!(vol > 0)) continue;
       const Rs = D.map(d => sonuc(A, i + d)); if(Rs.some(x => !x)) continue;
       // kontroller
       const ad = []; for(const B2 of C){ if(B2 === A || B2 === btc) continue; if(!(B2.c[i] > 0) || B2.sicak[i] > i - 15) continue; const v2 = B2.v24(i), o2 = B2.vol(i);
@@ -50,7 +52,7 @@ const ort = a => a.length ? a.reduce((x, y) => x + y, 0)/a.length : NaN, pc = (x
       if(kon.length < 3) kontrolYok++;
       const t = T0 + i*M, saat = (new Date(t).getUTCHours() + 3) % 24, q3 = A.q[i] + A.q[i-1] + A.q[i-2]; let q60 = 0; for(let k = i - 63; k < i - 3; k++) q60 += A.q[k] || 0;
       const ev = { b:A.b, t, gun:Math.floor((t - T0)/864e5), gr, r, volr:q60 > 0 ? q3/3/(q60/60) : NaN, btcr:btc.c[i]/btc.c[i-3] - 1, ch24:A.c[i]/A.c[i-1440] - 1, ses:SES(saat), sep24:i - so >= 1440, nk:kon.length, R:Rs, K:kon.length === 3 ? kon : null };
-      E.push(ev); sonOlay.set(A.b, i); } }
+      E.push(ev); sonOlay.set(A.b + gr, i); } } }
   const ARAS = 60; // ilk 60 gun arastirma (isinma gunu haric: gun 1..60), sonrasi test
   log(`olay ${E.length} · 3 kontrol bulunamayan ${kontrolYok} · arastirma gun < ${ARAS + 1}, test sonrasi`);
   // ham CSV
@@ -69,12 +71,12 @@ const ort = a => a.length ? a.reduce((x, y) => x + y, 0)/a.length : NaN, pc = (x
   const yaz = (ad, z) => z ? `${ad.padEnd(34)} n=${String(z.n).padStart(5)} gun=${String(z.gun).padStart(2)} net=${pc(z.net).padStart(7)} kontrol=${pc(z.kon).padStart(7)} fark=${pc(z.fark).padStart(7)} GA95[${pc(z.lo)} ${pc(z.hi)}] isabet=${pc(z.isabet, 0)} medyan=${pc(z.med)} -eniyi=${pc(z.eniyi1)} -eniyi%1=${pc(z.eniyiyuzde1)} MFE=${pc(z.mfe)} MAE=${pc(z.mae)} net@0,5=${pc(z.n05)} net@1=${pc(z.n10)}` : `${ad.padEnd(34)} az ornek`;
   const ar = E.filter(x => x.gun <= ARAS), te = E.filter(x => x.gun > ARAS);
   for(const [kad, KL] of [["ARASTIRMA (ilk 60 gun)", ar], ["TEST (son 30 gun, dokunulmamis)", te]]){ log(`\n===== ${kad} · maliyet %0,75 · net = brut - maliyet · fark = olay - esli 3 kontrol ortalamasi =====`);
-    for(let g = -1; g < 4; g++){ const L = g < 0 ? KL : KL.filter(x => x.gr === g); for(const [di, d] of D.entries()) for(const h of H) log(yaz(`${g < 0 ? "TUMU" : GAD[g]} · gecikme ${d} dk · ${h} dk`, ozet(L, di, h))); log(""); } }
+    for(let g = 0; g < 4; g++){ const L = KL.filter(x => x.gr === g); for(const [di, d] of D.entries()) for(const h of H) log(yaz(`${g < 0 ? "TUMU" : GAD[g]} · gecikme ${d} dk · ${h} dk`, ozet(L, di, h))); log(""); } }
   // kosul taramasi: yalnizca arastirma doneminde, gecikme 1 dk; secim kurali onceden: n >= 150, net > 0 ve fark GA95 alt > 0
   const VR = v => v < 2 ? "hacim<2x" : v < 5 ? "hacim2-5x" : v < 15 ? "hacim5-15x" : "hacim>15x", BR = v => v < 0 ? "btc-" : v < .003 ? "btc0-0,3" : "btc>0,3", CR = v => v < -.05 ? "24s<-5" : v < .05 ? "24s-5..5" : "24s>5";
   const boyut = [["hacim", x => VR(x.volr)], ["btc", x => BR(x.btcr)], ["24s", x => CR(x.ch24)], ["seans", x => x.ses]];
   log(`\n===== KOSUL TARAMASI · gecikme 1 dk · arastirmada secim: n>=150, net>0 ve fark GA95 alt>0 · secilenler testte =====`);
-  const hucre = []; for(let g = -1; g < 4; g++) for(const [bad, f] of boyut){ const deg = [...new Set(E.map(f))]; for(const dv of deg) for(const h of [60, 240]){
+  const hucre = []; for(let g = 0; g < 4; g++) for(const [bad, f] of boyut){ const deg = [...new Set(E.map(f))]; for(const dv of deg) for(const h of [60, 240]){
     const sec = x => (g < 0 || x.gr === g) && f(x) === dv, za = ozet(ar.filter(sec), 0, h), zt = ozet(te.filter(sec), 0, h); if(za) hucre.push({ ad:`${g < 0 ? "tum" : GAD[g]} & ${dv} · ${h} dk`, za, zt }); } }
   const secilen = hucre.filter(x => x.za.n >= 150 && x.za.net > 0 && x.za.lo > 0); log(`taranan hucre ${hucre.length} · secilen ${secilen.length}`);
   for(const x of secilen){ log(yaz("ARS " + x.ad, x.za)); log(yaz("TST " + x.ad, x.zt)); }

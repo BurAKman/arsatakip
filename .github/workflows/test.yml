@@ -7,6 +7,8 @@ on:
 jobs:
   t:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
@@ -24,3 +26,12 @@ jobs:
           path: out/
           if-no-files-found: ignore
           retention-days: 14
+      - name: ciktilari dala yaz (artifact indirilemeyen ortamlar icin)
+        if: always()
+        run: |
+          if [ -d out ] && [ -n "$(ls -A out)" ]; then
+            gzip -9 out/*.csv || true
+            git config user.name "test-bot"; git config user.email "test-bot@users.noreply.github.com"
+            git checkout --orphan "cikti-$GITHUB_RUN_ID"; git rm -rfq --cached . ; git add -f out; git commit -qm "test ciktisi $GITHUB_RUN_ID"
+            git push -q origin "HEAD:refs/heads/cikti-$GITHUB_RUN_ID"
+          fi
