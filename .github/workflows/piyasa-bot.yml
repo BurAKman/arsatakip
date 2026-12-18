@@ -27,6 +27,11 @@ jobs:
         run: gh workflow run baypipo.yml --repo ${{ github.repository }} || true
         env:
           GH_TOKEN: ${{ github.token }}
+      # Avcilar (S+ / dip uyanis) ayri is akisi; ayni sekilde her turda tetiklenir
+      - name: Avcilari tetikle
+        run: gh workflow run avci.yml --repo ${{ github.repository }} || true
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Botu calistir
         run: node bot/piyasa-bot.js
         env:

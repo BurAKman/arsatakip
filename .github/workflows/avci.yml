@@ -1,0 +1,30 @@
+# Arsa Takip · Avcilar: S+ firsat avcisi + Dip uyanis avcisi. ~15 dakikada bir calisir (bilgisayar acik/kapali fark etmez).
+# Sadece herkese acik piyasa verisi okur; hic islem yapmaz. Yeni yakalananlari telefona bildirir, sonuclari Piyasa > Avcilar'da gosterir.
+# GitHub zamanlayicisi aksarsa piyasa-bot her turunda bunu da tetikler (ayni anda tek kopya calisir).
+name: avci
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch: {}
+concurrency:
+  group: avci
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  avci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: bot
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Avcilari calistir
+        run: node bot/avci-bot.js
+        env:
+          SB_URL: ${{ secrets.SB_URL }}
+          SB_SERVICE_KEY: ${{ secrets.SB_SERVICE_KEY }}
+          BOT_USER_ID: ${{ secrets.BOT_USER_ID }}

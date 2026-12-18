@@ -1,0 +1,84 @@
+// ARSA TAKIP · Avcilar (19 Ara 2026): S+ firsat avcisi + Dip uyanis avcisi. ~15 dakikada bir GitHub'da calisir.
+// Sadece herkese acik Binance verisi okur; hic islem yapmaz. Sonuclari piyasa_analiz (kaynak=avci) tablosuna yazar,
+// yeni yakalananlari sahibinin telefonuna Bay Pipo bildirimi olarak gonderir (ayni coin+tur 6 saatte bir).
+//   S+   : Midas'ta TL paritesi olan, gunluk hacmi >= 8M$ coinlerde 5 kriterli A sinifi puan (ucuz / akis / defter / yol / dip).
+//          5/5 olanlar ya da 4/5 + cok guclu akis (15dk alici >= %70, 60dk >= %60).
+//   DIP  : Midas'taki butun TL coinleri (24s hacim >= 1M$). Son 1 saatte hacim >= 2x, fiyat >= +%1, alici >= %55, 24s dibinden <= %12.
+// Mevcut piyasa botuna (piyasa-bot.js) dokunmaz; bildirim modulunu (bildirim.js) ortak kullanir.
+"use strict";
+const WP = require("./bildirim.js");
+const SB = process.env.SB_URL, KEY = process.env.SB_SERVICE_KEY, UID = process.env.BOT_USER_ID;
+const B = "https://data-api.binance.vision/api/v3";
+const bekle = ms => new Promise(r => setTimeout(r, ms));
+const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); if(r.status === 429 || r.status === 418) await bekle(3000*(i + 1)); }catch(e){} await bekle(400); } return null; };
+const sbH = (ek = {}) => ({ apikey:KEY, ...(/^sb_secret_/.test(KEY) ? {} : { Authorization:"Bearer " + KEY }), "Content-Type":"application/json", ...ek });
+async function sb(yol, yontem = "GET", govde, ek){ const r = await fetch(`${SB}/rest/v1/${yol}`, { method:yontem, headers:sbH(ek), body: govde ? JSON.stringify(govde) : undefined });
+  if(!r.ok) throw new Error(`Supabase ${yontem} ${yol.split("?")[0]}: ${r.status} ${(await r.text()).slice(0, 300)}`); const t = await r.text(); return t ? JSON.parse(t) : null; }
+const p1 = x => (x >= 0 ? "+" : "−") + "%" + Math.abs(x).toFixed(1).replace(".", ",");
+const HARIC = /^(USDC|FDUSD|TUSD|USDP|EUR|USDT|BUSD|DAI|PAXG|WBTC|USD1|BFUSD|XUSD|AEUR|EURI|UST|USTC|MOVR|PROM|GNS|MITO|MMT|BTTC|MUBARAK|ERA|U)$/;
+const BUYUK = /^(BTC|ETH|BNB|XRP|SOL|TRX|DOGE|ADA)$/;   // S+ taramasinda (tools/asinif.cjs ile ayni) dev coinler haric
+const rsi = c => { let g = 0, l = 0; for(let i = c.length - 14; i < c.length; i++){ const d = c[i] - c[i - 1]; d > 0 ? g += d : l -= d; } return l ? 100 - 100/(1 + g/l) : 100; };
+
+async function evren(){ const T = (await J(`${B}/ticker/24hr`)) || []; const TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3)));
+  return T.filter(x => /USDT$/.test(x.symbol) && TRY.has(x.symbol.slice(0, -4)) && !HARIC.test(x.symbol.slice(0, -4))); }
+
+// --- S+ (tools/asinif.cjs ile ayni olcutler) ---
+async function splusTara(U){ const L = U.filter(t => +t.quoteVolume >= 8e6 && !BUYUK.test(t.symbol.slice(0, -4))), R = [];
+  for(let i = 0; i < L.length; i += 8) await Promise.all(L.slice(i, i + 8).map(async t => { const c = t.symbol.slice(0, -4), P = +t.lastPrice;
+    const [D, M, O] = await Promise.all([J(`${B}/klines?symbol=${t.symbol}&interval=1d&limit=40`), J(`${B}/klines?symbol=${t.symbol}&interval=1m&limit=60`), J(`${B}/depth?symbol=${t.symbol}&limit=1000`)]);
+    if(!D || D.length < 20 || !M || !O) return;
+    const cl = D.map(k => +k[4]), r = rsi(cl), d7 = (P/+D[D.length - 8][4] - 1)*100, d30 = (P/Math.max(...D.slice(-30).map(k => +k[2])) - 1)*100;
+    const al = m => { const s = M.slice(-m), q = s.reduce((a, k) => a + +k[7], 0); return q ? s.reduce((a, k) => a + +k[10], 0)/q*100 : 0; }, a15 = al(15), a60 = al(60);
+    const bid3 = O.bids.filter(([x]) => +x >= P*0.97).reduce((a, [x, y]) => a + x*y, 0), ask3 = O.asks.filter(([x]) => +x <= P*1.03).reduce((a, [x, y]) => a + x*y, 0);
+    const yol = O.asks.filter(([x]) => +x > P*1.02 && +x <= P*1.15).reduce((a, [x, y]) => a + x*y, 0), derin = Math.max(...O.asks.map(([x]) => +x)), dip = (P/+t.lowPrice - 1)*100;
+    const ucuz = d7 <= -15 || r <= 35, akis = a15 >= 58 && a60 >= 52, df = ask3 ? bid3/ask3 : 0, acik = yol < bid3*0.8 && derin >= P*1.15;
+    const puan = (ucuz ? 1 : 0) + (akis ? 1 : 0) + (df >= 1.3 ? 1 : 0) + (acik ? 1 : 0) + (dip <= 8 ? 1 : 0);
+    R.push({ b:c, P, puan, rsi:Math.round(r), d7:+d7.toFixed(1), d30:+d30.toFixed(1), a15:Math.round(a15), a60:Math.round(a60), df:+df.toFixed(2), acik, ucuz, dip:+dip.toFixed(1), hac:Math.round(+t.quoteVolume) });
+  }));
+  R.sort((a, b) => b.puan - a.puan || b.a15 - a.a15);
+  return { hepsi:R, sec:R.filter(x => x.puan >= 5 || (x.puan === 4 && x.a15 >= 70 && x.a60 >= 60)) }; }
+
+// --- Dip uyanis (tools/simdi.cjs ile ayni olcum, ustune alici + dibe yakinlik filtresi) ---
+async function dipTara(U){ const L = U.filter(t => +t.quoteVolume >= 1e6).map(t => t.symbol.slice(0, -4)), R = [];
+  for(let i = 0; i < L.length; i += 15) await Promise.all(L.slice(i, i + 15).map(async c => { const K = (await J(`${B}/klines?symbol=${c}USDT&interval=15m&limit=96`)) || []; if(K.length < 40) return;
+    const n = K.length, son = K.slice(n - 4), once = K.slice(n - 24, n - 4), v1 = son.reduce((s, k) => s + +k[7], 0), vo = once.reduce((s, k) => s + +k[7], 0)/20*4; if(!vo || !v1) return;
+    const cl = +K[n - 1][4], c1 = (cl/+son[0][1] - 1)*100, c4 = (cl/+K[n - 16][1] - 1)*100, dp = (cl/Math.min(...K.map(k => +k[3])) - 1)*100, tb = son.reduce((s, k) => s + +k[10], 0)/v1*100;
+    R.push({ b:c, P:cl, x:+(v1/vo).toFixed(1), c1:+c1.toFixed(1), c4:+c4.toFixed(1), dip:+dp.toFixed(1), al:Math.round(tb), h1:Math.round(v1) }); }));
+  const sec = R.filter(r => r.x >= 2 && r.c1 >= 1 && r.al >= 55 && r.dip <= 12).sort((a, b) => b.x - a.x).slice(0, 8);
+  return { n:R.length, sec }; }
+
+const neden = (tur, x) => tur === "splus"
+  ? `${x.puan}/5 · alıcı 15dk %${x.a15} / 1s %${x.a60} · RSI ${x.rsi} · 7g ${p1(x.d7)} · defter ${String(x.df).replace(".", ",")}${x.acik ? " · yol açık" : ""} · dipten ${p1(x.dip)}`
+  : `hacim ${String(x.x).replace(".", ",")}x · 1s ${p1(x.c1)} · alıcı %${x.al} · 24s dibinden ${p1(x.dip)}`;
+
+async function bildir(yeni){ if(!yeni.length) return 0; let V;
+  try{ const r = await sb("bildirim_anahtar?id=eq.1&select=*"); V = r?.[0] ? { pub:r[0].pub, jwk:r[0].jwk } : null; }catch(e){ console.log("bildirim anahtari okunamadi:", e.message.slice(0, 120)); return 0; }
+  if(!V){ console.log("bildirim anahtari yok (piyasa botu ilk calismada uretir)"); return 0; }
+  const A = ((await sb(`bildirim_abone?user_id=eq.${UID}&select=*`).catch(() => [])) || []); if(!A.length){ console.log("abone cihaz yok"); return 0; }
+  let s = {}; try{ s = (await sb(`piyasa_ayar?user_id=eq.${UID}&select=veri`))?.[0]?.veri?.bildirim || {}; }catch(e){}
+  if(s.acik === false || s.avci === false){ console.log("avci bildirimi kullanici ayarindan kapali"); return 0; }
+  let n = 0; const sp = yeni.filter(x => x.tur === "splus"), dp = yeni.filter(x => x.tur === "dip");
+  const paket = [];
+  if(sp.length) paket.push({ baslik:`⭐ S+ fırsat: ${sp.map(x => x.b).join(", ")}`, govde:sp.map(x => `${x.b} ${neden("splus", x)}`).join("\n") + "\nTahtaya bakmadan girme · Piyasa > Avcılar", git:`piyasa:${sp[0].b}`, tag:"avci-splus" });
+  if(dp.length) paket.push({ baslik:`🌅 Dip uyanışı: ${dp.map(x => x.b).join(", ")}`, govde:dp.map(x => `${x.b} ${neden("dip", x)}`).join("\n") + "\nErken sinyal · Piyasa > Avcılar", git:`piyasa:${dp[0].b}`, tag:"avci-dip" });
+  for(const o of paket) for(const a of A){ try{ const st = await WP.gonder(a, o, V); if(st === 404 || st === 410) await sb(`bildirim_abone?id=eq.${a.id}`, "DELETE").catch(() => {}); else if(st >= 200 && st < 300) n++; else console.log("bildirim cevap", st); }catch(e){ console.log("bildirim gonderilemedi:", e.message); } }
+  return n; }
+
+(async () => {
+  if(!SB || !KEY || !UID){ console.log("SB_URL / SB_SERVICE_KEY / BOT_USER_ID eksik"); process.exit(1); }
+  const t0 = Date.now(), U = await evren(); if(!U.length){ console.log("Binance evreni alinamadi"); return; }
+  const [S, D] = await Promise.all([splusTara(U), dipTara(U)]);
+  console.log(`S+ taranan ${S.hepsi.length} · secilen ${S.sec.map(x => x.b + " " + x.puan + "/5").join(", ") || "-"}`);
+  console.log(`DIP taranan ${D.n} · secilen ${D.sec.map(x => x.b + " " + x.x + "x").join(", ") || "-"}`);
+  // tekrar kontrolu: son 6 saatte bildirilen coin+tur bir daha gitmez
+  let gor = {}; try{ const r = await sb(`piyasa_analiz?kaynak=eq.avci&user_id=eq.${UID}&order=created_at.desc&limit=1&select=veri`); gor = r?.[0]?.veri?.gor || {}; }catch(e){ console.log("onceki kayit okunamadi:", e.message.slice(0, 120)); }
+  const now = Date.now(); Object.keys(gor).forEach(k => { if(now - gor[k] > 6*3600e3) delete gor[k]; });
+  const sec = [...S.sec.map(x => ({ ...x, tur:"splus" })), ...D.sec.map(x => ({ ...x, tur:"dip" }))].map(x => ({ ...x, neden:neden(x.tur, x) }));
+  const yeni = sec.filter(x => !gor[x.tur + ":" + x.b]);
+  const n = await bildir(yeni); yeni.forEach(x => gor[x.tur + ":" + x.b] = now);
+  const veri = { t:now, sure:Math.round((now - t0)/1000), splus:sec.filter(x => x.tur === "splus"), dip:sec.filter(x => x.tur === "dip"), yeni:yeni.map(x => x.tur + ":" + x.b),
+    ilkS:S.hepsi.slice(0, 8).map(x => ({ b:x.b, puan:x.puan, a15:x.a15, a60:x.a60 })), gor, nS:S.hepsi.length, nD:D.n };
+  await sb("piyasa_analiz", "POST", [{ user_id:UID, sembol:"AVCI", kaynak:"avci", veri }], { Prefer:"return=minimal" });
+  await sb(`piyasa_analiz?kaynak=eq.avci&created_at=lt.${new Date(now - 3*86400e3).toISOString()}`, "DELETE").catch(() => {});
+  console.log(`kaydedildi · yeni ${yeni.length} · bildirim ${n} · ${veri.sure} sn`);
+})().catch(e => { console.log("avci hata:", e.message); process.exit(1); });
