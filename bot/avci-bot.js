@@ -59,7 +59,8 @@ async function bildir(yeni){ if(!yeni.length) return 0; let V;
   if(s.acik === false || s.avci === false){ console.log("avci bildirimi kullanici ayarindan kapali"); return 0; }
   let n = 0; const sp = yeni.filter(x => x.tur === "splus"), dp = yeni.filter(x => x.tur === "dip");
   const paket = [];
-  if(sp.length) paket.push({ baslik:`⭐ S+ fırsat: ${sp.map(x => x.b).join(", ")}`, govde:sp.map(x => `${x.b} ${neden("splus", x)}`).join("\n") + "\nTahtaya bakmadan girme · Piyasa > Avcılar", git:`piyasa:${sp[0].b}`, tag:"avci-splus" });
+  if(sp.length && sp[0].b === "TEST") paket.push({ baslik:"✅ Avcılar kuruldu", govde:"S+ fırsat ve dip uyanış avcıları 15 dakikada bir tarıyor. Yakaladıkları buraya gelecek · Piyasa > Avcılar", git:"piyasa", tag:"avci-test" });
+  else if(sp.length) paket.push({ baslik:`⭐ S+ fırsat: ${sp.map(x => x.b).join(", ")}`, govde:sp.map(x => `${x.b} ${neden("splus", x)}`).join("\n") + "\nTahtaya bakmadan girme · Piyasa > Avcılar", git:`piyasa:${sp[0].b}`, tag:"avci-splus" });
   if(dp.length) paket.push({ baslik:`🌅 Dip uyanışı: ${dp.map(x => x.b).join(", ")}`, govde:dp.map(x => `${x.b} ${neden("dip", x)}`).join("\n") + "\nErken sinyal · Piyasa > Avcılar", git:`piyasa:${dp[0].b}`, tag:"avci-dip" });
   for(const o of paket) for(const a of A){ try{ const st = await WP.gonder(a, o, V); if(st === 404 || st === 410) await sb(`bildirim_abone?id=eq.${a.id}`, "DELETE").catch(() => {}); else if(st >= 200 && st < 300) n++; else console.log("bildirim cevap", st); }catch(e){ console.log("bildirim gonderilemedi:", e.message); } }
   return n; }
@@ -75,6 +76,7 @@ async function bildir(yeni){ if(!yeni.length) return 0; let V;
   const now = Date.now(); Object.keys(gor).forEach(k => { if(now - gor[k] > 6*3600e3) delete gor[k]; });
   const sec = [...S.sec.map(x => ({ ...x, tur:"splus" })), ...D.sec.map(x => ({ ...x, tur:"dip" }))].map(x => ({ ...x, neden:neden(x.tur, x) }));
   const yeni = sec.filter(x => !gor[x.tur + ":" + x.b]);
+  if(process.env.AVCI_TEST === "1"){ const n0 = await bildir([{ tur:"splus", b:"TEST", puan:5, a15:0, a60:0, rsi:0, d7:0, df:0, acik:false, dip:0 }].map(x => ({ ...x, neden:"Avcılar kuruldu, bildirim yolu çalışıyor" }))); console.log("test bildirimi:", n0); }
   const n = await bildir(yeni); yeni.forEach(x => gor[x.tur + ":" + x.b] = now);
   const veri = { t:now, sure:Math.round((now - t0)/1000), splus:sec.filter(x => x.tur === "splus"), dip:sec.filter(x => x.tur === "dip"), yeni:yeni.map(x => x.tur + ":" + x.b),
     ilkS:S.hepsi.slice(0, 8).map(x => ({ b:x.b, puan:x.puan, a15:x.a15, a60:x.a60 })), gor, nS:S.hepsi.length, nD:D.n };

@@ -5,7 +5,12 @@ name: avci
 on:
   schedule:
     - cron: "7,22,37,52 * * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "1 = telefona test bildirimi gonder"
+        required: false
+        default: "0"
 concurrency:
   group: avci
   cancel-in-progress: false
@@ -28,3 +33,4 @@ jobs:
           SB_URL: ${{ secrets.SB_URL }}
           SB_SERVICE_KEY: ${{ secrets.SB_SERVICE_KEY }}
           BOT_USER_ID: ${{ secrets.BOT_USER_ID }}
+          AVCI_TEST: ${{ inputs.test || '0' }}

@@ -159,7 +159,7 @@ function stil(){ if(document.getElementById("trStil")) return; const s = documen
 .trBayat{opacity:.55;filter:grayscale(.6)}
 .trTf{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.trTf button{background:transparent;border:1px solid transparent;color:#adb0bf;border-radius:7px;padding:5px 10px;font-size:12.5px;font-weight:600;cursor:pointer}.trTf button.on{background:#373943;border-color:#464954;color:#fff}.trTf button:hover{background:#2a2c34}.trTf .sl{margin-left:auto;font-size:11.5px}
 details.trKat > summary{list-style:none;cursor:pointer}details.trKat > summary::-webkit-details-marker{display:none}details.trKat > summary h3{margin:0}details.trKat > summary h3::after{content:"▸";margin-left:auto;color:var(--soluk);font-size:14px}details.trKat[open] > summary h3{margin-bottom:8px}details.trKat[open] > summary h3::after{content:"▾"}.trKutu h3 small{text-transform:none;letter-spacing:0;font-weight:500}
-.trSat b{font-size:14px}.trSat small{font-size:11.5px}.trSat .sag{text-align:right}.trGrp{font-size:11px;color:var(--soluk);margin:8px 8px 2px;letter-spacing:.06em}
+.trAvci{display:flex;flex-direction:column;gap:2px;margin-bottom:4px;padding-bottom:6px;border-bottom:1px solid var(--kart2)}.trAv small.trAvZ{grid-column:1/-1;font-size:10.5px;opacity:.75}.trAvBos{display:block;padding:4px 8px 2px;font-size:11.5px}.trAvG{margin-top:4px!important}.trSat b{font-size:14px}.trSat small{font-size:11.5px}.trSat .sag{text-align:right}.trGrp{font-size:11px;color:var(--soluk);margin:8px 8px 2px;letter-spacing:.06em}
 .trBas{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}.trBas h2{margin:0;font-size:24px}.trBas .trFi{font-size:24px;font-weight:800}.trYil{cursor:pointer;font-size:20px;color:var(--soluk)}.trYil.on{color:var(--a)}
 #trGrafik{height:380px;border-radius:10px;overflow:hidden;background:var(--kart2)}
 .trTey{margin:8px 0 2px;padding:7px 10px;border-radius:9px;background:var(--kart2);border:1px solid var(--cizgi);font-size:12.5px}.trTey b{display:block;font-size:13px}.trTey small{color:var(--soluk)}.trTey.y{border-color:rgba(61,214,140,.5)}.trTey.y b{color:var(--y)}.trTey.k{border-color:rgba(240,97,109,.5)}.trTey.k b{color:var(--k)}
@@ -179,13 +179,35 @@ table.trT tr.simdi td{background:rgba(232,182,97,.08)}
 .trNot{font-size:11.5px;color:var(--soluk);margin-top:6px;line-height:1.4}
 .trSag{display:flex;flex-direction:column;gap:12px}.trOrta{display:flex;flex-direction:column;gap:12px;min-width:0}
 @media (max-width:1200px){.trIzgara{grid-template-columns:220px minmax(0,1fr)}.trSag{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}}
-@media (max-width:760px){.trSeans{grid-template-columns:1fr 1fr}.trUstB{grid-column:1/-1}.trIzgara{display:flex;flex-direction:column}.trListe{flex-direction:row;overflow-x:auto;max-height:none;gap:6px;padding-bottom:4px}.trGrp{display:none}
+@media (max-width:760px){.trSeans{grid-template-columns:1fr 1fr}.trUstB{grid-column:1/-1}.trIzgara{display:flex;flex-direction:column}.trListe{flex-direction:row;overflow-x:auto;max-height:none;gap:6px;padding-bottom:4px}.trGrp{display:none}.trAvci{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;align-items:stretch;gap:6px;padding-bottom:6px}.trAvci>.trGrp:first-child{display:block;writing-mode:vertical-rl;transform:rotate(180deg);margin:0;font-size:10px;flex:none;text-align:center}.trAvci .trAvBos{white-space:nowrap;align-self:center}
   .trSat{min-width:118px;background:var(--kart2)}.trSag{display:flex}#trGrafik{height:300px}.trKutuL{padding:8px}}
 /* eski Piyasalar menuleri gizli */
 button[data-r="pzbenim"],button[data-r="pzbot"],.v62G,#pysAnaKutu,.pysAnaKutu{display:none!important}
 body.pc.trMod{--pcGez:0px}body.pc.trMod #pcGezgin{display:none!important}
 `; document.head.appendChild(s); }
 
+/* ---------- AVCILAR (19 Ara 2026): S+ firsat + dip uyanis. Bulut botu (bot/avci-bot.js) 15 dk'da bir tarar, piyasa_analiz kaynak=avci.
+   Son 3 saatte yakalananlar soldaki listenin ustunde (telefonda yatay serit). Tiklayinca coin detayi acilir. Sinyal degil, bakilacak aday. */
+async function avciYukle(zorla){ if(typeof sb === "undefined") return; if(!zorla && Date.now() - (T.avciT || 0) < 55000) return; T.avciT = Date.now();
+  try{ const { data, error } = await sb.from("piyasa_analiz").select("veri,created_at").eq("kaynak", "avci").gte("created_at", new Date(Date.now() - 3*3600e3).toISOString()).order("created_at", { ascending:false }).limit(16);
+    if(error) throw error; const S = {}, D = {}; let son = null, nS = 0, nD = 0;
+    (data || []).forEach((r, i) => { const v = r.veri || {}, t = v.t || Date.parse(r.created_at); if(i === 0){ son = t; nS = v.nS || 0; nD = v.nD || 0; }
+      (v.splus || []).forEach(x => { if(!S[x.b]) S[x.b] = { ...x, t, ilk:t }; else S[x.b].ilk = t; });
+      (v.dip || []).forEach(x => { if(!D[x.b]) D[x.b] = { ...x, t, ilk:t }; else D[x.b].ilk = t; }); });
+    T.avci = { S:Object.values(S).sort((a, b) => b.t - a.t || b.puan - a.puan), D:Object.values(D).sort((a, b) => b.t - a.t), son, nS, nD, hata:null };
+  }catch(err){ T.avci = { ...(T.avci || {}), hata:String(err?.message || err).slice(0, 80) }; } }
+function avciCiz(){ const el = document.getElementById("trAvci"); if(!el) return; const A = T.avci;
+  const once = t => { const d = Math.max(0, Math.round((Date.now() - t)/60000)); return d < 1 ? "şimdi" : d < 60 ? d + " dk" : Math.floor(d/60) + " sa " + (d % 60) + " dk"; };
+  const saat = t => new Date(t + 3*3600e3).toISOString().slice(11, 16);
+  if(!A) { el.innerHTML = `<div class="trGrp">🎯 AVCILAR</div><small class="sl trAvBos">yükleniyor…</small>`; return; }
+  const kart = (x, tur) => { const f = tl(T.tik[x.b]?.f), dg = f && x.P && T.kur ? (T.tik[x.b].f/x.P - 1)*100 : null;
+    const alt = tur === "S" ? `${x.puan}/5 · alıcı %${x.a15}/%${x.a60}` : `hacim ${String(x.x).replace(".", ",")}x · alıcı %${x.al}`;
+    return `<div class="trSat trAv ${x.b === T.sec ? "on" : ""}" onclick="TRP.sec_('${e(x.b)}')" title="${e(x.neden || "")}"><b>${tur === "S" ? "⭐" : "🌅"} ${e(x.b)}</b><span class="sag mono">${fTL(f)}</span><small class="sl">${e(alt)}</small><small class="sag ${renk(dg)}" title="yakalandığından beri">${dg == null ? once(x.t) : fP(dg)}</small><small class="sl trAvZ">${once(x.t)} önce${x.ilk && x.ilk !== x.t ? " · ilk " + saat(x.ilk) : ""}</small></div>`; };
+  let h = `<div class="trGrp" title="Bulut botu 15 dakikada bir tarar. S+: 5/5 ya da 4/5 + çok güçlü alıcı akışı. Dip uyanışı: hacim 2x+, 1 saatte +%1, alıcı %55+, 24 sa dibine yakın. Sinyal değil, tahtaya bakılacak aday.">🎯 AVCILAR · son 3 sa</div>`;
+  if(A.S?.length) h += `<div class="trGrp trAvG">⭐ S+ FIRSAT</div>` + A.S.slice(0, 6).map(x => kart(x, "S")).join("");
+  if(A.D?.length) h += `<div class="trGrp trAvG">🌅 DİP UYANIŞI</div>` + A.D.slice(0, 6).map(x => kart(x, "D")).join("");
+  if(!A.S?.length && !A.D?.length) h += `<small class="sl trAvBos">${A.hata ? "veri alınamadı" : A.son ? `Şu an yakalanan yok · son tarama ${saat(A.son)} · ${A.nS + A.nD} coin` : "son 3 saatte tarama kaydı yok"}</small>`;
+  el.innerHTML = h; }
 function listeCiz(){ const el = document.getElementById("trListe"); if(!el) return; const q = T.ara.trim().toUpperCase();
   const sat = b => { const x = T.tik[b], f = tl(x?.f), p = T.poz[b]; return `<div class="trSat ${b === T.sec ? "on" : ""}" onclick="TRP.sec_('${e(b)}')"><b>${e(b)}${p ? " ●" : ""}</b><span class="sag mono">${fTL(f)}</span><small class="sl">${x?.kaynak === "Gate" ? "Gate" : p ? fP((f/p.maliyet - 1)*100) + " poz." : ""}</small><small class="sag ${renk(x?.ch)}">${fP(x?.ch)}</small></div>`; };
   const poz = Object.keys(T.poz), fav = T.fav.filter(b => !T.poz[b]);
@@ -350,7 +372,7 @@ function cizgiler(pl){ if(!T.ser) return; const p = T.poz[T.sec]; const key = [p
   add(tl(pl.giris), "#3DD68C", "giriş", 2); add(tl(pl.stop), "#F0616D", "stop", 2); add(tl(pl.h1), "#F5A524", "hedef 1", 2); add(tl(pl.h2), "#F5A524", "hedef 2", 3); if(p) add(p.maliyet, "#E6E7EA", "maliyetim", 1); }
 
 /* ---------- eylemler ---------- */
-T.sec_ = b => { T.sec = b; LS.yaz("trSec", b); T.ara = ""; const a = document.getElementById("trAraG"); if(a) a.value = ""; canliKapat(); T.ser = null; T.czKey = ""; listeCiz(); tikGuncelle().then(listeCiz); detayYukle(b); };
+T.sec_ = b => { T.sec = b; LS.yaz("trSec", b); T.ara = ""; const a = document.getElementById("trAraG"); if(a) a.value = ""; canliKapat(); T.ser = null; T.czKey = ""; listeCiz(); avciCiz(); tikGuncelle().then(listeCiz); detayYukle(b); };
 T.fav_ = b => { T.fav = T.fav.includes(b) ? T.fav.filter(x => x !== b) : [...T.fav, b]; LS.yaz("trFav", T.fav); listeCiz(); const y = document.querySelector(".trYil"); if(y) y.classList.toggle("on", T.fav.includes(b)); };
 const sayi = s => +String(s || "").trim().replace(/\./g, "").replace(",", ".");
 T.pozKaydet = () => { const a = sayi(document.getElementById("trAdet")?.value), m = sayi(document.getElementById("trMal")?.value); if(!(a > 0) || !(m > 0)){ try{ toast("Adet ve maliyeti gir"); }catch(err){} return; }
@@ -399,10 +421,10 @@ async function ekran(arg){ if(arg){ const k = String(arg).split(":").pop().toUpp
   stil(); canliKapat(); T.ser = null; T.czKey = ""; document.body.classList.add("trMod");
   const ust = typeof head === "function" ? head("Piyasa", "pcGit('ana')") : "";
   app.innerHTML = ust + `<div id="trSayfa"><div class="trSeans" id="trSeans"></div>
-    <div class="trIzgara"><div class="trKutu trKutuL"><input class="trAra" id="trAraG" placeholder="Coin ara (Midas listesi)…" oninput="TRP.araG(this.value)"><div class="trListe" id="trListe"></div></div>
+    <div class="trIzgara"><div class="trKutu trKutuL"><input class="trAra" id="trAraG" placeholder="Coin ara (Midas listesi)…" oninput="TRP.araG(this.value)"><div class="trAvci" id="trAvci"></div><div class="trListe" id="trListe"></div></div>
       <div class="trOrta" id="trOrta"></div><div class="trSag" id="trSag"></div></div></div>`;
-  seansCiz(); listeCiz(); await tikGuncelle(); seansCiz(); listeCiz(); detayYukle(T.sec);
-  clearInterval(T.ustSaat); T.ustSaat = setInterval(async () => { if(!document.getElementById("trSayfa")){ clearInterval(T.ustSaat); return; } seansCiz(); await tikGuncelle(); listeCiz(); const d = document.getElementById("trDeg"); if(d && T.tik[T.sec]){ d.textContent = fP(T.tik[T.sec].ch) + " 24 sa"; d.className = renk(T.tik[T.sec].ch); } }, 60000); }
+  seansCiz(); listeCiz(); avciCiz(); await tikGuncelle(); seansCiz(); listeCiz(); detayYukle(T.sec); avciYukle(true).then(avciCiz);
+  clearInterval(T.ustSaat); T.ustSaat = setInterval(async () => { if(!document.getElementById("trSayfa")){ clearInterval(T.ustSaat); return; } seansCiz(); await tikGuncelle(); listeCiz(); await avciYukle(); avciCiz(); const d = document.getElementById("trDeg"); if(d && T.tik[T.sec]){ d.textContent = fP(T.tik[T.sec].ch) + " 24 sa"; d.className = renk(T.tik[T.sec].ch); } }, 60000); }
 
 /* ---------- uygulamaya bagla: eski Piyasalar ekranlari yerine ---------- */
 try{ Object.assign(ic, { grafik:'<path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/>' }); }catch(err){}
