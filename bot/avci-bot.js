@@ -33,10 +33,39 @@ async function splusTara(U){ const L = U.filter(t => +t.quoteVolume >= 8e6 && !B
     const yol = O.asks.filter(([x]) => +x > P*1.02 && +x <= P*1.15).reduce((a, [x, y]) => a + x*y, 0), derin = Math.max(...O.asks.map(([x]) => +x)), dip = (P/+t.lowPrice - 1)*100;
     const ucuz = d7 <= -15 || r <= 35, akis = a15 >= 58 && a60 >= 52, df = ask3 ? bid3/ask3 : 0, acik = yol < bid3*0.8 && derin >= P*1.15;
     const puan = (ucuz ? 1 : 0) + (akis ? 1 : 0) + (df >= 1.3 ? 1 : 0) + (acik ? 1 : 0) + (dip <= 8 ? 1 : 0);
-    R.push({ b:c, P, puan, rsi:Math.round(r), d7:+d7.toFixed(1), d30:+d30.toFixed(1), a15:Math.round(a15), a60:Math.round(a60), df:+df.toFixed(2), acik, ucuz, dip:+dip.toFixed(1), hac:Math.round(+t.quoteVolume) });
+    const x = { b:c, P, puan, rsi:Math.round(r), d7:+d7.toFixed(1), d30:+d30.toFixed(1), a15:Math.round(a15), a60:Math.round(a60), df:+df.toFixed(2), acik, ucuz, dip:+dip.toFixed(1), hac:Math.round(+t.quoteVolume) };
+    x.vt = await vtarif(t.symbol, P, r, d30, O).catch(() => null);
+    R.push(x);
   }));
   R.sort((a, b) => b.puan - a.puan || b.a15 - a.a15);
-  return { hepsi:R, sec:R.filter(x => x.puan >= 5 || (x.puan === 4 && x.a15 >= 70 && x.a60 >= 60)) }; }
+  return { hepsi:R, sec:R.filter(x => x.puan >= 5 || (x.puan === 4 && x.a15 >= 70 && x.a60 >= 60)), vt:R.filter(x => x.vt).map(x => ({ ...x, ...x.vt })).sort((a, b) => b.oran - a.oran) }; }
+
+// --- 💎 VIRTUAL tarifi (20 Ara 2026): tek duvar + arkasi bos + alti saglam + buyukler topluyor + sismemis + dipler yukseliyor.
+//     Ender cikar; hedef en az %15, kar/risk en az 3. Giris ~su anki fiyat, stop alttaki en kalin alici duvarinin altinda.
+async function vtarif(sym, P, r, d30, O){
+  if(r > 58 || d30 > -10) return null;                                   // 5) sismemis, 30g tepe uzak
+  const a = O.asks.map(([x, y]) => [+x, +x * +y]), b = O.bids.map(([x, y]) => [+x, +x * +y]);
+  const derin = Math.max(...a.map(z => z[0])); if(derin < P*1.17) return null;
+  const top = (lo, hi) => a.filter(([x]) => x > P*lo && x <= P*hi).reduce((s, z) => s + z[1], 0);
+  const duvar = top(1.0, 1.04); if(duvar < 20e3) return null;            // 3) hemen ustte tek duvar
+  let hedefK = null; for(let k = 1.04; k < 1.40; k += 0.02){ const q = top(k, k + 0.02); if(q >= duvar*0.25){ hedefK = k; break; } }
+  if(hedefK === null) hedefK = Math.min(1.40, derin/P);
+  const bosluk = top(1.04, hedefK), hedef = P*hedefK*0.995;              // hedef: bir sonraki kumenin hemen onu
+  if(hedefK < 1.15 || bosluk > duvar*0.6) return null;                    //    arkasi en az %15 bos
+  const dest = b.filter(([x]) => x >= P*0.955 && x <= P*0.995).sort((m, n) => n[1] - m[1])[0];
+  const alt3 = b.filter(([x]) => x >= P*0.97).reduce((s, z) => s + z[1], 0);
+  if(!dest || alt3 < duvar*0.5) return null;                              // 4) alti saglam
+  const stop = dest[0]*0.99, risk = (P - stop)/P*100, kar = (hedef/P - 1)*100, oran = kar/risk;
+  if(risk > 4.5 || kar < 15 || oran < 3) return null;
+  const K = await J(`${B}/klines?symbol=${sym}&interval=15m&limit=12`); if(!K || K.length < 12) return null;
+  const dl = [0, 4, 8].map(i => Math.min(...K.slice(i, i + 4).map(k => +k[3])));
+  if(!(dl[1] >= dl[0]*0.998 && dl[2] >= dl[1]*0.998)) return null;     // 6) dipler yukseliyor
+  let s = Date.now() - 2*3600e3, al = 0, sat = 0;                         // 2) buyukler (>= 500$ islem) son 2 saat
+  for(let i = 0; i < 6; i++){ const T = await J(`${B}/aggTrades?symbol=${sym}&startTime=${s}&limit=1000`); if(!T || !T.length) break;
+    for(const t of T){ const q = +t.p * +t.q; if(q >= 500) t.m ? sat += q : al += q; } s = T[T.length - 1].T + 1; if(T.length < 1000) break; }
+  const buyuk = al + sat ? al/(al + sat)*100 : 0; if(buyuk < 60 || al + sat < 30e3) return null;
+  const f = v => +v.toPrecision(5);
+  return { giris:f(P), stop:f(stop), hedef:f(hedef), kar:+kar.toFixed(1), risk:+risk.toFixed(1), oran:+oran.toFixed(1), buyuk:Math.round(buyuk), duvar:Math.round(duvar), bosluk:Math.round(bosluk) }; }
 
 // --- Dip uyanis (tools/simdi.cjs ile ayni olcum, ustune alici + dibe yakinlik filtresi) ---
 async function dipTara(U){ const L = U.filter(t => +t.quoteVolume >= 1e6).map(t => t.symbol.slice(0, -4)), R = [];
@@ -47,7 +76,10 @@ async function dipTara(U){ const L = U.filter(t => +t.quoteVolume >= 1e6).map(t 
   const sec = R.filter(r => r.x >= 2 && r.c1 >= 1 && r.al >= 55 && r.dip <= 12).sort((a, b) => b.x - a.x).slice(0, 8);
   return { n:R.length, sec }; }
 
-const neden = (tur, x) => tur === "splus"
+const tl = (v, k) => k ? (v*k).toLocaleString("tr-TR", { maximumSignificantDigits:4 }) : String(v);
+const neden = (tur, x) => tur === "vt"
+  ? `giriş ~${tl(x.giris, x.kur)} · hedef ${tl(x.hedef, x.kur)} (${p1(x.kar)}) · stop ${tl(x.stop, x.kur)} (−%${String(x.risk).replace(".", ",")}) · kâr/risk ${String(x.oran).replace(".", ",")} · büyükler %${x.buyuk} alıcı`
+  : tur === "splus"
   ? `${x.puan}/5 · alıcı 15dk %${x.a15} / 1s %${x.a60} · RSI ${x.rsi} · 7g ${p1(x.d7)} · defter ${String(x.df).replace(".", ",")}${x.acik ? " · yol açık" : ""} · dipten ${p1(x.dip)}`
   : `hacim ${String(x.x).replace(".", ",")}x · 1s ${p1(x.c1)} · alıcı %${x.al} · 24s dibinden ${p1(x.dip)}`;
 
@@ -57,8 +89,9 @@ async function bildir(yeni){ if(!yeni.length) return 0; let V;
   const A = ((await sb(`bildirim_abone?user_id=eq.${UID}&select=*`).catch(() => [])) || []); if(!A.length){ console.log("abone cihaz yok"); return 0; }
   let s = {}; try{ s = (await sb(`piyasa_ayar?user_id=eq.${UID}&select=veri`))?.[0]?.veri?.bildirim || {}; }catch(e){}
   if(s.acik === false || s.avci === false){ console.log("avci bildirimi kullanici ayarindan kapali"); return 0; }
-  let n = 0; const sp = yeni.filter(x => x.tur === "splus"), dp = yeni.filter(x => x.tur === "dip");
+  let n = 0; const sp = yeni.filter(x => x.tur === "splus"), dp = yeni.filter(x => x.tur === "dip"), vt = yeni.filter(x => x.tur === "vt");
   const paket = [];
+  if(vt.length) paket.push({ baslik:`💎 VIRTUAL tarifi: ${vt.map(x => x.b).join(", ")}`, govde:vt.map(x => `${x.b} ${neden("vt", x)}`).join("\n") + "\nEnder kurulum · Piyasa > Avcılar", git:`piyasa:${vt[0].b}`, tag:"avci-vt" });
   if(sp.length && sp[0].b === "TEST") paket.push({ baslik:"✅ Avcılar kuruldu", govde:"S+ fırsat ve dip uyanış avcıları 15 dakikada bir tarıyor. Yakaladıkları buraya gelecek · Piyasa > Avcılar", git:"piyasa", tag:"avci-test" });
   else if(sp.length) paket.push({ baslik:`⭐ S+ fırsat: ${sp.map(x => x.b).join(", ")}`, govde:sp.map(x => `${x.b} ${neden("splus", x)}`).join("\n") + "\nTahtaya bakmadan girme · Piyasa > Avcılar", git:`piyasa:${sp[0].b}`, tag:"avci-splus" });
   if(dp.length) paket.push({ baslik:`🌅 Dip uyanışı: ${dp.map(x => x.b).join(", ")}`, govde:dp.map(x => `${x.b} ${neden("dip", x)}`).join("\n") + "\nErken sinyal · Piyasa > Avcılar", git:`piyasa:${dp[0].b}`, tag:"avci-dip" });
@@ -68,17 +101,19 @@ async function bildir(yeni){ if(!yeni.length) return 0; let V;
 (async () => {
   if(!SB || !KEY || !UID){ console.log("SB_URL / SB_SERVICE_KEY / BOT_USER_ID eksik"); process.exit(1); }
   const t0 = Date.now(), U = await evren(); if(!U.length){ console.log("Binance evreni alinamadi"); return; }
+  const kur = +((await J(`${B}/ticker/price?symbol=USDTTRY`))?.price || 0);
   const [S, D] = await Promise.all([splusTara(U), dipTara(U)]);
+  console.log(`VT taranan ${S.hepsi.length} · secilen ${S.vt.map(x => x.b + " " + x.kar + "%/" + x.oran).join(", ") || "-"}`);
   console.log(`S+ taranan ${S.hepsi.length} · secilen ${S.sec.map(x => x.b + " " + x.puan + "/5").join(", ") || "-"}`);
   console.log(`DIP taranan ${D.n} · secilen ${D.sec.map(x => x.b + " " + x.x + "x").join(", ") || "-"}`);
   // tekrar kontrolu: son 6 saatte bildirilen coin+tur bir daha gitmez
   let gor = {}; try{ const r = await sb(`piyasa_analiz?kaynak=eq.avci&user_id=eq.${UID}&order=created_at.desc&limit=1&select=veri`); gor = r?.[0]?.veri?.gor || {}; }catch(e){ console.log("onceki kayit okunamadi:", e.message.slice(0, 120)); }
   const now = Date.now(); Object.keys(gor).forEach(k => { if(now - gor[k] > 6*3600e3) delete gor[k]; });
-  const sec = [...S.sec.map(x => ({ ...x, tur:"splus" })), ...D.sec.map(x => ({ ...x, tur:"dip" }))].map(x => ({ ...x, neden:neden(x.tur, x) }));
+  const sec = [...S.vt.map(x => ({ ...x, tur:"vt", kur })), ...S.sec.map(x => ({ ...x, tur:"splus" })), ...D.sec.map(x => ({ ...x, tur:"dip" }))].map(x => ({ ...x, neden:neden(x.tur, x) }));
   const yeni = sec.filter(x => !gor[x.tur + ":" + x.b]);
   if(process.env.AVCI_TEST === "1"){ const n0 = await bildir([{ tur:"splus", b:"TEST", puan:5, a15:0, a60:0, rsi:0, d7:0, df:0, acik:false, dip:0 }].map(x => ({ ...x, neden:"Avcılar kuruldu, bildirim yolu çalışıyor" }))); console.log("test bildirimi:", n0); }
   const n = await bildir(yeni); yeni.forEach(x => gor[x.tur + ":" + x.b] = now);
-  const veri = { t:now, sure:Math.round((now - t0)/1000), splus:sec.filter(x => x.tur === "splus"), dip:sec.filter(x => x.tur === "dip"), yeni:yeni.map(x => x.tur + ":" + x.b),
+  const veri = { t:now, sure:Math.round((now - t0)/1000), splus:sec.filter(x => x.tur === "splus" || x.tur === "vt"), vt:sec.filter(x => x.tur === "vt"), dip:sec.filter(x => x.tur === "dip"), yeni:yeni.map(x => x.tur + ":" + x.b),
     ilkS:S.hepsi.slice(0, 8).map(x => ({ b:x.b, puan:x.puan, a15:x.a15, a60:x.a60 })), gor, nS:S.hepsi.length, nD:D.n };
   await sb("piyasa_analiz", "POST", [{ user_id:UID, sembol:"AVCI", kaynak:"avci", veri }], { Prefer:"return=minimal" });
   await sb(`piyasa_analiz?kaynak=eq.avci&created_at=lt.${new Date(now - 3*86400e3).toISOString()}`, "DELETE").catch(() => {});
