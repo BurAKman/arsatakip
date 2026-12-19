@@ -51,7 +51,9 @@ async function vtarif(sym, P, r, d30, O, hac){
   const duvar = top(1.0, 1.04); if(duvar < 20e3) return red("duvar-yok", sym);            // 3) hemen ustte tek duvar
   let hedefK = null; for(let k = 1.04; k < 1.40; k += 0.02){ const q = top(k, k + 0.02); if(q >= duvar*0.25){ hedefK = k; break; } }
   if(hedefK === null) hedefK = Math.min(1.40, derin/P);
-  const bosluk = top(1.04, hedefK), hedef = P*hedefK*0.995;              // hedef: bir sonraki kumenin hemen onu
+  const tepe30 = P/(1 + d30/100);                                         // hedef 30 gunluk tepeyi gecemez (gercekci tavan)
+  if(hedefK > tepe30*0.98/P) hedefK = tepe30*0.98/P;
+  const bosluk = top(1.04, hedefK), hedef = P*hedefK*0.995;              // hedef: bir sonraki kumenin ya da 30g tepenin hemen onu
   if(hedefK < 1.15 || bosluk > duvar*0.6) return red("yol-kapali", sym);                    //    arkasi en az %15 bos
   const dest = b.filter(([x]) => x >= P*0.955 && x <= P*0.995).sort((m, n) => n[1] - m[1])[0];
   const alt3 = b.filter(([x]) => x >= P*0.97).reduce((s, z) => s + z[1], 0);
