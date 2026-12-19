@@ -23,7 +23,7 @@ async function evren(){ const T = (await J(`${B}/ticker/24hr`)) || []; const TRY
   return T.filter(x => /USDT$/.test(x.symbol) && TRY.has(x.symbol.slice(0, -4)) && !HARIC.test(x.symbol.slice(0, -4))); }
 
 // --- S+ (tools/asinif.cjs ile ayni olcutler) ---
-async function splusTara(U){ const L = U.filter(t => +t.quoteVolume >= 8e6 && !BUYUK.test(t.symbol.slice(0, -4))), R = [];
+async function splusTara(U){ const L = U.filter(t => +t.quoteVolume >= 5e6 && !BUYUK.test(t.symbol.slice(0, -4))), R = [];   // 💎 icin 5M$; S+ secimi yine 8M$
   for(let i = 0; i < L.length; i += 8) await Promise.all(L.slice(i, i + 8).map(async t => { const c = t.symbol.slice(0, -4), P = +t.lastPrice;
     const [D, M, O] = await Promise.all([J(`${B}/klines?symbol=${t.symbol}&interval=1d&limit=40`), J(`${B}/klines?symbol=${t.symbol}&interval=1m&limit=60`), J(`${B}/depth?symbol=${t.symbol}&limit=1000`)]);
     if(!D || D.length < 20 || !M || !O) return;
@@ -38,7 +38,7 @@ async function splusTara(U){ const L = U.filter(t => +t.quoteVolume >= 8e6 && !B
     R.push(x);
   }));
   R.sort((a, b) => b.puan - a.puan || b.a15 - a.a15);
-  return { hepsi:R, sec:R.filter(x => x.puan >= 5 || (x.puan === 4 && x.a15 >= 70 && x.a60 >= 60)), vt:R.filter(x => x.vt).map(x => ({ ...x, ...x.vt })).sort((a, b) => b.oran - a.oran) }; }
+  return { hepsi:R, sec:R.filter(x => x.hac >= 8e6 && (x.puan >= 5 || (x.puan === 4 && x.a15 >= 70 && x.a60 >= 60))), vt:R.filter(x => x.vt).map(x => ({ ...x, ...x.vt })).sort((a, b) => b.oran - a.oran) }; }
 
 // --- 💎 VIRTUAL tarifi (20 Ara 2026): tek duvar + arkasi bos + alti saglam + buyukler topluyor + sismemis + dipler yukseliyor.
 //     Ender cikar; hedef en az %15, kar/risk en az 3. Giris ~su anki fiyat, stop alttaki en kalin alici duvarinin altinda.
