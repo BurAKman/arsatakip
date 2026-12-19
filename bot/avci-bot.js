@@ -42,28 +42,29 @@ async function splusTara(U){ const L = U.filter(t => +t.quoteVolume >= 8e6 && !B
 
 // --- 💎 VIRTUAL tarifi (20 Ara 2026): tek duvar + arkasi bos + alti saglam + buyukler topluyor + sismemis + dipler yukseliyor.
 //     Ender cikar; hedef en az %15, kar/risk en az 3. Giris ~su anki fiyat, stop alttaki en kalin alici duvarinin altinda.
+const RED = {}; const red = (k, sym) => { (RED[k] = RED[k] || []).push(sym.replace(/USDT$/, "")); return null; };
 async function vtarif(sym, P, r, d30, O){
-  if(r > 58 || d30 > -10) return null;                                   // 5) sismemis, 30g tepe uzak
+  if(r > 58 || d30 > -10) return red("sisik", sym);                                   // 5) sismemis, 30g tepe uzak
   const a = O.asks.map(([x, y]) => [+x, +x * +y]), b = O.bids.map(([x, y]) => [+x, +x * +y]);
-  const derin = Math.max(...a.map(z => z[0])); if(derin < P*1.17) return null;
+  const derin = Math.max(...a.map(z => z[0])); if(derin < P*1.17) return red("defter-kisa", sym);
   const top = (lo, hi) => a.filter(([x]) => x > P*lo && x <= P*hi).reduce((s, z) => s + z[1], 0);
-  const duvar = top(1.0, 1.04); if(duvar < 20e3) return null;            // 3) hemen ustte tek duvar
+  const duvar = top(1.0, 1.04); if(duvar < 20e3) return red("duvar-yok", sym);            // 3) hemen ustte tek duvar
   let hedefK = null; for(let k = 1.04; k < 1.40; k += 0.02){ const q = top(k, k + 0.02); if(q >= duvar*0.25){ hedefK = k; break; } }
   if(hedefK === null) hedefK = Math.min(1.40, derin/P);
   const bosluk = top(1.04, hedefK), hedef = P*hedefK*0.995;              // hedef: bir sonraki kumenin hemen onu
-  if(hedefK < 1.15 || bosluk > duvar*0.6) return null;                    //    arkasi en az %15 bos
+  if(hedefK < 1.15 || bosluk > duvar*0.6) return red("yol-kapali", sym);                    //    arkasi en az %15 bos
   const dest = b.filter(([x]) => x >= P*0.955 && x <= P*0.995).sort((m, n) => n[1] - m[1])[0];
   const alt3 = b.filter(([x]) => x >= P*0.97).reduce((s, z) => s + z[1], 0);
-  if(!dest || alt3 < duvar*0.5) return null;                              // 4) alti saglam
+  if(!dest || alt3 < duvar*0.5) return red("alt-zayif", sym);                              // 4) alti saglam
   const stop = dest[0]*0.99, risk = (P - stop)/P*100, kar = (hedef/P - 1)*100, oran = kar/risk;
-  if(risk > 4.5 || kar < 15 || oran < 3) return null;
+  if(risk > 4.5 || kar < 15 || oran < 3) return red("oran", sym);
   const K = await J(`${B}/klines?symbol=${sym}&interval=15m&limit=12`); if(!K || K.length < 12) return null;
   const dl = [0, 4, 8].map(i => Math.min(...K.slice(i, i + 4).map(k => +k[3])));
-  if(!(dl[1] >= dl[0]*0.998 && dl[2] >= dl[1]*0.998)) return null;     // 6) dipler yukseliyor
+  if(!(dl[1] >= dl[0]*0.998 && dl[2] >= dl[1]*0.998)) return red("dip-dusuyor", sym);     // 6) dipler yukseliyor
   let s = Date.now() - 2*3600e3, al = 0, sat = 0;                         // 2) buyukler (>= 500$ islem) son 2 saat
   for(let i = 0; i < 6; i++){ const T = await J(`${B}/aggTrades?symbol=${sym}&startTime=${s}&limit=1000`); if(!T || !T.length) break;
     for(const t of T){ const q = +t.p * +t.q; if(q >= 500) t.m ? sat += q : al += q; } s = T[T.length - 1].T + 1; if(T.length < 1000) break; }
-  const buyuk = al + sat ? al/(al + sat)*100 : 0; if(buyuk < 60 || al + sat < 30e3) return null;
+  const buyuk = al + sat ? al/(al + sat)*100 : 0; if(buyuk < 60 || al + sat < 30e3) return red("buyukler-%" + Math.round(buyuk), sym);
   const f = v => +v.toPrecision(5);
   return { giris:f(P), stop:f(stop), hedef:f(hedef), kar:+kar.toFixed(1), risk:+risk.toFixed(1), oran:+oran.toFixed(1), buyuk:Math.round(buyuk), duvar:Math.round(duvar), bosluk:Math.round(bosluk) }; }
 
@@ -103,6 +104,7 @@ async function bildir(yeni){ if(!yeni.length) return 0; let V;
   const t0 = Date.now(), U = await evren(); if(!U.length){ console.log("Binance evreni alinamadi"); return; }
   const kur = +((await J(`${B}/ticker/price?symbol=USDTTRY`))?.price || 0);
   const [S, D] = await Promise.all([splusTara(U), dipTara(U)]);
+  console.log("VT elenen: " + Object.entries(RED).map(([k, v]) => k + " " + v.join("/")).join(" · "));
   console.log(`VT taranan ${S.hepsi.length} · secilen ${S.vt.map(x => x.b + " " + x.kar + "%/" + x.oran).join(", ") || "-"}`);
   console.log(`S+ taranan ${S.hepsi.length} · secilen ${S.sec.map(x => x.b + " " + x.puan + "/5").join(", ") || "-"}`);
   console.log(`DIP taranan ${D.n} · secilen ${D.sec.map(x => x.b + " " + x.x + "x").join(", ") || "-"}`);
