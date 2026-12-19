@@ -23,7 +23,7 @@ async function evren(){ const T = (await J(`${B}/ticker/24hr`)) || []; const TRY
   return T.filter(x => /USDT$/.test(x.symbol) && TRY.has(x.symbol.slice(0, -4)) && !HARIC.test(x.symbol.slice(0, -4))); }
 
 // --- S+ (tools/asinif.cjs ile ayni olcutler) ---
-async function splusTara(U){ const L = U.filter(t => +t.quoteVolume >= 5e6 && !BUYUK.test(t.symbol.slice(0, -4))), R = [];   // 💎 icin 5M$; S+ secimi yine 8M$
+async function splusTara(U){ const L = U.filter(t => +t.quoteVolume >= 3e6 && !BUYUK.test(t.symbol.slice(0, -4))), R = [];   // 3M$ ustu taranir; 3-8M$ arasina daha sert teyit
   for(let i = 0; i < L.length; i += 8) await Promise.all(L.slice(i, i + 8).map(async t => { const c = t.symbol.slice(0, -4), P = +t.lastPrice;
     const [D, M, O] = await Promise.all([J(`${B}/klines?symbol=${t.symbol}&interval=1d&limit=40`), J(`${B}/klines?symbol=${t.symbol}&interval=1m&limit=60`), J(`${B}/depth?symbol=${t.symbol}&limit=1000`)]);
     if(!D || D.length < 20 || !M || !O) return;
@@ -34,16 +34,16 @@ async function splusTara(U){ const L = U.filter(t => +t.quoteVolume >= 5e6 && !B
     const ucuz = d7 <= -15 || r <= 35, akis = a15 >= 58 && a60 >= 52, df = ask3 ? bid3/ask3 : 0, acik = yol < bid3*0.8 && derin >= P*1.15;
     const puan = (ucuz ? 1 : 0) + (akis ? 1 : 0) + (df >= 1.3 ? 1 : 0) + (acik ? 1 : 0) + (dip <= 8 ? 1 : 0);
     const x = { b:c, P, puan, rsi:Math.round(r), d7:+d7.toFixed(1), d30:+d30.toFixed(1), a15:Math.round(a15), a60:Math.round(a60), df:+df.toFixed(2), acik, ucuz, dip:+dip.toFixed(1), hac:Math.round(+t.quoteVolume) };
-    x.vt = await vtarif(t.symbol, P, r, d30, O).catch(() => null);
+    x.vt = await vtarif(t.symbol, P, r, d30, O, +t.quoteVolume).catch(() => null);
     R.push(x);
   }));
   R.sort((a, b) => b.puan - a.puan || b.a15 - a.a15);
-  return { hepsi:R, sec:R.filter(x => x.hac >= 8e6 && (x.puan >= 5 || (x.puan === 4 && x.a15 >= 70 && x.a60 >= 60))), vt:R.filter(x => x.vt).map(x => ({ ...x, ...x.vt })).sort((a, b) => b.oran - a.oran) }; }
+  return { hepsi:R, sec:R.filter(x => x.hac >= 8e6 ? (x.puan >= 5 || (x.puan === 4 && x.a15 >= 70 && x.a60 >= 60)) : (x.puan >= 5 && x.a15 >= 65)), vt:R.filter(x => x.vt).map(x => ({ ...x, ...x.vt })).sort((a, b) => b.oran - a.oran) }; }
 
 // --- 💎 VIRTUAL tarifi (20 Ara 2026): tek duvar + arkasi bos + alti saglam + buyukler topluyor + sismemis + dipler yukseliyor.
 //     Ender cikar; hedef en az %15, kar/risk en az 3. Giris ~su anki fiyat, stop alttaki en kalin alici duvarinin altinda.
 const RED = {}; const red = (k, sym) => { (RED[k] = RED[k] || []).push(sym.replace(/USDT$/, "")); return null; };
-async function vtarif(sym, P, r, d30, O){
+async function vtarif(sym, P, r, d30, O, hac){
   if(r > 58 || d30 > -10) return red("sisik", sym);                                   // 5) sismemis, 30g tepe uzak
   const a = O.asks.map(([x, y]) => [+x, +x * +y]), b = O.bids.map(([x, y]) => [+x, +x * +y]);
   const derin = Math.max(...a.map(z => z[0])); if(derin < P*1.17) return red("defter-kisa", sym);
@@ -64,7 +64,8 @@ async function vtarif(sym, P, r, d30, O){
   let s = Date.now() - 2*3600e3, al = 0, sat = 0;                         // 2) buyukler (>= 500$ islem) son 2 saat
   for(let i = 0; i < 6; i++){ const T = await J(`${B}/aggTrades?symbol=${sym}&startTime=${s}&limit=1000`); if(!T || !T.length) break;
     for(const t of T){ const q = +t.p * +t.q; if(q >= 500) t.m ? sat += q : al += q; } s = T[T.length - 1].T + 1; if(T.length < 1000) break; }
-  const buyuk = al + sat ? al/(al + sat)*100 : 0; if(buyuk < 60 || al + sat < 30e3) return red("buyukler-%" + Math.round(buyuk), sym);
+  const buyuk = al + sat ? al/(al + sat)*100 : 0; const kucuk = hac < 8e6;   // dusuk hacimde daha sert: buyukler %65+, en az 50k$ buyuk islem
+  if(buyuk < (kucuk ? 65 : 60) || al + sat < (kucuk ? 50e3 : 30e3)) return red("buyukler-%" + Math.round(buyuk), sym);
   const f = v => +v.toPrecision(5);
   return { giris:f(P), stop:f(stop), hedef:f(hedef), kar:+kar.toFixed(1), risk:+risk.toFixed(1), oran:+oran.toFixed(1), buyuk:Math.round(buyuk), duvar:Math.round(duvar), bosluk:Math.round(bosluk) }; }
 
@@ -95,7 +96,7 @@ async function bildir(yeni){ if(!yeni.length) return 0; let V;
   if(vt.length) paket.push({ baslik:`💎 VIRTUAL tarifi: ${vt.map(x => x.b).join(", ")}`, govde:vt.map(x => `${x.b} ${neden("vt", x)}`).join("\n") + "\nEnder kurulum · Piyasa > Avcılar", git:`piyasa:${vt[0].b}`, tag:"avci-vt" });
   if(sp.length && sp[0].b === "TEST") paket.push({ baslik:"✅ Avcılar kuruldu", govde:"S+ fırsat ve dip uyanış avcıları 15 dakikada bir tarıyor. Yakaladıkları buraya gelecek · Piyasa > Avcılar", git:"piyasa", tag:"avci-test" });
   else if(sp.length) paket.push({ baslik:`⭐ S+ fırsat: ${sp.map(x => x.b).join(", ")}`, govde:sp.map(x => `${x.b} ${neden("splus", x)}`).join("\n") + "\nTahtaya bakmadan girme · Piyasa > Avcılar", git:`piyasa:${sp[0].b}`, tag:"avci-splus" });
-  if(dp.length) paket.push({ baslik:`🌅 Dip uyanışı: ${dp.map(x => x.b).join(", ")}`, govde:dp.map(x => `${x.b} ${neden("dip", x)}`).join("\n") + "\nErken sinyal · Piyasa > Avcılar", git:`piyasa:${dp[0].b}`, tag:"avci-dip" });
+  if(false && dp.length) paket.push({ baslik:`🌅 Dip uyanışı: ${dp.map(x => x.b).join(", ")}`, govde:dp.map(x => `${x.b} ${neden("dip", x)}`).join("\n") + "\nErken sinyal · Piyasa > Avcılar", git:`piyasa:${dp[0].b}`, tag:"avci-dip" });
   for(const o of paket) for(const a of A){ try{ const st = await WP.gonder(a, o, V); if(st === 404 || st === 410) await sb(`bildirim_abone?id=eq.${a.id}`, "DELETE").catch(() => {}); else if(st >= 200 && st < 300) n++; else console.log("bildirim cevap", st); }catch(e){ console.log("bildirim gonderilemedi:", e.message); } }
   return n; }
 
