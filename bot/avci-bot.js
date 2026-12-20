@@ -19,7 +19,8 @@ const HARIC = /^(USDC|FDUSD|TUSD|USDP|EUR|USDT|BUSD|DAI|PAXG|WBTC|USD1|BFUSD|XUS
 const BUYUK = /^(BTC|ETH|BNB|XRP|SOL|TRX|DOGE|ADA)$/;   // S+ taramasinda (tools/asinif.cjs ile ayni) dev coinler haric
 const rsi = c => { let g = 0, l = 0; for(let i = c.length - 14; i < c.length; i++){ const d = c[i] - c[i - 1]; d > 0 ? g += d : l -= d; } return l ? 100 - 100/(1 + g/l) : 100; };
 
-async function evren(){ const T = (await J(`${B}/ticker/24hr`)) || []; const TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3)));
+let ALLB = new Set();
+async function evren(){ const T = (await J(`${B}/ticker/24hr`)) || []; ALLB = new Set(T.filter(x => /USDT$/.test(x.symbol)).map(x => x.symbol.slice(0, -4))); const TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3)));
   return T.filter(x => /USDT$/.test(x.symbol) && TRY.has(x.symbol.slice(0, -4)) && !HARIC.test(x.symbol.slice(0, -4))); }
 
 // --- S+ (tools/asinif.cjs ile ayni olcutler) ---
@@ -81,7 +82,15 @@ async function dipTara(U){ const L = U.filter(t => +t.quoteVolume >= 1e6).map(t 
   return { n:R.length, sec }; }
 
 const tl = (v, k) => k ? (v*k).toLocaleString("tr-TR", { maximumSignificantDigits:4 }) : String(v);
-const neden = (tur, x) => tur === "vt"
+// 🌐 Binance spot'ta olmayan ama Midas'ta olabilecek coinler: Gate'te 3M$+ hacim ve 24s +%20 hareket
+async function gateTara(){ const T = (await J("https://api.gateio.ws/api/v4/spot/tickers")) || [];
+  return T.filter(t => /_USDT$/.test(t.currency_pair)).map(t => ({ b:t.currency_pair.slice(0, -5), f:+t.last, c:+t.change_percentage, v:+t.quote_volume, y:+t.high_24h, d:+t.low_24h }))
+    .filter(x => x.v >= 3e6 && x.c >= 20 && !ALLB.has(x.b) && !/(3L|3S|5L|5S|USD|EUR|TRY)$/.test(x.b) && !/^(USD|DAI|FDUSD|TUSD)/.test(x.b))
+    .sort((a, c) => c.c - a.c).slice(0, 6).map(x => ({ ...x, c:+x.c.toFixed(1), tepe:+((x.f/x.y - 1)*100).toFixed(1), hac:+(x.v/1e6).toFixed(1) })); }
+
+const neden = (tur, x) => tur === "gate"
+  ? `${tl(x.f, x.kur)} · 24s ${p1(x.c)} · tepeden ${p1(x.tepe)} · Gate hacim ${String(x.hac).replace(".", ",")}M$ · Binance'te yok, Midas'ta var mı bak`
+  : tur === "vt"
   ? `giriş ~${tl(x.giris, x.kur)} · hedef ${tl(x.hedef, x.kur)} (${p1(x.kar)}) · stop ${tl(x.stop, x.kur)} (−%${String(x.risk).replace(".", ",")}) · kâr/risk ${String(x.oran).replace(".", ",")} · büyükler %${x.buyuk} alıcı`
   : tur === "splus"
   ? `${x.puan}/5 · alıcı 15dk %${x.a15} / 1s %${x.a60} · RSI ${x.rsi} · 7g ${p1(x.d7)} · defter ${String(x.df).replace(".", ",")}${x.acik ? " · yol açık" : ""} · dipten ${p1(x.dip)}`
@@ -93,9 +102,10 @@ async function bildir(yeni){ if(!yeni.length) return 0; let V;
   const A = ((await sb(`bildirim_abone?user_id=eq.${UID}&select=*`).catch(() => [])) || []); if(!A.length){ console.log("abone cihaz yok"); return 0; }
   let s = {}; try{ s = (await sb(`piyasa_ayar?user_id=eq.${UID}&select=veri`))?.[0]?.veri?.bildirim || {}; }catch(e){}
   if(s.acik === false || s.avci === false){ console.log("avci bildirimi kullanici ayarindan kapali"); return 0; }
-  let n = 0; const sp = yeni.filter(x => x.tur === "splus"), dp = yeni.filter(x => x.tur === "dip"), vt = yeni.filter(x => x.tur === "vt");
+  let n = 0; const sp = yeni.filter(x => x.tur === "splus"), dp = yeni.filter(x => x.tur === "dip"), vt = yeni.filter(x => x.tur === "vt"), gt = yeni.filter(x => x.tur === "gate");
   const paket = [];
   if(vt.length) paket.push({ baslik:`💎 VIRTUAL tarifi: ${vt.map(x => x.b).join(", ")}`, govde:vt.map(x => `${x.b} ${neden("vt", x)}`).join("\n") + "\nEnder kurulum · Piyasa > Avcılar", git:`piyasa:${vt[0].b}`, tag:"avci-vt" });
+  if(gt.length) paket.push({ baslik:`🌐 Binance dışı hareket: ${gt.map(x => x.b).join(", ")}`, govde:gt.map(x => `${x.b} ${neden("gate", x)}`).join("\n") + "\nKovalama, geri çekilme bekle · Piyasa > Avcılar", git:"piyasa", tag:"avci-gate" });
   if(sp.length && sp[0].b === "TEST") paket.push({ baslik:"✅ Avcılar kuruldu", govde:"S+ fırsat ve dip uyanış avcıları 15 dakikada bir tarıyor. Yakaladıkları buraya gelecek · Piyasa > Avcılar", git:"piyasa", tag:"avci-test" });
   else if(sp.length) paket.push({ baslik:`⭐ S+ fırsat: ${sp.map(x => x.b).join(", ")}`, govde:sp.map(x => `${x.b} ${neden("splus", x)}`).join("\n") + "\nTahtaya bakmadan girme · Piyasa > Avcılar", git:`piyasa:${sp[0].b}`, tag:"avci-splus" });
   if(false && dp.length) paket.push({ baslik:`🌅 Dip uyanışı: ${dp.map(x => x.b).join(", ")}`, govde:dp.map(x => `${x.b} ${neden("dip", x)}`).join("\n") + "\nErken sinyal · Piyasa > Avcılar", git:`piyasa:${dp[0].b}`, tag:"avci-dip" });
@@ -106,7 +116,8 @@ async function bildir(yeni){ if(!yeni.length) return 0; let V;
   if(!SB || !KEY || !UID){ console.log("SB_URL / SB_SERVICE_KEY / BOT_USER_ID eksik"); process.exit(1); }
   const t0 = Date.now(), U = await evren(); if(!U.length){ console.log("Binance evreni alinamadi"); return; }
   const kur = +((await J(`${B}/ticker/price?symbol=USDTTRY`))?.price || 0);
-  const [S, D] = await Promise.all([splusTara(U), dipTara(U)]);
+  const [S, D, G] = await Promise.all([splusTara(U), dipTara(U), gateTara().catch(e => { console.log("gate tarama hata:", e.message); return []; })]);
+  console.log(`GATE disi hareket: ${G.map(x => x.b + " " + x.c + "%/" + x.hac + "M$").join(", ") || "-"}`);
   console.log("VT elenen: " + Object.entries(RED).map(([k, v]) => k + " " + v.join("/")).join(" · "));
   console.log(`VT taranan ${S.hepsi.length} · secilen ${S.vt.map(x => x.b + " " + x.kar + "%/" + x.oran).join(", ") || "-"}`);
   console.log(`S+ taranan ${S.hepsi.length} · secilen ${S.sec.map(x => x.b + " " + x.puan + "/5").join(", ") || "-"}`);
@@ -114,11 +125,11 @@ async function bildir(yeni){ if(!yeni.length) return 0; let V;
   // tekrar kontrolu: son 6 saatte bildirilen coin+tur bir daha gitmez
   let gor = {}; try{ const r = await sb(`piyasa_analiz?kaynak=eq.avci&user_id=eq.${UID}&order=created_at.desc&limit=1&select=veri`); gor = r?.[0]?.veri?.gor || {}; }catch(e){ console.log("onceki kayit okunamadi:", e.message.slice(0, 120)); }
   const now = Date.now(); Object.keys(gor).forEach(k => { if(now - gor[k] > 6*3600e3) delete gor[k]; });
-  const sec = [...S.vt.map(x => ({ ...x, tur:"vt", kur })), ...S.sec.map(x => ({ ...x, tur:"splus" })), ...D.sec.map(x => ({ ...x, tur:"dip" }))].map(x => ({ ...x, neden:neden(x.tur, x) }));
+  const sec = [...S.vt.map(x => ({ ...x, tur:"vt", kur })), ...S.sec.map(x => ({ ...x, tur:"splus" })), ...D.sec.map(x => ({ ...x, tur:"dip" })), ...G.map(x => ({ ...x, tur:"gate", kur }))].map(x => ({ ...x, neden:neden(x.tur, x) }));
   const yeni = sec.filter(x => !gor[x.tur + ":" + x.b]);
   if(process.env.AVCI_TEST === "1"){ const n0 = await bildir([{ tur:"splus", b:"TEST", puan:5, a15:0, a60:0, rsi:0, d7:0, df:0, acik:false, dip:0 }].map(x => ({ ...x, neden:"Avcılar kuruldu, bildirim yolu çalışıyor" }))); console.log("test bildirimi:", n0); }
   const n = await bildir(yeni); yeni.forEach(x => gor[x.tur + ":" + x.b] = now);
-  const veri = { t:now, sure:Math.round((now - t0)/1000), splus:sec.filter(x => x.tur === "splus" || x.tur === "vt"), vt:sec.filter(x => x.tur === "vt"), dip:sec.filter(x => x.tur === "dip"), yeni:yeni.map(x => x.tur + ":" + x.b),
+  const veri = { t:now, sure:Math.round((now - t0)/1000), splus:sec.filter(x => x.tur === "splus" || x.tur === "vt"), vt:sec.filter(x => x.tur === "vt"), dip:sec.filter(x => x.tur === "dip"), gate:sec.filter(x => x.tur === "gate"), yeni:yeni.map(x => x.tur + ":" + x.b),
     ilkS:S.hepsi.slice(0, 8).map(x => ({ b:x.b, puan:x.puan, a15:x.a15, a60:x.a60 })), gor, nS:S.hepsi.length, nD:D.n };
   await sb("piyasa_analiz", "POST", [{ user_id:UID, sembol:"AVCI", kaynak:"avci", veri }], { Prefer:"return=minimal" });
   await sb(`piyasa_analiz?kaynak=eq.avci&created_at=lt.${new Date(now - 3*86400e3).toISOString()}`, "DELETE").catch(() => {});
