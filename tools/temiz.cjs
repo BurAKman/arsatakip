@@ -23,7 +23,7 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
     const bids = O.bids.map(([p, q]) => [+p, +p*+q]), asks = O.asks.map(([p, q]) => [+p, +p*+q]);
     const bid3 = bids.filter(([p]) => p >= f*0.97).reduce((a, [, v]) => a + v, 0), yol = asks.filter(([p]) => p > f*1.005 && p <= f*1.045).reduce((a, [, v]) => a + v, 0);
     const aday = bids.filter(([p]) => p <= f*0.997 && p >= f*0.986).sort((a, c) => c[1] - a[1])[0];
-    const ok = { hacim:hx >= 2, akis:a15 >= 0.60 && a60 >= 0.55, dipte:dip <= 0.06 || tepe <= -0.25, yol:yol < bid3, duvar:!!aday };
+    const ok = { hacim:hx >= 1.5, akis:a15 >= 0.60 && a60 >= 0.55, dipte:dip <= 0.06 || tepe <= -0.25, yol:yol < bid3, duvar:!!aday };
     const n = Object.values(ok).filter(Boolean).length, k = TRY[x.b]/f;
     const row = { b:x.b, f, ftl:TRY[x.b], k, hx, a15, a60, dip, tepe, yol, bid3, aday, ok, n };
     if(n === 5) R.push(row); else if(n === 4) Y.push(row);
@@ -42,7 +42,7 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
     const bids = O.bids.map(([p, q]) => [+p, +p*+q]), asks = O.asks.map(([p, q]) => [+p, +p*+q]);
     const bid3 = bids.filter(([p]) => p >= f*0.97).reduce((a, [, v]) => a + v, 0), yol = asks.filter(([p]) => p > f*1.005 && p <= f*1.045).reduce((a, [, v]) => a + v, 0);
     const aday = bids.filter(([p]) => p <= f*0.997 && p >= f*0.986).sort((a, c) => c[1] - a[1])[0];
-    const ok = { hacim:hx >= 2, akis:a15 >= 0.60 && a60 >= 0.55, dipte:dip <= 0.06 || tepe <= -0.25, yol:yol < bid3, duvar:!!aday };
+    const ok = { hacim:hx >= 1.5, akis:a15 >= 0.60 && a60 >= 0.55, dipte:dip <= 0.06 || tepe <= -0.25, yol:yol < bid3, duvar:!!aday };
     const n = Object.values(ok).filter(Boolean).length;
     const row = { b:b + "(Gate)", f, ftl:f*kur, k:kur, hx, a15, a60, dip, tepe, yol, bid3, aday, ok, n };
     if(n === 5) R.push(row); else if(n === 4) Y.push(row);
