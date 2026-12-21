@@ -13,7 +13,7 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
 (async () => {
   const T = (await J(`${B}/ticker/24hr`)) || [], TRY = {}; for(const x of T) if(/TRY$/.test(x.symbol)) TRY[x.symbol.slice(0, -3)] = +x.lastPrice;
   const U = T.filter(x => /USDT$/.test(x.symbol)).map(x => ({ b:x.symbol.slice(0, -4), s:x.symbol, qv:+x.quoteVolume, lo:+x.lowPrice }))
-    .filter(x => TRY[x.b] && !AV.HARIC.test(x.b) && AV.midasVar(x.b) && x.qv >= 2e6);
+    .filter(x => TRY[x.b] && !AV.HARIC.test(x.b) && AV.midasVar(x.b) && x.qv >= 4e5);
   const R = [], Y = [];
   for(let i = 0; i < U.length; i += 10) await Promise.all(U.slice(i, i + 10).map(async x => {
     const [H, M, D, O] = await Promise.all([J(`${B}/klines?symbol=${x.s}&interval=1h&limit=26`), J(`${B}/klines?symbol=${x.s}&interval=1m&limit=60`), J(`${B}/klines?symbol=${x.s}&interval=1d&limit=31`), J(`${B}/depth?symbol=${x.s}&limit=1000`)]);
@@ -32,7 +32,7 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
   // GATE: Midas'ta olup Binance TL paritesi olmayan coinler (Burak 21 Ara: "firsat firsattir kacirmayalim")
   const G = "https://api.gateio.ws/api/v4/spot", kur = TRY.USDT || +(await J(`${B}/ticker/price?symbol=USDTTRY`))?.price || 0;
   const GT = (await J(`${G}/tickers`)) || [], GM = {}; for(const t of GT) GM[t.currency_pair] = t;
-  const GL = [...AV.MIDAS].filter(b => !TRY[b] && !AV.HARIC.test(b) && GM[b + "_USDT"] && +GM[b + "_USDT"].quote_volume >= 5e5);
+  const GL = [...AV.MIDAS].filter(b => !TRY[b] && !AV.HARIC.test(b) && GM[b + "_USDT"] && +GM[b + "_USDT"].quote_volume >= 3e5);
   for(let i = 0; i < GL.length; i += 5){ await Promise.all(GL.slice(i, i + 5).map(async b => {
     const pr = b + "_USDT", t = GM[pr], f = +t.last;
     const [H, D, O, TR] = await Promise.all([J(`${G}/candlesticks?currency_pair=${pr}&interval=1h&limit=26`), J(`${G}/candlesticks?currency_pair=${pr}&interval=1d&limit=31`), J(`${G}/order_book?currency_pair=${pr}&limit=100`), J(`${G}/trades?currency_pair=${pr}&limit=1000`)]);
@@ -61,5 +61,5 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
   console.log(`TEMIZ TARAMA · ${saat} TR · ${U.length} coin · ${R.length} tam uyan · ${Y.length} 4/5`);
   if(!R.length) console.log("TEMIZ YOK");
   R.sort((a, b) => b.hx - a.hx).forEach(x => yaz("TEMIZ", x));
-  Y.filter(x => x.aday).sort((a, b) => b.hx - a.hx).slice(0, 4).forEach(x => yaz("NEREDEYSE", x));
+  Y.filter(x => x.aday).sort((a, b) => b.hx - a.hx).slice(0, 12).forEach(x => yaz("NEREDEYSE", x));
 })();
