@@ -25,7 +25,7 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
     const aday = bids.filter(([p]) => p <= f*0.997 && p >= f*0.986).sort((a, c) => c[1] - a[1])[0];
     const ok = { hacim:hx >= 1.5, akis:a15 >= 0.60 && a60 >= 0.55, dipte:dip <= 0.06 || tepe <= -0.25, yol:yol < bid3, duvar:!!aday };
     const n = Object.values(ok).filter(Boolean).length, k = TRY[x.b]/f;
-    const lo2 = Math.min(...H.slice(-2).map(k => +k[3])); const row = { b:x.b, f, ftl:TRY[x.b], k, lo2, hx, a15, a60, dip, tepe, yol, bid3, aday, ok, n };
+     const duvarU = asks.filter(([p, v]) => p >= f*1.02 && p <= f*1.055 && v >= 1e5).sort((a, c) => a[0] - c[0])[0]; const hk = duvarU ? Math.max(1.02, duvarU[0]*0.997/f) : 1.055; const lo2 = Math.min(...H.slice(-2).map(k => +k[3])); const row = { hk, b:x.b, f, ftl:TRY[x.b], k, lo2, hx, a15, a60, dip, tepe, yol, bid3, aday, ok, n };
     if(n === 5) R.push(row); else if(n === 4) Y.push(row);
   }));
   // GATE: Midas'ta olup Binance TL paritesi olmayan coinler (Burak 21 Ara: "firsat firsattir kacirmayalim")
@@ -44,17 +44,17 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
     const aday = bids.filter(([p]) => p <= f*0.997 && p >= f*0.986).sort((a, c) => c[1] - a[1])[0];
     const ok = { hacim:hx >= 1.5, akis:a15 >= 0.60 && a60 >= 0.55, dipte:dip <= 0.06 || tepe <= -0.25, yol:yol < bid3, duvar:!!aday };
     const n = Object.values(ok).filter(Boolean).length;
-    const lo2 = Math.min(...H.slice(-2).map(k => +k[4])); const row = { b:b + "(Gate)", f, lo2, ftl:f*kur, k:kur, hx, a15, a60, dip, tepe, yol, bid3, aday, ok, n };
+     const duvarU = asks.filter(([p, v]) => p >= f*1.02 && p <= f*1.055 && v >= 3e4).sort((a, c) => a[0] - c[0])[0]; const hk = duvarU ? Math.max(1.02, duvarU[0]*0.997/f) : 1.055; const lo2 = Math.min(...H.slice(-2).map(k => +k[4])); const row = { hk, b:b + "(Gate)", f, lo2, ftl:f*kur, k:kur, hx, a15, a60, dip, tepe, yol, bid3, aday, ok, n };
     if(n === 5) R.push(row); else if(n === 4) Y.push(row);
   })); await new Promise(r => setTimeout(r, 300)); }
   U.push(...GL);
   const saat = new Date(Date.now() + 3*36e5).toISOString().slice(11, 16);
-  const yaz = (etiket, x) => { const gir = x.ftl, hedef = gir*1.04;
+  const yaz = (etiket, x) => { const gir = x.ftl, hedef = gir*x.hk;
     // stop: duvarin ve son 2 saatin dibinin altina %0,7 tampon (igne payi); yuvarlak rakamdan kac
     let stop = Math.min(x.aday[0]*0.994, x.lo2*0.993)*x.k; const sp = 1 - stop/gir;
     if(sp > 0.035){ console.log(`${etiket === "TEMIZ" ? "ATLA" : "NEREDEYSE-ATLA"} ${x.b} · stop cok uzak (-%${(sp*100).toFixed(1)})`); return; }
-    const tutar = Math.min(18000, Math.round(300/sp/500)*500), adet = tutar/gir;
-    console.log(`${etiket} ${x.b} · giris ~${tl(gir)} TL (limit ${tl(gir*0.998)}) · ${tutar} TL ≈ ${adet >= 100 ? Math.floor(adet) : adet.toFixed(1)} adet · STOP ${tl(stop)} (-%${(sp*100).toFixed(1)}, ~-${Math.round(tutar*sp)} TL) · KAR AL ${tl(hedef)} (+%4, ~+${Math.round(tutar*0.04)} TL) · hacim ${x.hx.toFixed(1)}x · alici 15dk %${Math.round(x.a15*100)} 60dk %${Math.round(x.a60*100)} · 24s dibinden +${(x.dip*100).toFixed(1)}% · yol ${(x.yol/1e3).toFixed(0)}k$ / alis ${(x.bid3/1e3).toFixed(0)}k$${etiket === "NEREDEYSE" ? " · eksik: " + Object.entries(x.ok).filter(([, v]) => !v).map(([k]) => k).join(",") : ""}`); };
+    const tutar = Math.min(18500, Math.round(450/sp/500)*500), adet = tutar/gir;
+    console.log(`${etiket} ${x.b} · giris ~${tl(gir)} TL (limit ${tl(gir*0.998)}) · ${tutar} TL ≈ ${adet >= 100 ? Math.floor(adet) : adet.toFixed(1)} adet · STOP ${tl(stop)} (-%${(sp*100).toFixed(1)}, ~-${Math.round(tutar*sp)} TL) · KAR AL ${tl(hedef)} (+%${((x.hk-1)*100).toFixed(1)}, ~+${Math.round(tutar*(x.hk-1))} TL${x.hk < 1.055 ? ', satis duvari onu' : ''}) · +%3'te STOP MALIYETE · hacim ${x.hx.toFixed(1)}x · alici 15dk %${Math.round(x.a15*100)} 60dk %${Math.round(x.a60*100)} · 24s dibinden +${(x.dip*100).toFixed(1)}% · yol ${(x.yol/1e3).toFixed(0)}k$ / alis ${(x.bid3/1e3).toFixed(0)}k$${etiket === "NEREDEYSE" ? " · eksik: " + Object.entries(x.ok).filter(([, v]) => !v).map(([k]) => k).join(",") : ""}`); };
   console.log(`TEMIZ TARAMA · ${saat} TR · ${U.length} coin · ${R.length} tam uyan · ${Y.length} 4/5`);
   if(!R.length) console.log("TEMIZ YOK");
   R.sort((a, b) => b.hx - a.hx).forEach(x => yaz("TEMIZ", x));
