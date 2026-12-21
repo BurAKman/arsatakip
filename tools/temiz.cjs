@@ -53,6 +53,8 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
     // stop: duvarin ve son 2 saatin dibinin altina %0,7 tampon (igne payi); yuvarlak rakamdan kac
     let stop = Math.min(x.aday[0]*0.994, x.lo2*0.993)*x.k; const sp = 1 - stop/gir;
     if(sp > 0.035){ console.log(`${etiket === "TEMIZ" ? "ATLA" : "NEREDEYSE-ATLA"} ${x.b} · stop cok uzak (-%${(sp*100).toFixed(1)})`); return; }
+    const kom = 0.003, netK = x.hk - 1 - kom, netZ = sp + kom; // komisyon dahil; kar zararin en az 1,2 kati degilse islem yok
+    if(netK < netZ*1.2){ console.log(`${etiket === "TEMIZ" ? "ATLA" : "NEREDEYSE-ATLA"} ${x.b} · oran kotu (net kar %${(netK*100).toFixed(1)} / net zarar %${(netZ*100).toFixed(1)})`); return; }
     const tutar = Math.min(18500, Math.round(450/sp/500)*500), adet = tutar/gir;
     console.log(`${etiket} ${x.b} · giris ~${tl(gir)} TL (limit ${tl(gir*0.998)}) · ${tutar} TL ≈ ${adet >= 100 ? Math.floor(adet) : adet.toFixed(1)} adet · STOP ${tl(stop)} (-%${(sp*100).toFixed(1)}, ~-${Math.round(tutar*sp)} TL) · KAR AL ${tl(hedef)} (+%${((x.hk-1)*100).toFixed(1)}, ~+${Math.round(tutar*(x.hk-1))} TL${x.hk < 1.055 ? ', satis duvari onu' : ''}) · +%3'te STOP MALIYETE · hacim ${x.hx.toFixed(1)}x · alici 15dk %${Math.round(x.a15*100)} 60dk %${Math.round(x.a60*100)} · 24s dibinden +${(x.dip*100).toFixed(1)}% · yol ${(x.yol/1e3).toFixed(0)}k$ / alis ${(x.bid3/1e3).toFixed(0)}k$${etiket === "NEREDEYSE" ? " · eksik: " + Object.entries(x.ok).filter(([, v]) => !v).map(([k]) => k).join(",") : ""}`); };
   console.log(`TEMIZ TARAMA · ${saat} TR · ${U.length} coin · ${R.length} tam uyan · ${Y.length} 4/5`);
