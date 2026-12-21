@@ -5,6 +5,7 @@
 //   dipte : fiyat 24s dibinden en fazla +%6 yukarida YA DA 30g tepeden en az %25 asagida
 //   yol   : +%1..+%7 arasi satis toplami, -%3'e kadar alis toplaminin 1,0 katindan az (hedefe yol acik)
 //   duvar : fiyatin %0,3-%3 altinda en buyuk alis seviyesi var (stop onun altina)
+// 22 Ara duzeltme: hacim son TAM 60 dk (once yarim kalan saat mumu sayiliyordu, saat basinda her coin elenirdi)
 // Cikti: "TEMIZ <COIN> giris ~X · stop Y · hedef Z · ..." (sadece sartlarin hepsini saglayanlar). Yoksa "TEMIZ YOK".
 const AV = require("../bot/av-cekirdek.js"), B = "https://data-api.binance.vision/api/v3";
 const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 400)); } return null; };
@@ -17,7 +18,7 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
   for(let i = 0; i < U.length; i += 10) await Promise.all(U.slice(i, i + 10).map(async x => {
     const [H, M, D, O] = await Promise.all([J(`${B}/klines?symbol=${x.s}&interval=1h&limit=26`), J(`${B}/klines?symbol=${x.s}&interval=1m&limit=60`), J(`${B}/klines?symbol=${x.s}&interval=1d&limit=31`), J(`${B}/depth?symbol=${x.s}&limit=1000`)]);
     if(!Array.isArray(H) || H.length < 26 || !Array.isArray(M) || M.length < 60 || !Array.isArray(D) || !O?.bids) return;
-    const f = +M[M.length - 1][4], son = +H[H.length - 1][7], ort = H.slice(-25, -1).reduce((a, k) => a + +k[7], 0)/24, hx = ort ? son/ort : 0;
+    const f = +M[M.length - 1][4], son = M.reduce((q, k) => q + +k[7], 0), ort = H.slice(-25, -1).reduce((a, k) => a + +k[7], 0)/24, hx = ort ? son/ort : 0;
     const al = m => { const s = M.slice(-m); const q = s.reduce((a, k) => a + +k[7], 0); return q ? s.reduce((a, k) => a + +k[10], 0)/q : 0; };
     const a15 = al(15), a60 = al(60), hi30 = Math.max(f, ...D.map(k => +k[2])), dip = f/x.lo - 1, tepe = f/hi30 - 1;
     const bids = O.bids.map(([p, q]) => [+p, +p*+q]), asks = O.asks.map(([p, q]) => [+p, +p*+q]);
@@ -36,7 +37,7 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
     const pr = b + "_USDT", t = GM[pr], f = +t.last;
     const [H, D, O, TR] = await Promise.all([J(`${G}/candlesticks?currency_pair=${pr}&interval=1h&limit=26`), J(`${G}/candlesticks?currency_pair=${pr}&interval=1d&limit=31`), J(`${G}/order_book?currency_pair=${pr}&limit=100`), J(`${G}/trades?currency_pair=${pr}&limit=1000`)]);
     if(!Array.isArray(H) || H.length < 26 || !Array.isArray(D) || !O?.bids || !Array.isArray(TR) || !f) return;
-    const son = +H[H.length - 1][1], ort = H.slice(-25, -1).reduce((a, k) => a + +k[1], 0)/24, hx = ort ? son/ort : 0, now = Date.now()/1e3;
+    const gec = Math.min(1, Date.now()/36e5 % 1), son = +H[H.length - 1][1] + (1 - gec)*+H[H.length - 2][1], ort = H.slice(-25, -1).reduce((a, k) => a + +k[1], 0)/24, hx = ort ? son/ort : 0, now = Date.now()/1e3;
     const al = m => { const s = TR.filter(x => +x.create_time >= now - m*60); const q = s.reduce((a, x) => a + x.price*x.amount, 0); return q ? s.filter(x => x.side === "buy").reduce((a, x) => a + x.price*x.amount, 0)/q : 0; };
     const a15 = al(15), a60 = al(60), hi30 = Math.max(f, ...D.map(k => +k[3])), dip = f/(+t.low_24h || f) - 1, tepe = f/hi30 - 1;
     const bids = O.bids.map(([p, q]) => [+p, +p*+q]), asks = O.asks.map(([p, q]) => [+p, +p*+q]);
