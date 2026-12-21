@@ -1,0 +1,38 @@
+// TEMIZ GIR-CIK TARAMASI (21 Ara 2026): Burak'in askeri disiplin kurallari — ~6.000 TL ile ~400 TL kar (+%6-7), stop asla atlanmaz.
+// Midas'ta TL paritesi olan Binance coinleri. SARTLARIN HEPSI gerekli:
+//   hacim : son 1 saatin hacmi, onceki 24 saatin saatlik ortalamasinin >= 2 kati (yatay/olu tahta yok)
+//   akis  : 15dk taker alici >= %60 ve 60dk >= %55
+//   dipte : fiyat 24s dibinden en fazla +%6 yukarida YA DA 30g tepeden en az %25 asagida
+//   yol   : +%1..+%7 arasi satis toplami, -%3'e kadar alis toplaminin 1,0 katindan az (hedefe yol acik)
+//   duvar : fiyatin %0,3-%4 altinda en buyuk alis seviyesi var (stop onun altina)
+// Cikti: "TEMIZ <COIN> giris ~X · stop Y · hedef Z · ..." (sadece sartlarin hepsini saglayanlar). Yoksa "TEMIZ YOK".
+const AV = require("../bot/av-cekirdek.js"), B = "https://data-api.binance.vision/api/v3";
+const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 400)); } return null; };
+const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(4);
+(async () => {
+  const T = (await J(`${B}/ticker/24hr`)) || [], TRY = {}; for(const x of T) if(/TRY$/.test(x.symbol)) TRY[x.symbol.slice(0, -3)] = +x.lastPrice;
+  const U = T.filter(x => /USDT$/.test(x.symbol)).map(x => ({ b:x.symbol.slice(0, -4), s:x.symbol, qv:+x.quoteVolume, lo:+x.lowPrice }))
+    .filter(x => TRY[x.b] && !AV.HARIC.test(x.b) && AV.midasVar(x.b) && x.qv >= 2e6);
+  const R = [], Y = [];
+  for(let i = 0; i < U.length; i += 10) await Promise.all(U.slice(i, i + 10).map(async x => {
+    const [H, M, D, O] = await Promise.all([J(`${B}/klines?symbol=${x.s}&interval=1h&limit=26`), J(`${B}/klines?symbol=${x.s}&interval=1m&limit=60`), J(`${B}/klines?symbol=${x.s}&interval=1d&limit=31`), J(`${B}/depth?symbol=${x.s}&limit=1000`)]);
+    if(!Array.isArray(H) || H.length < 26 || !Array.isArray(M) || M.length < 60 || !Array.isArray(D) || !O?.bids) return;
+    const f = +M[M.length - 1][4], son = +H[H.length - 1][7], ort = H.slice(-25, -1).reduce((a, k) => a + +k[7], 0)/24, hx = ort ? son/ort : 0;
+    const al = m => { const s = M.slice(-m); const q = s.reduce((a, k) => a + +k[7], 0); return q ? s.reduce((a, k) => a + +k[10], 0)/q : 0; };
+    const a15 = al(15), a60 = al(60), hi30 = Math.max(f, ...D.map(k => +k[2])), dip = f/x.lo - 1, tepe = f/hi30 - 1;
+    const bids = O.bids.map(([p, q]) => [+p, +p*+q]), asks = O.asks.map(([p, q]) => [+p, +p*+q]);
+    const bid3 = bids.filter(([p]) => p >= f*0.97).reduce((a, [, v]) => a + v, 0), yol = asks.filter(([p]) => p > f*1.01 && p <= f*1.07).reduce((a, [, v]) => a + v, 0);
+    const aday = bids.filter(([p]) => p <= f*0.997 && p >= f*0.96).sort((a, c) => c[1] - a[1])[0];
+    const ok = { hacim:hx >= 2, akis:a15 >= 0.60 && a60 >= 0.55, dipte:dip <= 0.06 || tepe <= -0.25, yol:yol < bid3, duvar:!!aday };
+    const n = Object.values(ok).filter(Boolean).length, k = TRY[x.b]/f;
+    const row = { b:x.b, f, ftl:TRY[x.b], k, hx, a15, a60, dip, tepe, yol, bid3, aday, ok, n };
+    if(n === 5) R.push(row); else if(n === 4) Y.push(row);
+  }));
+  const saat = new Date(Date.now() + 3*36e5).toISOString().slice(11, 16);
+  const yaz = (etiket, x) => { const stop = x.aday[0]*0.994*x.k, gir = x.ftl, hedef = gir*1.065;
+    console.log(`${etiket} ${x.b} · giris ~${tl(gir)} TL · STOP ${tl(stop)} (alis duvari ${tl(x.aday[0]*x.k)} altı, ${((stop/gir - 1)*100).toFixed(1)}%) · HEDEF ${tl(hedef)} (+%6,5 ≈ 6.000 TL'de +390) · hacim ${x.hx.toFixed(1)}x · alici 15dk %${Math.round(x.a15*100)} 60dk %${Math.round(x.a60*100)} · 24s dibinden +${(x.dip*100).toFixed(1)}% · 30g tepeden ${(x.tepe*100).toFixed(0)}% · yol ${(x.yol/1e3).toFixed(0)}k$ / alis ${(x.bid3/1e3).toFixed(0)}k$${etiket === "NEREDEYSE" ? " · eksik: " + Object.entries(x.ok).filter(([, v]) => !v).map(([k]) => k).join(",") : ""}`); };
+  console.log(`TEMIZ TARAMA · ${saat} TR · ${U.length} coin · ${R.length} tam uyan · ${Y.length} 4/5`);
+  if(!R.length) console.log("TEMIZ YOK");
+  R.sort((a, b) => b.hx - a.hx).forEach(x => yaz("TEMIZ", x));
+  Y.filter(x => x.aday).sort((a, b) => b.hx - a.hx).slice(0, 4).forEach(x => yaz("NEREDEYSE", x));
+})();
