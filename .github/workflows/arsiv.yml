@@ -1,0 +1,20 @@
+# Duvar arsivi: oynak coinlerin emir defterini 30 sn'de bir kaydeder (sadece acik piyasa verisi, gizli anahtar kullanmaz). Kapatmak icin: Actions > arsiv > Disable workflow.
+name: arsiv
+on:
+  schedule:
+    - cron: "7 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      dk: { default: "345" }
+concurrency: { group: arsiv, cancel-in-progress: false }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node tools/arsiv.cjs
+        env: { DK: "${{ github.event.inputs.dk || '345' }}" }
