@@ -4,7 +4,7 @@
 //   akis  : 15dk taker alici >= %60 ve 60dk >= %55
 //   dipte : fiyat 24s dibinden en fazla +%6 yukarida YA DA 30g tepeden en az %25 asagida
 //   yol   : +%1..+%7 arasi satis toplami, -%3'e kadar alis toplaminin 1,0 katindan az (hedefe yol acik)
-//   duvar : fiyatin %0,3-%4 altinda en buyuk alis seviyesi var (stop onun altina)
+//   duvar : fiyatin %0,3-%3 altinda en buyuk alis seviyesi var (stop onun altina)
 // Cikti: "TEMIZ <COIN> giris ~X · stop Y · hedef Z · ..." (sadece sartlarin hepsini saglayanlar). Yoksa "TEMIZ YOK".
 const AV = require("../bot/av-cekirdek.js"), B = "https://data-api.binance.vision/api/v3";
 const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 400)); } return null; };
@@ -22,7 +22,7 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
     const a15 = al(15), a60 = al(60), hi30 = Math.max(f, ...D.map(k => +k[2])), dip = f/x.lo - 1, tepe = f/hi30 - 1;
     const bids = O.bids.map(([p, q]) => [+p, +p*+q]), asks = O.asks.map(([p, q]) => [+p, +p*+q]);
     const bid3 = bids.filter(([p]) => p >= f*0.97).reduce((a, [, v]) => a + v, 0), yol = asks.filter(([p]) => p > f*1.01 && p <= f*1.07).reduce((a, [, v]) => a + v, 0);
-    const aday = bids.filter(([p]) => p <= f*0.997 && p >= f*0.96).sort((a, c) => c[1] - a[1])[0];
+    const aday = bids.filter(([p]) => p <= f*0.997 && p >= f*0.97).sort((a, c) => c[1] - a[1])[0];
     const ok = { hacim:hx >= 2, akis:a15 >= 0.60 && a60 >= 0.55, dipte:dip <= 0.06 || tepe <= -0.25, yol:yol < bid3, duvar:!!aday };
     const n = Object.values(ok).filter(Boolean).length, k = TRY[x.b]/f;
     const row = { b:x.b, f, ftl:TRY[x.b], k, hx, a15, a60, dip, tepe, yol, bid3, aday, ok, n };
