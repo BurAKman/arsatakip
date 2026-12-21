@@ -50,8 +50,8 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
   U.push(...GL);
   const saat = new Date(Date.now() + 3*36e5).toISOString().slice(11, 16);
   const yaz = (etiket, x) => { const gir = x.ftl, hedef = gir*x.hk;
-    // stop: duvarin ve son 2 saatin dibinin altina %0,7 tampon (igne payi); yuvarlak rakamdan kac
-    let stop = Math.min(x.aday[0]*0.994, x.lo2*0.993)*x.k; const sp = 1 - stop/gir;
+    // stop: duvarin ve son 2 saatin dibinin altina %1,5 tampon (igne.cjs olcumu) (igne payi); yuvarlak rakamdan kac
+    let stop = Math.min(x.aday[0]*0.994, x.lo2*0.985)*x.k; const sp = 1 - stop/gir;
     if(sp > 0.035){ console.log(`${etiket === "TEMIZ" ? "ATLA" : "NEREDEYSE-ATLA"} ${x.b} · stop cok uzak (-%${(sp*100).toFixed(1)})`); return; }
     const kom = 0.003, netK = x.hk - 1 - kom, netZ = sp + kom; // komisyon dahil; kar zararin en az 1,2 kati degilse islem yok
     if(netK < netZ*1.2){ console.log(`${etiket === "TEMIZ" ? "ATLA" : "NEREDEYSE-ATLA"} ${x.b} · oran kotu (net kar %${(netK*100).toFixed(1)} / net zarar %${(netZ*100).toFixed(1)})`); return; }

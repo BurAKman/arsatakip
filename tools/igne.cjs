@@ -15,4 +15,6 @@ const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u)
   console.log(`IGNE ${c} (${kay}) ${(K.length/288).toFixed(1)} gun · 2s dibi ${n} kez kirildi · sahte ${sahte.length} (%${Math.round(sahte.length/n*100)}) · gercek ${gercek.length} · sahte igne derinligi: medyan %${q(sahte, .5)} · %75'i %${q(sahte, .75)} · %90'i %${q(sahte, .9)}`);
   console.log(`IGNE ${c} tampona gore ayakta kalan sahte igne: ` + [0.3, 0.7, 1, 1.5, 2, 2.5, 3].map(t => `%${t}: %${Math.round(sahte.filter(x => x < t).length/sahte.length*100)}`).join(" · "));
   console.log(`IGNE ${c} tampona gore gercek kirilimda stop calisan: ` + [0.7, 1, 1.5, 2, 3].map(t => `%${t}: %${Math.round(gercek.filter(x => x >= t).length/Math.max(1, gercek.length)*100)}`).join(" · "));
+  const kur = +((await J(`${B}/ticker/price?symbol=USDTTRY`))?.price || 0), lo = n => (Math.min(...K.slice(-n).map(k => k.l))*kur).toFixed(3), hi = n => (Math.max(...K.slice(-n).map(k => k.h))*kur).toFixed(3);
+  console.log(`IGNE ${c} SON (TL): fiyat ${(K[K.length - 1].c*kur).toFixed(3)} · dip 30dk ${lo(6)} · 60dk ${lo(12)} · 75dk ${lo(15)} · 120dk ${lo(24)} · tepe 60dk ${hi(12)} · 120dk ${hi(24)}`);
 } })();
