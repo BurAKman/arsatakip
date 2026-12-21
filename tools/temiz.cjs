@@ -28,6 +28,26 @@ const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(
     const row = { b:x.b, f, ftl:TRY[x.b], k, hx, a15, a60, dip, tepe, yol, bid3, aday, ok, n };
     if(n === 5) R.push(row); else if(n === 4) Y.push(row);
   }));
+  // GATE: Midas'ta olup Binance TL paritesi olmayan coinler (Burak 21 Ara: "firsat firsattir kacirmayalim")
+  const G = "https://api.gateio.ws/api/v4/spot", kur = TRY.USDT || +(await J(`${B}/ticker/price?symbol=USDTTRY`))?.price || 0;
+  const GT = (await J(`${G}/tickers`)) || [], GM = {}; for(const t of GT) GM[t.currency_pair] = t;
+  const GL = [...AV.MIDAS].filter(b => !TRY[b] && !AV.HARIC.test(b) && GM[b + "_USDT"] && +GM[b + "_USDT"].quote_volume >= 5e5);
+  for(let i = 0; i < GL.length; i += 5){ await Promise.all(GL.slice(i, i + 5).map(async b => {
+    const pr = b + "_USDT", t = GM[pr], f = +t.last;
+    const [H, D, O, TR] = await Promise.all([J(`${G}/candlesticks?currency_pair=${pr}&interval=1h&limit=26`), J(`${G}/candlesticks?currency_pair=${pr}&interval=1d&limit=31`), J(`${G}/order_book?currency_pair=${pr}&limit=100`), J(`${G}/trades?currency_pair=${pr}&limit=1000`)]);
+    if(!Array.isArray(H) || H.length < 26 || !Array.isArray(D) || !O?.bids || !Array.isArray(TR) || !f) return;
+    const son = +H[H.length - 1][1], ort = H.slice(-25, -1).reduce((a, k) => a + +k[1], 0)/24, hx = ort ? son/ort : 0, now = Date.now()/1e3;
+    const al = m => { const s = TR.filter(x => +x.create_time >= now - m*60); const q = s.reduce((a, x) => a + x.price*x.amount, 0); return q ? s.filter(x => x.side === "buy").reduce((a, x) => a + x.price*x.amount, 0)/q : 0; };
+    const a15 = al(15), a60 = al(60), hi30 = Math.max(f, ...D.map(k => +k[3])), dip = f/(+t.low_24h || f) - 1, tepe = f/hi30 - 1;
+    const bids = O.bids.map(([p, q]) => [+p, +p*+q]), asks = O.asks.map(([p, q]) => [+p, +p*+q]);
+    const bid3 = bids.filter(([p]) => p >= f*0.97).reduce((a, [, v]) => a + v, 0), yol = asks.filter(([p]) => p > f*1.005 && p <= f*1.045).reduce((a, [, v]) => a + v, 0);
+    const aday = bids.filter(([p]) => p <= f*0.997 && p >= f*0.986).sort((a, c) => c[1] - a[1])[0];
+    const ok = { hacim:hx >= 2, akis:a15 >= 0.60 && a60 >= 0.55, dipte:dip <= 0.06 || tepe <= -0.25, yol:yol < bid3, duvar:!!aday };
+    const n = Object.values(ok).filter(Boolean).length;
+    const row = { b:b + "(Gate)", f, ftl:f*kur, k:kur, hx, a15, a60, dip, tepe, yol, bid3, aday, ok, n };
+    if(n === 5) R.push(row); else if(n === 4) Y.push(row);
+  })); await new Promise(r => setTimeout(r, 300)); }
+  U.push(...GL);
   const saat = new Date(Date.now() + 3*36e5).toISOString().slice(11, 16);
   const yaz = (etiket, x) => { const stop = x.aday[0]*0.994*x.k, gir = x.ftl, hedef = gir*1.04;
     console.log(`${etiket} ${x.b} · giris ~${tl(gir)} TL · STOP ${tl(stop)} (alis duvari ${tl(x.aday[0]*x.k)} altı, ${((stop/gir - 1)*100).toFixed(1)}%) · HEDEF ${tl(hedef)} (+%4 · 10.000 TL'de +400 · 8.800 TL'de +350) · hacim ${x.hx.toFixed(1)}x · alici 15dk %${Math.round(x.a15*100)} 60dk %${Math.round(x.a60*100)} · 24s dibinden +${(x.dip*100).toFixed(1)}% · 30g tepeden ${(x.tepe*100).toFixed(0)}% · yol ${(x.yol/1e3).toFixed(0)}k$ / alis ${(x.bid3/1e3).toFixed(0)}k$${etiket === "NEREDEYSE" ? " · eksik: " + Object.entries(x.ok).filter(([, v]) => !v).map(([k]) => k).join(",") : ""}`); };
