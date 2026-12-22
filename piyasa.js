@@ -150,7 +150,7 @@ body.pc.trMod{--pcGez:0px}body.pc.trMod #pcGezgin{display:none!important}
 /* ---------- REHBER (22 Ara 2026): Claude ile elle yaptigimiz calisma duzeni ----------
    Tarama -> hikaye -> HABER KONTROLU (insan) -> AL emri -> emirler -> TUT / hedef / stop -> islem defteri.
    Kurallar: once emir satiri; kaliteli firsat yoksa nakitte bekle; tek pozisyon; kovalamak yok; stop asagi inmez; en az net kar ayardan. */
-const UZAK0 = { GALA:"19 Aralık: köprü hack'i, 3,5 milyar sahte coin basıldı", INIT:"16 Aralık'tan beri zinciri durmuş (22 Ara notu)", SKY:"Borsa uyarısı var (22 Ara notu)", O:"Kilit açılımı satışı, günde %26 düştü (22 Ara notu)" };
+const UZAK0 = { GALA:"19 Aralık: köprü hack'i, 3,5 milyar sahte coin basıldı", INIT:"16 Aralık'tan beri zinciri durmuş (22 Ara notu)", SKY:"Borsa uyarısı var (22 Ara notu)", CYS:"Köprü açığından 10 milyon sahte coin basıldı", O:"Kilit açılımı satışı, günde %26 düştü (22 Ara notu)" };
 T.ayar = LS.oku("trAyar", { kasa:0, min:400, risk:450, t:0 }); T.defter = LS.oku("trDefter", []); T.uzak = LS.oku("trUzak", {}); T.haber = LS.oku("trHaber", {}); T.pozS = LS.oku("trPozS", {}); T.tr = LS.oku("trTarama", null);
 const saatY = t => new Date(t + 3*3600e3).toISOString().slice(11, 16), once = t => { const d = Math.max(0, Math.round((Date.now() - t)/60000)); return d < 1 ? "şimdi" : d < 60 ? d + " dk önce" : Math.floor(d/60) + " sa önce"; };
 const tlN = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(Math.round(v)).toLocaleString("tr-TR") + " ₺", tlD = v => Math.round(v).toLocaleString("tr-TR") + " ₺";
