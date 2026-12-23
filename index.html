@@ -3356,6 +3356,7 @@ body.pc .hspTakS.gecti .hspTarih{border-color:rgba(255,90,99,.7);background:rgba
 body.pc .hspTakS.yakin .hspTarih{border-color:rgba(232,182,97,.7);background:rgba(232,182,97,.12)}body.pc .hspTakS.yakin em{color:#E8B661}
 body.pc .hspTakS.yakin .hspTarih b{color:#F3D29A}
 </style>
+<link rel="stylesheet" href="gorunum.css?v=1">
 </head>
 <body>
 <div class="wrap" id="app"><div class="baAcilis"><img src="logo.png?v=a1" alt=""></div></div>
@@ -14245,9 +14246,9 @@ function ilanCizTuval(){
   const O = IL_ORAN[ILAN.D.oran], W = O.W, Hc = O.H;
   cv.width = W; cv.height = Hc; const x = cv.getContext("2d");
   if(!ILAN.V.zemin || !ILAN.V.veri || ILAN.dokun){
-    x.fillStyle = "#0B2A20"; x.fillRect(0, 0, W, Hc);
+    x.fillStyle = "#EDE9DD"; x.fillRect(0, 0, W, Hc);
     if(ILAN.V.zemin){ const Y = ilanHamYerlesim(W, Hc), im = ILAN.V.zemin; x.drawImage(im, Y.dx, Y.dy, im.naturalWidth*Y.k, im.naturalHeight*Y.k); }
-    else { x.fillStyle = "rgba(255,255,255,.7)"; x.font = `600 40px ${IL_FONT.serit}`; x.textAlign = "center"; x.fillText("Zemin görseli yükle", W/2, Hc/2); }
+    else { x.fillStyle = "#6B675B"; x.font = "600 44px Archivo, Arial"; x.textAlign = "center"; x.fillText("Google Earth görüntüsünü yükle", W/2, Hc/2); x.font = "400 32px Archivo, Arial"; x.fillText("Parselin çizgisi üstünde dursun", W/2, Hc/2 + 54); }
     return; }
   const D = ILAN.D; D.der = D.der || {};
   if(!D.der[D.oran]) D.der[D.oran] = ilDerVarsayilan(ILAN.V.veri, D.oran, ilYakinAcik(D));
@@ -16525,7 +16526,7 @@ function editorCiz(){
   const E = m => [ ox + (m[0]-minX)*s, oy + (maxY-m[1])*s ];
   PARCA.ekran = { s, ox, oy, minX, maxY, E, ters: q => [ minX + (q[0]-ox)/s, maxY - (q[1]-oy)/s ] };
   const x = c.getContext("2d"); x.setTransform(dpr,0,0,dpr,0,0);
-  x.fillStyle = "#FFFFFF"; x.fillRect(0,0,W,H);
+  x.fillStyle = "#EDE9DD"; x.fillRect(0,0,W,H);
   const yol = pts => { x.beginPath(); pts.forEach((k,i)=>{ const e = E(k); i ? x.lineTo(e[0],e[1]) : x.moveTo(e[0],e[1]); }); x.closePath(); };
   // resmi yollar
   (yer.resmiler||[]).forEach(r=>{ yol(r.resmiYol); x.fillStyle = "#ECECEA"; x.fill();
@@ -20585,7 +20586,7 @@ function pcHeroKur(c){
 const PC_UYDU = {};
 async function pcUyduCiz(cv, p){
   const H = (typeof ekHalka === "function" ? ekHalka(p.geojson) : []); const W = 520, Hh = 260; cv.width = W*2; cv.height = Hh*2; const x = cv.getContext("2d"); x.scale(2, 2);
-  x.fillStyle = "#0b0c0e"; x.fillRect(0, 0, W, Hh);
+  x.fillStyle = "#EDE9DD"; x.fillRect(0, 0, W, Hh);
   if(H.length < 3){ x.fillStyle = "#6E6C73"; x.font = "13px Inter, Arial"; x.textAlign = "center"; x.fillText("Sınır çizimi yok", W/2, Hh/2); return; }
   const lon2x = (l, z) => (l + 180)/360*256*2**z, lat2y = (b, z) => { const r = b*Math.PI/180; return (1 - Math.log(Math.tan(r) + 1/Math.cos(r))/Math.PI)/2*256*2**z; };
   const lo = H.map(h => h.lng), la = H.map(h => h.lat); let z = 19;
@@ -20600,16 +20601,13 @@ async function pcUyduCiz(cv, p){
   const resimler = PC_UYDU[anahtar] || (PC_UYDU[anahtar] = Promise.all(kare.map(([tx, ty]) => new Promise(ok => { const im = new Image(); im.crossOrigin = "anonymous";
     im.onload = () => ok({ im, tx, ty }); im.onerror = () => ok(null); im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`; }))));
   const L = await resimler; if(!document.body.contains(cv)) return;
-  x.filter = "saturate(.75) brightness(.8) contrast(1.15)";
+  x.filter = "none";
   L.forEach(o => o && x.drawImage(o.im, (o.tx*256 - ox)*k, (o.ty*256 - oy)*k, 256*k + .5, 256*k + .5)); x.filter = "none";
   // karart + soguk ton: tasarimdaki gece havasi
-  x.fillStyle = "rgba(6,10,16,.38)"; x.fillRect(0, 0, W, Hh);
-  const g = x.createRadialGradient(W/2, Hh/2, 40, W/2, Hh/2, W*.7); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.55)"); x.fillStyle = g; x.fillRect(0, 0, W, Hh);
   const P = H.map(h => [(lon2x(h.lng, z) - ox)*k, (lat2y(h.lat, z) - oy)*k]);
   const yol = () => { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); };
-  yol(); x.fillStyle = "rgba(255,40,50,.26)"; x.fill();
-  x.save(); x.shadowColor = "rgba(255,30,40,1)"; x.shadowBlur = 22; x.strokeStyle = "#FF3B46"; x.lineWidth = 3; yol(); x.stroke(); x.shadowBlur = 8; x.stroke(); x.restore();
-  x.fillStyle = "#FFD6D8"; P.forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 2.2, 0, 7); x.fill(); });
+  yol(); x.fillStyle = "rgba(216,56,74,.28)"; x.fill();
+  x.strokeStyle = "#D8384A"; x.lineWidth = 3; x.lineJoin = "round"; yol(); x.stroke();
 }
 
 // Ctrl+K: arama kutusuna odaklan
@@ -22294,7 +22292,9 @@ if("serviceWorker" in navigator){
 </script>
 <script src="ihale.js?v=1"></script>
 <script src="emsal.js?v=3"></script>
-<script src="parsel-dosya.js?v=2"></script>
+<script src="parsel-dosya.js?v=4"></script>
+<script src="afis-stil.js?v=1"></script>
+<script src="gorunum.js?v=1"></script>
 <script src="hikaye-cekirdek.js?v=1"></script>
 <script src="piyasa.js?v=12"></script>
 </body>

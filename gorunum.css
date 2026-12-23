@@ -1,0 +1,135 @@
+/* Arsa Takip yeni gorunum (Aralik 2026). Eski kurallarin ustune gelir, body.yeni ile acilir. Cap kagit ustunde durur: zemin grafit, cizim kagidi krem. */
+@font-face{font-family:Archivo;src:url(yazi/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
+@font-face{font-family:Archivo;src:url(yazi/archivo-ext.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+html body.yeni[data-tema]{--y-zemin:#141618;--y-yuz:#1B1E21;--y-yuz2:#23272B;--y-cizgi:#2B2F34;--y-yazi:#ECECE9;--y-yazi2:#A7ADB4;--y-yazi3:#858C94;--y-ana:#D8384A;--y-ana2:#E8495B;--y-kagit:#EDE9DD;--y-yesil:#BFD3A6;
+  --ink:#ECECE9;--ink-2:#A7ADB4;--ink-3:#8A9198;--gold:#E8495B;--gold-soft:rgba(216,56,74,.14);--koz:#D8384A;--metal:#8A9198;--metal2:#5B6167;--cizgi:#2B2F34;--cizgi-2:#3A4046;--line:#3A4046;--cam:#1E2225;--cam-2:#262A2F;--green:#8CC79A;--red:#F0707E;--r:9px;
+  --pc-yazi:#ECECE9;--pc-yazi2:#A7ADB4;--pc-yazi3:#8A9198;--pc-altin:#D8384A;--pc-altin2:#F0707E;--pc-cizgi:#2B2F34;--pc-cizgi2:#3A4046;--pc-cam:#1B1E21;--pc-ana:#D8384A;--k-kirmizi:#D8384A;--k-kirmizi2:#F0707E;--k-yazi2:#A7ADB4;--k-cizgi:#2B2F34;--k-cizgi2:#363B41;
+  font-family:Archivo,system-ui,sans-serif!important;background:#141618!important;background-image:none!important;color:#ECECE9;-webkit-font-smoothing:antialiased}
+body.yeni .mono,body.yeni .pcTarih,body.yeni .pcGun{font-family:Archivo,system-ui,sans-serif!important;font-variant-numeric:tabular-nums}
+body.yeni *{text-shadow:none!important}
+body.yeni button,body.yeni input,body.yeni select,body.yeni textarea{font-family:Archivo,system-ui,sans-serif!important}
+body.yeni :focus-visible{outline:2px solid #F0707E!important;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){body.yeni *{transition:none!important;animation-duration:.01ms!important}}
+
+/* ortak: kart, tus, giris, baslik */
+html body.yeni[data-tema] #app .card,html body.yeni[data-tema] .card,html body.yeni[data-tema] .grp,html body.yeni[data-tema] .empty,html body.yeni[data-tema] .pcBox,html body.yeni[data-tema] .pcK,html body.yeni[data-tema] .dosya{background:#1B1E21!important;background-image:none!important;border:1px solid #2B2F34!important;border-left:1px solid #2B2F34!important;border-radius:9px!important;box-shadow:none!important;backdrop-filter:none!important}
+html body.yeni[data-tema] .card::before,html body.yeni[data-tema] .card::after,html body.yeni[data-tema] .pcK::before,html body.yeni[data-tema] .pcBox>header b::before{display:none!important}
+html body.yeni[data-tema] h3,html body.yeni[data-tema] .top h1,html body.yeni[data-tema] .bolum b,html body.yeni[data-tema] .pcBox>header b,html body.yeni[data-tema] .pcAracBaslik{font-family:Archivo,sans-serif!important;text-transform:none!important;letter-spacing:0!important;color:#ECECE9!important;font-weight:650!important}
+html body.yeni[data-tema] h3{font-size:17px!important}
+html body.yeni[data-tema] #app .bolum b,html body.yeni[data-tema] .bolum b{font-size:17px!important}
+html body.yeni[data-tema] #app .card .bolum .rz,html body.yeni[data-tema] .bolum .rz{display:none!important}
+html body.yeni[data-tema] #app .card .bolum .sayi,html body.yeni[data-tema] .sayi,html body.yeni[data-tema] .say{background:#262A2F!important;border:0!important;color:#C9CDD1!important;border-radius:6px!important;font-size:12.5px!important}
+html body.yeni[data-tema] label,html body.yeni[data-tema] .pcTablo th,html body.yeni[data-tema] .pcK span,html body.yeni[data-tema] .pcTur,html body.yeni[data-tema] .field>label{text-transform:none!important;letter-spacing:0!important;font-size:13px!important;color:#A7ADB4!important;font-weight:500!important;font-family:Archivo,sans-serif!important}
+html body.yeni[data-tema] input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),html body.yeni[data-tema] select,html body.yeni[data-tema] textarea{background:#111315!important;background-image:none!important;border:1px solid #363B41!important;border-radius:7px!important;box-shadow:none!important;color:#ECECE9!important;font-size:14.5px!important}
+html body.yeni[data-tema] input:not([type=range]):not([type=checkbox]):not([type=radio]):focus,html body.yeni[data-tema] select:focus,html body.yeni[data-tema] textarea:focus{border-color:#D8384A!important;box-shadow:0 0 0 3px rgba(216,56,74,.2)!important}
+html body.yeni[data-tema] #app .btn,html body.yeni[data-tema] .btn,html body.yeni[data-tema] .acts>*{text-transform:none!important;letter-spacing:0!important;font-weight:600!important;font-size:14.5px!important;border-radius:8px!important;box-shadow:none!important;background:#262A2F!important;background-image:none!important;border:1px solid #363B41!important;color:#ECECE9!important;transition:background .12s}
+html body.yeni[data-tema] #app .btn:hover,html body.yeni[data-tema] .btn:hover,html body.yeni[data-tema] .acts>*:hover{background:#30353B!important;filter:none!important}
+html body.yeni[data-tema] #app .btn.yAna,html body.yeni[data-tema] .btn.yAna,html body.yeni[data-tema] .acts .pri,html body.yeni[data-tema] #pdAc,html body.yeni[data-tema] .fab,html body.yeni[data-tema] .sheet .btn:not(.ghost):not(.danger),html body.yeni[data-tema] .modal .btn:not(.ghost):not(.danger),html body.yeni[data-tema] .pcModalAlt .btn:not(.ghost){background:#D8384A!important;border-color:#D8384A!important;color:#fff!important}
+html body.yeni[data-tema] #app .btn.yAna:hover,html body.yeni[data-tema] .acts .pri:hover,html body.yeni[data-tema] #pdAc:hover{background:#E8495B!important}
+html body.yeni[data-tema] .btn.danger{background:transparent!important;border-color:#6b2a33!important;color:#F0707E!important}
+html body.yeni[data-tema] .pill{border-radius:7px!important;text-transform:none!important;letter-spacing:0!important;background:#262A2F!important;border:1px solid #363B41!important;color:#D5D8DB!important;box-shadow:none!important;font-weight:550!important}
+html body.yeni[data-tema] .pill.on,html body.yeni[data-tema] .pill.gold{background:#D8384A!important;border-color:#D8384A!important;color:#fff!important}
+html body.yeni[data-tema] .kv{border-color:#262A2F!important}html body.yeni[data-tema] .kv b.mono,html body.yeni[data-tema] .pcKv b.mono{background:none!important;color:#ECECE9!important;-webkit-text-fill-color:#ECECE9;font-weight:600}
+html body.yeni[data-tema] .ipuc{color:#A7ADB4!important;line-height:1.55}
+html body.yeni[data-tema] .sekmeler{background:#1E2225!important;border:0!important;border-radius:8px!important;box-shadow:none!important}html body.yeni[data-tema] .sekmeler .sek{text-transform:none!important;letter-spacing:0!important;border-radius:6px!important;background:none!important;color:#A7ADB4!important;box-shadow:none!important}html body.yeni[data-tema] .sekmeler .sek.aktif{background:#33393E!important;color:#fff!important}
+body.yeni .toast{background:#ECECE9!important;color:#1b1d1f!important;border:0!important;border-radius:8px!important;box-shadow:0 8px 28px rgba(0,0,0,.45)!important;font-weight:550}
+body.yeni #capEditor,body.yeni .capKagit{background:var(--y-kagit)!important;border-radius:9px!important}
+
+/* parsel sekli */
+.ySilo{width:42px;height:42px;flex:0 0 42px;display:block}.ySilo polygon{fill:#3A4046!important;stroke:#858C94!important;stroke-width:1!important;stroke-linejoin:round}.on>.ySilo polygon,.ySilo.on polygon{fill:#D8384A!important;stroke:#FF9AA5!important}
+.ySat{display:grid!important;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;width:100%;min-height:60px;padding:7px 18px!important;border-radius:0!important;text-align:left;color:inherit;background:none;border:0;box-shadow:none!important;font-size:14px!important;cursor:pointer}
+.ySat:hover{background:#1B1E21!important}.ySat.on{background:#212529!important}.ySat b{display:block;font-size:16px;font-weight:650;font-stretch:88%;color:#ECECE9;line-height:1.25}.ySat span{display:block;color:#A7ADB4;font-size:13px}.ySat em{font-style:normal;color:#B9BEC3;font-variant-numeric:tabular-nums;font-size:13px;text-align:right}.ySat em i{display:block;font-style:normal;color:#BFD3A6;font-size:12px}
+.yIl{padding:16px 18px 5px;color:#858C94;font-size:13px;font-weight:600}
+
+/* ---------- PC iskelet ---------- */
+html body.pc.yeni[data-tema]{--pcGez:292px;--pcSol:calc(76px + var(--pcGez));--pcSag:0px;--pcUst:112px;--pcAppH:calc(100vh - var(--pcUst))}
+html body.pc.yeni.pcAltVar[data-tema]{--pcUst:200px}html body.pc.yeni.pcGezKapali[data-tema]{--pcGez:0px}
+body.pc.yeni,body.pc.yeni #app{background:#141618!important}
+body.pc.yeni #pcDagUst,body.pc.yeni .pcGezDag,body.pc.yeni #pcOz,body.pc.yeni #pcOzAc,body.pc.yeni #pcDurum,body.pc.yeni .pcAcik,body.pc.yeni .pcKomutSag,body.pc.yeni .pcAnaTus,body.pc.yeni .pcYol,body.pc.yeni .pcBaslikSatir>svg{display:none!important}
+body.pc.yeni #pcMenuCubuk{height:52px!important;background:#141618!important;border-bottom:1px solid #26292D!important;box-shadow:none!important;padding:0 18px 0 20px;overflow:visible}
+body.pc.yeni.pcExe #pcMenuCubuk{padding-right:160px}
+body.pc.yeni .pcLogo{border:0;height:auto;margin:0 16px 0 0;padding:0}body.pc.yeni .pcLogoIm,body.pc.yeni .pcLogo small{display:none!important}body.pc.yeni .pcLogo b{font:700 17px Archivo!important;font-stretch:110%!important;letter-spacing:0!important;color:#fff!important;text-transform:none!important}
+body.pc.yeni .pcMenuler button{height:34px!important;border-radius:7px!important;color:#A7ADB4!important;font-size:14px!important;padding:0 11px!important}body.pc.yeni .pcMenuler button svg{display:none}body.pc.yeni .pcMenuler button:hover,body.pc.yeni .pcMenuler button.on{background:#23272B!important;color:#fff!important}
+body.pc.yeni .pcKisi{background:none!important;border:0!important;font-size:14px!important;color:#C9CDD1!important}body.pc.yeni .pcKisi svg{display:none}
+body.pc.yeni #pcKomut{top:9px!important;left:50%!important;right:auto!important;transform:translateX(-50%);height:34px!important;width:440px;padding:0!important;background:none!important;border:0!important;z-index:61!important;backdrop-filter:none!important;gap:8px}
+body.pc.yeni .pcGeri{display:none}body.pc.yeni .pcAraKutu{width:100%!important;height:34px!important;background:#111315!important;border:1px solid #30343A!important;border-radius:7px!important;box-shadow:none!important}html body.pc.yeni[data-tema] #pcAra{background:none!important;border:0!important;box-shadow:none!important;font-size:14px!important}
+body.pc.yeni #pcAraSonuc,body.pc.yeni .pcAcilir,body.pc.yeni .pcModal,body.pc.yeni #pcKart{background:#1E2225!important;border:1px solid #363B41!important;border-radius:9px!important;backdrop-filter:none!important;box-shadow:0 18px 44px rgba(0,0,0,.5)!important}body.pc.yeni #pcAraSonuc:empty{display:none}
+body.pc.yeni .pcAcilir button{font-size:14px!important;padding:8px 12px!important}body.pc.yeni .pcAcilir button:hover:not(:disabled),body.pc.yeni #pcAraSonuc button:hover,body.pc.yeni #pcAraSonuc button:first-child{background:#2F343A!important}body.pc.yeni .pcSMB{text-transform:none!important;letter-spacing:0!important;font-size:13px!important}
+body.pc.yeni .pcKbd{background:none!important;border:0!important;color:#858C94!important;font:500 12.5px Archivo!important;box-shadow:none!important}
+body.pc.yeni #pcRay{top:52px!important;bottom:0!important;left:0!important;width:76px!important;background:#141618!important;border:0!important;border-right:1px solid #26292D!important;border-radius:0!important;box-shadow:none!important;padding:8px 0!important;gap:2px!important;margin:0!important}
+body.pc.yeni #pcRay button{width:100%!important;height:62px!important;border-radius:0!important;display:grid!important;place-items:center;align-content:center;gap:5px;color:#9BA1A8!important;background:none!important;box-shadow:none!important;border:0!important;border-left:3px solid transparent!important;padding:0!important}
+body.pc.yeni #pcRay button::before,body.pc.yeni #pcRay button::after{display:none!important}body.pc.yeni #pcRay button svg{width:21px!important;height:21px!important;color:inherit!important;filter:none!important}body.pc.yeni #pcRay button span{font-size:12px!important;font-weight:500!important;color:inherit!important;letter-spacing:0!important}
+body.pc.yeni #pcRay button:hover{color:#fff!important;background:#1B1E21!important}body.pc.yeni #pcRay button.on{color:#fff!important;background:#1B1E21!important;border-left-color:#D8384A!important}
+body.pc.yeni #pcRozet{top:7px!important;right:13px!important;background:#D8384A!important;box-shadow:none!important}
+body.pc.yeni #pcGezgin{left:76px!important;top:52px!important;bottom:0!important;background:#141618!important;border:0!important;border-right:1px solid #26292D!important;border-radius:0!important;box-shadow:none!important;margin:0!important;width:var(--pcGez)!important}
+body.pc.yeni #pcGezgin .pcPbas{height:62px!important;flex:0 0 62px!important;padding:0 14px 0 18px!important;background:none!important;border:0!important}body.pc.yeni #pcGezgin .pcPbas b{font:650 18px Archivo!important;letter-spacing:0!important;color:#ECECE9!important;text-transform:none!important}
+body.pc.yeni .yEkle{height:34px!important;width:auto!important;padding:0 13px!important;border-radius:7px!important;background:#D8384A!important;color:#fff!important;font:600 14px Archivo!important}body.pc.yeni .yEkle:hover{background:#E8495B!important}
+body.pc.yeni .pcFiltre{padding:0 18px 10px!important;gap:4px!important}body.pc.yeni .pcFiltre span{border:0!important;background:none!important;box-shadow:none!important;border-radius:6px!important;padding:4px 9px!important;font-size:13px!important;color:#A7ADB4!important}body.pc.yeni .pcFiltre span.on{background:#2B2F34!important;color:#fff!important}
+body.pc.yeni .pcGezAra{display:none}body.pc.yeni .pcAgac{padding:0 0 20px!important}
+body.pc.yeni #pcSekmeler{top:52px!important;height:auto!important;left:var(--pcSol)!important;right:0!important;background:none!important;border:0!important;box-shadow:none!important;padding:16px 26px 0!important;overflow:visible!important;margin:0!important}
+body.pc.yeni .pcBaslikSatir{display:flex!important;align-items:flex-end!important;gap:16px!important;width:100%;height:44px;padding:0!important}body.pc.yeni .pcBaslikSatir h1{margin:0!important;font:700 34px/1 Archivo!important;font-stretch:84%!important;letter-spacing:0!important;color:#fff!important;background:none!important;-webkit-text-fill-color:#fff}
+body.pc.yeni .yKun{color:#A7ADB4;font-size:14px;line-height:1.35}body.pc.yeni .yKun b{color:#ECECE9;font-weight:600}body.pc.yeni .pcBaslikTus{margin-left:auto}body.pc.yeni .pcBaslikTus button{background:#D8384A!important;border:0!important;border-radius:7px!important;box-shadow:none!important;color:#fff!important;font:600 14px Archivo!important;text-transform:none!important;letter-spacing:0!important;padding:9px 14px!important}
+body.pc.yeni #pcAltSekme{top:122px!important;left:var(--pcSol)!important;right:0!important;height:66px!important;background:none!important;border:0!important;box-shadow:none!important;padding:0 26px!important;margin:0!important;border-radius:0!important}
+.yAdim{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;border:1px solid #2B2F34;border-radius:9px;overflow:hidden}.yAdim button{padding:9px 16px;border:0;border-right:1px solid #2B2F34;background:none;color:#8F959C;text-align:left;cursor:pointer;min-width:0}.yAdim button:last-child{border:0}.yAdim b{display:block!important;padding:0!important;color:#C9CDD1!important;font-weight:600!important;font-size:15px!important;line-height:1.35}.yAdim span{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.yAdim .tm b::after{content:"✓"!important;position:static!important;color:#8CC79A;margin-left:7px;background:none!important;box-shadow:none!important;height:auto!important}.yAdim button:hover{background:#1B1E21}.yAdim button.on{background:#D8384A;color:#FFE3E6}.yAdim button.on b{color:#fff!important}.yAdim button.on.tm b::after{color:#fff}
+body.pc.yeni #app.wrap{top:var(--pcUst)!important;left:var(--pcSol)!important;right:0!important;bottom:0!important;padding:14px 26px 30px!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+body.pc.yeni .pcSag.pcArac{background:#1B1E21!important;border:1px solid #2B2F34!important;border-radius:9px!important;box-shadow:none!important;grid-template-columns:78px minmax(0,1fr)!important}
+body.pc.yeni .pcAracCubuk{background:none!important;padding:0!important;gap:0!important;border-right:1px solid #2B2F34!important}body.pc.yeni .pcAracCubuk button{border-radius:0!important;padding:12px 4px 10px!important;color:#9BA1A8!important;background:none!important;box-shadow:none!important;border:0!important;border-left:3px solid transparent!important}body.pc.yeni .pcAracCubuk button span{font-size:11.5px!important;max-width:70px!important}body.pc.yeni .pcAracCubuk button:hover{background:#23272B!important;color:#fff!important}body.pc.yeni .pcAracCubuk button.on{background:#23272B!important;color:#fff!important;border-left-color:#D8384A!important}
+body.pc.yeni .pcAracBaslik{font-size:18px!important;padding:16px 18px 12px!important;border:0!important}
+html body.pc.yeni[data-tema] .pcAracIcerik .card,html body.pc.yeni[data-tema] .pcAracAlt .card{background:none!important;border:0!important;padding:0!important}body.pc.yeni .pcAracAlt{background:none!important;border-top:1px solid #2B2F34!important}
+body.pc.yeni .pcPane-capAyar .pcSol .card{background:#1B1E21!important;background-image:none!important;padding:12px!important}
+body.pc.yeni .pcAnahtar{display:none!important}
+body.pc.yeni .pcKutular>*,body.pc.yeni .pcHeroAlt>*{background:#23272B!important;background-image:none!important;border:1px solid #30353B!important;border-radius:8px!important;box-shadow:none!important}body.pc.yeni .pcKutular>*:hover,body.pc.yeni .pcHeroAlt>*:hover{background:#2F343A!important}
+body.pc.yeni .pcHeroUydu{border:0!important;border-radius:9px!important;background:var(--y-kagit)!important;box-shadow:none!important}body.pc.yeni .pcHeroSol>div:nth-child(2){border:0!important;padding:0!important;font-stretch:88%}
+body.pc.yeni .pcHero{background:none!important;border:0!important;box-shadow:none!important;padding:4px 0 6px!important}body.pc.yeni .pcHero h2{font-size:24px!important;font-weight:650!important}
+body.pc.yeni .pcK b{font-size:26px!important;font-weight:680!important;font-stretch:88%}body.pc.yeni .pcBox>header{background:none!important;border:0!important;padding:16px 18px 6px!important}body.pc.yeni .pcBox>header b{font-size:17px!important}
+body.pc.yeni .pcTablo tbody tr:hover{background:#212529!important}body.pc.yeni .pcTablo{font-size:14.5px!important}body.pc.yeni .pcTablo td small{font-size:13px!important}
+body.pc.yeni .pcDurum{border:0!important;background:#262A2F!important;border-radius:6px!important;font-size:12.5px!important}body.pc.yeni .pcDurum.on{background:#29372c!important;color:#A9D8B4!important}
+body.pc.yeni .leaflet-container,body.pc.yeni .pcPane-harita #map{border:0!important;border-radius:9px!important}
+
+/* ---------- telefon ---------- */
+html body.yeni:not(.pc)[data-tema]{padding-bottom:76px}
+body.yeni:not(.pc)::before,body.yeni:not(.pc)::after{display:none!important}
+body.yeni:not(.pc) #maskot{display:none!important}
+body.yeni:not(.pc) .top{background:#141618!important;border:0!important;box-shadow:none!important;align-items:center!important}
+html body.yeni:not(.pc)[data-tema] .top h1{font-size:25px!important;font-weight:700!important;font-stretch:86%!important}
+body.yeni:not(.pc) .top .geri{background:#1E2225!important;border:1px solid #2B2F34!important;border-radius:8px!important;box-shadow:none!important;color:#ECECE9!important}body.yeni:not(.pc) .top .geri svg{stroke:#ECECE9!important}
+html body.yeni:not(.pc)[data-tema] #app .btn,html body.yeni:not(.pc)[data-tema] .acts>*{min-height:46px}
+.yNav{position:fixed;left:0;right:0;bottom:0;height:calc(66px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:none;grid-template-columns:repeat(4,1fr);background:#181B1E;border-top:1px solid #2B2F34;z-index:500}
+body.yeni:not(.pc) .yNav.ac{display:grid}.yNav button{display:grid;place-items:center;align-content:center;gap:4px;background:none;border:0;color:#9BA1A8;font:500 12.5px Archivo;position:relative}.yNav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.yNav .on{color:#fff}.yNav .on svg{color:#E8495B}
+body.yeni:not(.pc) .fab{bottom:84px!important}
+body.yeni:not(.pc) .ySat{min-height:72px;padding:10px 4px!important;border-bottom:1px solid #202327}body.yeni:not(.pc) .ySat b{font-size:18px}body.yeni:not(.pc) .ySat span,body.yeni:not(.pc) .ySat em{font-size:14px}
+body.yeni:not(.pc) .yAdim{margin:2px 0 14px}body.yeni:not(.pc) .yAdim button{padding:11px 2px;text-align:center}body.yeni:not(.pc) .yAdim b{font-size:13.5px!important}body.yeni:not(.pc) .yAdim span,body.yeni:not(.pc) .yAdim .tm b::after{display:none!important}
+.yBas{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}.yBas h1{margin:0;font:700 28px/1.1 Archivo;font-stretch:86%}.yBas button{height:42px;padding:0 15px;border:0;border-radius:8px;background:#D8384A;color:#fff;font:600 15px Archivo}
+.yAra{width:100%;height:44px;margin-bottom:8px}
+/* fiyat adimi: ayni sayfanin fiyat kartlari */
+#app.yFiyat .yKayitK,#app:not(.yFiyat) .yFiyatK{display:none!important}
+
+/* ---------- ikinci el ---------- */
+body.yeni #app *,body.yeni .pcKabuk *,body.yeni .modal *,body.yeni .hspModal *{text-transform:none!important;letter-spacing:0!important}
+html body.pc.yeni[data-tema]{--pcUst:116px!important}html body.pc.yeni.pcAltVar[data-tema]{--pcUst:206px!important}
+body.pc.yeni.pcAltVar #app.wrap{top:206px!important}
+body.pc.yeni .pcLogo{border:0!important;padding-right:0!important}body.pc.yeni .pcLogo::after,body.pc.yeni .pcLogo i{display:none!important}
+html body.pc.yeni[data-tema] #app input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),html body.pc.yeni[data-tema] #app select,html body.pc.yeni[data-tema] #app textarea{background:#111315!important;border:1px solid #363B41!important;border-radius:7px!important;box-shadow:none!important}
+body.pc.yeni .pcHeroSol>div:nth-child(-n+2){display:none!important}body.pc.yeni .pcHeroUydu{min-height:190px!important}
+body.pc.yeni #app[data-ekran="ilan"] .ilSahne canvas{border-radius:9px}
+body.pc.yeni #app [style*="box-shadow"]{box-shadow:none!important}
+/* cap ozet kutulari */
+html body.yeni[data-tema] #app .capOz>div,html body.yeni[data-tema] #app .ekEmsalOzet div{background:#23272B!important;border:0!important;border-radius:7px!important;box-shadow:none!important}
+/* zaman cizelgesi */
+html body.yeni[data-tema] .ekZ::before{background:#363B41!important}html body.yeni[data-tema] .ekZ::after{background:#D8384A!important;box-shadow:none!important}html body.yeni[data-tema] .ekZ i{border-color:#363B41!important}
+/* ozet ve takvim */
+html body.yeni[data-tema] #app :is(.hspSat,.hspSatir,.hspSekme,.hspTS,.hspTakS,.hspBilgi,.hspAlan,.pcYakListe button,.pcHizli button,.pcHesapKutu,.pcOzet,.hspKpi>*,.hspTakvim,.hspListe,.hspGrup){background-image:none!important;box-shadow:none!important}
+html body.yeni[data-tema] #app :is(.hspSat,.hspSatir,.hspSekme){background:#23272B!important;border:1px solid #2F343A!important;border-radius:8px!important}
+html body.yeni[data-tema] #app :is(.hspSat,.hspSatir)::before,html body.yeni[data-tema] #app :is(.hspSat,.hspSatir)::after{box-shadow:none!important}
+html body.yeni[data-tema] #app .hspSekme.on,html body.yeni[data-tema] #app .hspSekme.aktif{border-color:#D8384A!important;background:#2B2226!important}
+html body.yeni[data-tema] #app .hspTakvim{background:#1B1E21!important}html body.yeni[data-tema] #app .hspTarih,html body.yeni[data-tema] #app .hspTsT{background:#2B2F34!important;border:0!important;border-radius:7px!important;box-shadow:none!important}
+html body.yeni[data-tema] #app .pcYakListe button{background:#23272B!important;border:0!important}
+/* telefon menusu */
+body.yeni:not(.pc) .vitrin{gap:0!important;border:1px solid #2B2F34;border-radius:9px;background:#1B1E21;overflow:hidden}
+body.yeni:not(.pc) .logo .mark{display:none!important}body.yeni:not(.pc) .logo b{font:700 26px Archivo!important;color:#fff!important;background:none!important;-webkit-text-fill-color:#fff!important;filter:none!important}body.yeni:not(.pc) .logo span,body.yeni:not(.pc) .surumRozet{display:none!important}
+html body.yeni:not(.pc)[data-tema] .ibtn{background:#1E2225!important;border:1px solid #2B2F34!important;border-radius:8px!important;box-shadow:none!important}html body.yeni:not(.pc)[data-tema] .ibtn svg{stroke:#ECECE9!important}
+.yMenu{display:grid;margin-top:8px;border:1px solid #2B2F34;border-radius:9px;background:#1B1E21;overflow:hidden}.yMenu button{display:grid;grid-template-columns:26px 1fr auto;gap:14px;align-items:center;min-height:62px;padding:10px 16px;background:none;border:0;border-bottom:1px solid #262A2F;color:#ECECE9;text-align:left;font:600 16px Archivo}.yMenu button:last-child{border:0}.yMenu small{display:block;color:#A7ADB4;font-size:13px;font-weight:400;margin-top:1px}.yMenu svg{width:22px;height:22px;fill:none;stroke:#A7ADB4;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.yMenu em{font-style:normal;background:#D8384A;border-radius:6px;padding:2px 8px;font-size:13px}.yMenu em:empty{display:none}
+/* is adimlari zaten goturuyor: telefonda ayni yere giden tuslar */
+body.yeni:not(.pc) #app[data-ekran="parsel"] :is(button[onclick^="go('sunum'"],button[onclick^="go('ilan'"],button[onclick^="go('parcalar'"],button[onclick^="go('capAyar'"],button[onclick^="go('belgeler'"]){display:none!important}
+html body.pc.yeni[data-tema] #app .pcAracIcerik .card,html body.pc.yeni[data-tema] #app .pcAracAlt .card{background:none!important;border:0!important;padding:0!important;border-radius:0!important}
+html body.pc.yeni[data-tema] #app .pcAracIcerik .btn+.ipuc{margin-top:10px}
