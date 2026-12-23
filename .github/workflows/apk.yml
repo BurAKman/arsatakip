@@ -1,0 +1,19 @@
+name: apk
+on: { workflow_dispatch: { inputs: { uygulama: { default: arsa } } } }
+jobs:
+  yap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.11.1 }
+      - run: cd "android/${{ inputs.uygulama }}" && gradle --no-daemon :app:assembleRelease
+      # imzasiz cikar; imza anahtari bu depoya hic girmez
+      - run: |
+          mkdir cikti; B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $B/zipalign -p -f 4 android/${{ inputs.uygulama }}/app/build/outputs/apk/release/app-release-unsigned.apk cikti/imzasiz.apk
+          cp $B/lib/apksigner.jar cikti/
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: cikti, retention-days: 3 }

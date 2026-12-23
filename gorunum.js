@@ -1,7 +1,7 @@
 /* Arsa Takip yeni gorunum: listede parsellerin kendi sekli, parsel icinde is adimlari, telefonda alt menu. Motorlara (cap, emsal, ilan) dokunmaz. */
 (() => {
 /* yeni kurulumlar ?u=arsa ile acilir: kripto bolumu orada gorunmez */
-try{ if(/[?&]u=arsa\b/.test(location.search)) localStorage.setItem("arsaAyri", "1"); window.ARSA_AYRI = localStorage.getItem("arsaAyri") === "1"; }catch(e){ window.ARSA_AYRI = /[?&]u=arsa\b/.test(location.search); }
+try{ if(/[?&]u=arsa\b/.test(location.search)) sessionStorage.setItem("arsaAyri", "1"); window.ARSA_AYRI = sessionStorage.getItem("arsaAyri") === "1"; }catch(e){ window.ARSA_AYRI = /[?&]u=arsa\b/.test(location.search); }
 const B = document.body; B.classList.add("yeni");
 const SEKIL = {};
 const silo = (p, on) => { let q = SEKIL[p.id]; if(q === undefined){ q = ""; try{ const g = p.geojson?.geometry, h = g && (g.type === "Polygon" ? g.coordinates[0] : g.coordinates[0][0]); if(h?.length > 2){ const kx = Math.cos(h[0][1]*Math.PI/180), X = h.map(c => c[0]*kx), Y = h.map(c => c[1]), x0 = Math.min(...X), y0 = Math.min(...Y), w = Math.max(...X) - x0, v = Math.max(...Y) - y0, k = 36/Math.max(w, v, 1e-9); q = h.map((c, i) => `${((X[i] - x0)*k + (42 - w*k)/2).toFixed(1)},${((v - (Y[i] - y0))*k + (42 - v*k)/2).toFixed(1)}`).join(" "); } }catch(e){} if(p.geojson) SEKIL[p.id] = q; }

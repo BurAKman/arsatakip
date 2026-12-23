@@ -1,0 +1,10 @@
+plugins { id "com.android.application" }
+android {
+  namespace "io.github.burakman.twa"
+  compileSdk 35
+  defaultConfig { applicationId "io.github.burakman.twa"; minSdk 23; targetSdk 35; versionCode 200; versionName "2.0.0" }
+  buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt") } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  lint { checkReleaseBuilds false }
+}
+dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0" }

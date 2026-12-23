@@ -1,0 +1,5 @@
+<resources>
+  <color name="zemin">#141618</color>
+  <style name="Acilis" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowBackground">@color/zemin</item><item name="android:statusBarColor">@color/zemin</item><item name="android:navigationBarColor">@color/zemin</item></style>
+  <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://burakman.github.io\"}}]</string>
+</resources>
