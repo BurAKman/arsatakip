@@ -19300,7 +19300,7 @@ async function tapuCevabi(t, M){
     ${satir("Yüzölçümü", J.yuzolcum_m2 && J.yuzolcum_m2 + " m²")}${satir("Nitelik", J.nitelik)}
     ${(J.malikler || []).filter(m => m.ad).map(m => satir("Malik", m.ad + (m.hisse ? " · " + m.hisse : ""))).join("")}
     ${satir("Edinme", J.edinme_sebebi)}${satir("Tarih / yevmiye", [J.tarih, J.yevmiye].filter(Boolean).join(" · "))}${satir("Cilt / sayfa", [J.cilt, J.sayfa].filter(Boolean).join(" / "))}
-    <p class="ipuc" style="margin:8px 0 0">Form dolduruldu, parsel TKGM'den sorgulanıyor. Bilgileri kontrol et; <b>Kaydet</b> deyince tapu fotoğrafı ve bu bilgiler parselin belgelerine ve notlarına eklenecek.</p></div>`;
+    <p class="ipuc" style="margin:8px 0 0">Bu parseli Parsel Sorgu'da aç, dosyasını indirip buraya bırak. Bilgileri kontrol et; <b>Kaydet</b> deyince tapu fotoğrafı ve bu bilgiler parselin belgelerine ve notlarına eklenecek.</p></div>`;
   const ok1 = await secenekSec("hil", J.il), ok2 = ok1 && await secenekSec("hilce", J.ilce), ok3 = ok2 && await secenekSec("hmah", J.mahalle);
   const ada = document.getElementById("hada"), par = document.getElementById("hpar");
   if(ada) ada.value = String(J.ada || "").replace(/\D/g, ""); if(par) par.value = String(J.parsel || "").replace(/\D/g, "");
@@ -22282,6 +22282,7 @@ if("serviceWorker" in navigator){
 </script>
 <script src="ihale.js?v=1"></script>
 <script src="emsal.js?v=3"></script>
+<script src="parsel-dosya.js?v=1"></script>
 <script src="hikaye-cekirdek.js?v=1"></script>
 <script src="piyasa.js?v=12"></script>
 </body>

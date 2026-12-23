@@ -1,0 +1,52 @@
+/* Parsel dosyasindan ekleme: TKGM Parsel Sorgu 21.12.2026'da e-Devlet girisine gecti, uygulama artik TKGM servisine sormaz.
+   Kullanici resmi siteden (⋮ > İndirme) GeoJSON ya da KML indirir, dosyayi buraya birakir. Cizim, kaydetme ve gerisi eskisi gibi. */
+(() => {
+const SITE = "https://parselsorgu.tkgm.gov.tr/";
+const sade = s => String(s ?? "").toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c").replace(/[^a-z0-9]/g, "");
+const ALAN = { ilAd:["ilad", "il", "iladi"], ilceAd:["ilcead", "ilce", "ilceadi"], mahalleAd:["mahallead", "mahalle", "mahallekoy", "mahalleadi", "koy"], adaNo:["adano", "ada"], parselNo:["parselno", "parsel"], alan:["alan", "tapualani", "tapualan", "yuzolcumu", "yuzolcum"], nitelik:["nitelik", "niteligi"], mevkii:["mevkii", "mevki"], pafta:["pafta", "paftano"] };
+function ozellik(ham){ const k = {}, o = { ...ham }; for(const [a, b] of Object.entries(ham || {})) if(b != null && typeof b !== "object") k[sade(a)] = String(b).trim();
+  for(const [h, L] of Object.entries(ALAN)) if(o[h] == null || o[h] === ""){ const b = L.find(x => k[x]); if(b) o[h] = k[b]; }
+  if(/^(0|-|—)$/.test(String(o.adaNo ?? ""))) o.adaNo = ""; return o; }
+const halkaDuz = h => { const t = h.map(c => [+c[0], +c[1]]).filter(c => c.every(Number.isFinite)); if(t.length < 3) throw new Error("Dosyadaki sınır okunamadı");
+  let L = t; const tr = c => c[0] > 25 && c[0] < 46 && c[1] > 35 && c[1] < 43; if(!L.every(tr)) L = L.map(c => [c[1], c[0]]); if(!L.every(tr)) throw new Error("Dosyadaki koordinatlar enlem/boylam değil. Parsel Sorgu'dan GeoJSON ya da KML seçip yeniden indir");
+  const a = L[0], b = L[L.length - 1]; if(a[0] !== b[0] || a[1] !== b[1]) L.push([...a]); return L; };
+function geometri(g){ if(g?.type === "GeometryCollection") g = (g.geometries || []).find(x => /Polygon/.test(x.type)); if(g?.type === "Polygon") return { type:"Polygon", coordinates:g.coordinates.map(halkaDuz) }; if(g?.type === "MultiPolygon") return { type:"MultiPolygon", coordinates:g.coordinates.map(p => p.map(halkaDuz)) }; return null; }
+function geojsonOku(d){ const L = d?.type === "FeatureCollection" ? d.features || [] : d?.type === "Feature" ? [d] : d?.geometry ? [d] : d?.coordinates ? [{ geometry:d, properties:{} }] : []; 
+  return L.map(f => { const g = geometri(f.geometry); return g && { type:"Feature", geometry:g, properties:ozellik(f.properties) }; }).filter(Boolean); }
+function kmlOku(t){ const x = new DOMParser().parseFromString(t, "text/xml"); if(x.querySelector("parsererror")) throw new Error("KML dosyası bozuk");
+  return [...x.getElementsByTagNameNS("*", "Placemark")].map(pm => { const P = [...pm.getElementsByTagNameNS("*", "Polygon")].map(p => { const hal = ad => [...p.getElementsByTagNameNS("*", ad)].map(b => halkaDuz((b.getElementsByTagNameNS("*", "coordinates")[0]?.textContent || "").trim().split(/\s+/).map(c => c.split(",")))); return [...hal("outerBoundaryIs"), ...hal("innerBoundaryIs")]; }).filter(p => p.length); if(!P.length) return null;
+    const o = {}; pm.querySelectorAll("*").forEach(e => { if(e.localName === "SimpleData") o[e.getAttribute("name")] = e.textContent; if(e.localName === "Data") o[e.getAttribute("name")] = [...e.children].find(c => c.localName === "value")?.textContent; });
+    const ac = [...pm.children].find(c => c.localName === "description")?.textContent || ""; if(ac){ const h = new DOMParser().parseFromString(ac, "text/html"); h.querySelectorAll("tr").forEach(r => { const c = r.querySelectorAll("td,th"); if(c.length >= 2) o[c[0].textContent.trim()] ??= c[1].textContent.trim(); }); (h.body.innerText || h.body.textContent).split(/\n/).forEach(s => { const m = s.match(/^\s*([^:]{2,24}):\s*(.+?)\s*$/); if(m) o[m[1].trim()] ??= m[2]; }); }
+    return { type:"Feature", geometry:P.length > 1 ? { type:"MultiPolygon", coordinates:P } : { type:"Polygon", coordinates:P[0] }, properties:ozellik(o) }; }).filter(Boolean); }
+function dosyaOku(metin){ const t = metin.replace(/^\uFEFF/, "").trim(), L = t[0] === "{" || t[0] === "[" ? geojsonOku(JSON.parse(t)) : /<kml|<\?xml/i.test(t) ? kmlOku(t) : null; if(!L) throw new Error("Bu dosya GeoJSON ya da KML değil"); if(!L.length) throw new Error("Dosyada parsel sınırı yok"); return L[0]; }
+
+const EKSIK = [["ilAd", "İl"], ["ilceAd", "İlçe"], ["mahalleAd", "Mahalle / köy"], ["adaNo", "Ada (yoksa boş bırak)"], ["parselNo", "Parsel"], ["alan", "Tapu alanı, m²"], ["nitelik", "Niteliği"], ["mevkii", "Mevkii"]];
+function goster(f){ const p = f.properties, zorunlu = ["ilAd", "ilceAd", "mahalleAd", "parselNo", "alan"].filter(k => !p[k]); if(!p.ozet) p.ozet = [p.mahalleAd, `${p.adaNo || 0}/${p.parselNo || "?"}`].filter(Boolean).join(" "); ciz(f); if(!zorunlu.length) return;
+  const b = document.getElementById("bilgi"); b.insertAdjacentHTML("afterbegin", `<div class="card pdEksik"><b>Dosyada bazı bilgiler yok</b><p class="ipuc" style="margin:6px 0 10px">Parsel Sorgu penceresinden bakıp doldur.</p><div class="ipt">${EKSIK.map(([k, a]) => `<input class="full" data-k="${k}" placeholder="${a}" aria-label="${a}" value="${esc(p[k] || "")}">`).join("")}<button class="btn full" type="button">Tamam</button></div></div>`);
+  const kaydet = b.querySelector(".acts .pri"); if(kaydet) kaydet.style.display = "none";
+  b.querySelector(".pdEksik button").onclick = () => { b.querySelectorAll(".pdEksik input").forEach(i => { p[i.dataset.k] = i.value.trim(); }); if(!p.mahalleAd || !p.parselNo || !p.alan) return toast("Mahalle, parsel ve alan gerekli"); p.ozet = `${p.mahalleAd} ${p.adaNo || 0}/${p.parselNo}`; ciz(f); }; }
+async function dosyaAl(d){ if(!d) return; try{ if(d.size > 5e6) throw new Error("Dosya çok büyük"); goster(dosyaOku(await d.text())); }catch(e){ const b = document.getElementById("bilgi"); if(b) b.innerHTML = `<div class="empty">Dosya okunamadı<br><small>${esc(e instanceof SyntaxError ? "Dosyanın içi bozuk, yeniden indir" : e.message)}</small></div>`; } }
+
+function panel(){ const kutu = document.querySelector("#app .ipt, .ipt"), sor = document.getElementById("sor"); if(!document.getElementById("map") || !sor || document.getElementById("pdPanel")) return;
+  for(const id of ["hil", "hilce", "hmah", "hada", "hpar", "sor"]){ const e = document.getElementById(id); if(e) e.style.display = "none"; }
+  document.querySelectorAll("p.ipuc").forEach(e => { if(/üstüne dokunarak/.test(e.textContent)) e.style.display = "none"; });
+  sor.closest(".ipt").insertAdjacentHTML("beforebegin", `<div id="pdPanel"><button type="button" class="btn full" id="pdAc">Parsel Sorgu'yu aç</button>
+    <label id="pdBirak" tabindex="0"><input type="file" accept=".geojson,.json,.kml" hidden><b>${matchMedia("(pointer:coarse)").matches ? "İndirdiğin dosyayı seç" : "Dosyayı buraya bırak"}</b><span>${matchMedia("(pointer:coarse)").matches ? "" : "ya da tıkla, seç · "}GeoJSON ya da KML</span></label>
+    <ol class="ipuc"><li>e-Devlet'le gir, parseli sorgula, üstüne tıkla.</li><li>Açılan pencerede ⋮ → İndirme → Geo Json → İndir.</li><li>İnen dosyayı uygulamaya ver, kontrol et, kaydet.</li></ol></div>`);
+  document.getElementById("pdAc").onclick = () => disAc(SITE);
+  const l = document.getElementById("pdBirak"), i = l.querySelector("input"); i.onchange = () => { dosyaAl(i.files[0]); i.value = ""; }; l.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); i.click(); } }; }
+const haritaMi = () => !!document.getElementById("pdPanel"), dosyaMi = e => e.dataTransfer?.types?.includes("Files");
+window.addEventListener("dragover", e => { if(!haritaMi() || !dosyaMi(e)) return; e.preventDefault(); e.stopImmediatePropagation(); e.dataTransfer.dropEffect = "copy"; document.getElementById("pdBirak").classList.add("ust"); }, true);
+window.addEventListener("dragleave", e => { if(haritaMi() && !e.relatedTarget) document.getElementById("pdBirak").classList.remove("ust"); }, true);
+window.addEventListener("drop", e => { if(!haritaMi() || !e.dataTransfer?.files?.length) return; e.preventDefault(); e.stopImmediatePropagation(); document.getElementById("pdBirak").classList.remove("ust"); dosyaAl(e.dataTransfer.files[0]); }, true);
+
+/* TKGM servisleri artik izinli degil (kullanim kosullari md. 2) ve girissiz cevap vermiyor: uygulama hic sormasin, sebebini soylesin */
+const eskiTkgm = tkgm; tkgm = async function(u){ if(/^https:\/\/[^/]*tkgm\.gov\.tr\//.test(String(u))) throw new Error("TKGM artık e-Devlet girişi istiyor; Harita Sorgu'dan parsel dosyasıyla ekle"); return eskiTkgm.apply(this, arguments); };
+idariKur = async function(pre, sonrasi){ for(const [k, a] of [["il", "İl"], ["ilce", "İlçe"], ["mah", "Mahalle / köy"]]){ const e = document.getElementById(pre + k); if(e && e.tagName === "SELECT") e.outerHTML = `<input id="${pre + k}" class="${e.className}" placeholder="${a}">`; } if(sonrasi) document.getElementById(pre + "mah")?.addEventListener("change", sonrasi); };
+
+const eski = harita; harita = async function(...a){ const r = await eski.apply(this, a); try{ panel(); HARITA?.off("click"); }catch(e){ console.log("parsel dosya", e); } return r; }; ekranlar.harita = harita;
+adaParselSorgu = async function(){ const v = id => { const e = document.getElementById(id); return e?.tagName === "SELECT" ? e.selectedOptions[0]?.textContent || "" : e?.value || ""; }, b = document.getElementById("bilgi"); if(b) b.innerHTML = `<div class="empty">Parsel Sorgu'da ${esc([v("hada") && "ada " + v("hada"), v("hpar") && "parsel " + v("hpar")].filter(Boolean).join(", ") || "bu parseli")} aç, Geo Json indir, dosyayı buraya bırak</div>`; };
+secenekSec = async () => true;   // il/ilce/koy listesi artik yok; tapu akisi dogrudan yukaridaki yonergeye gecsin
+const st = document.createElement("style"); st.textContent = `#pdPanel{display:grid;gap:10px;margin-bottom:10px}#pdBirak{display:grid;gap:4px;place-items:center;text-align:center;padding:26px 14px;border:1.5px dashed var(--line,#4a4a52);border-radius:14px;cursor:pointer;transition:border-color .15s,background .15s;text-transform:none;letter-spacing:0}#pdBirak b{font-size:15px;color:var(--ink,#eee)}#pdBirak span{font-size:12.5px;color:var(--ink-3,#999);text-transform:none;letter-spacing:0}#pdBirak:hover,#pdBirak:focus-visible,#pdBirak.ust{border-color:#C9303C;background:rgba(201,48,60,.09);outline:none}#pdPanel ol{margin:0;padding-left:20px;line-height:1.6}`; document.head.appendChild(st);
+window.PDOSYA = { oku:dosyaOku, al:dosyaAl };
+})();
