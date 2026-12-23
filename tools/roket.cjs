@@ -1,7 +1,7 @@
 // ROKET TARAMASI (23 Ara 2026): 24 saatin tavanini YENI kiran, hacmi patlamis coinler. Ana taramadan ayri elek, ayri kural.
 // "roket" = canli tarama · "roket:TEST" = son 30 gun, 15 dk mumlarla giris/cikis kurallarini dener. Sadece ADAY yazar, emir vermez.
 const AV = require("../bot/av-cekirdek.js"), H = require("../hikaye-cekirdek.js"), sum = (a, f) => a.reduce((q, x) => q + f(x), 0), y = v => (v*100).toFixed(0);
-const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(4), sa = t => new Date(t + 3*36e5).toISOString().slice(5, 16).replace("T", " "), M = 9e5, GUN = +(process.env.GUN || 30);
+const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(4), sa = t => new Date(t + 3*36e5).toISOString().slice(5, 16).replace("T", " "), M = 9e5, GUN = +((process.env.C || "").match(/^TEST2?-(\d+)/i) || [])[1] || 30;
 const bk = k => ({ t:+k[0], h:+k[2], l:+k[3], c:+k[4], v:+k[7], a:+k[10] }), gk = k => ({ t:k[0]*1000, h:+k[3], l:+k[4], c:+k[2], v:+k[1], a:null });
 async function gecmis(b, bn, gun){ const son = Date.now(), O = new Map(); for(let s = son - gun*864e5; s < son; s += 990*M){ const e = Math.min(son, s + 989*M);
   const K = bn ? await H.J(`${H.B}/klines?symbol=${b}USDT&interval=15m&startTime=${s}&endTime=${e}&limit=1000`) : await H.J(`${H.G}/candlesticks?currency_pair=${b}_USDT&interval=15m&from=${s/1000|0}&to=${e/1000|0}`);
@@ -13,12 +13,23 @@ const CIK = { A_20_30_50_25:[.20,.30,.50,.25,9999], A_24saat:[.20,.30,.50,.25,96
 function cik(K, i, [s, be, tr, ge, sure]){ const g = K[i].c; let st = g*(1 - s), tp = g; for(let j = i + 1; j < K.length; j++){ const k = K[j]; if(k.l <= st) return { r:st/g - 1, tp:tp/g - 1, bitti:1 };
     tp = Math.max(tp, k.h); if(tp >= g*(1 + be)) st = Math.max(st, g*1.004); if(tp >= g*(1 + tr)) st = Math.max(st, tp*(1 - ge)); if(k.c <= st) return { r:k.c/g - 1, tp:tp/g - 1, bitti:1 }; if(j - i >= sure) return { r:k.c/g - 1, tp:tp/g - 1, bitti:1 }; }
   return { r:K[K.length - 1].c/g - 1, tp:tp/g - 1, bitti:0 }; }
+// TEST2: "sicilli" coin (son 10 gunde 24 saatlik pencerede dibinden >= %50 cikmis) ile sicilsizi ayirir; iki giris: KIRILIM (24s tavani) ve DONUS (72s tepesinden %25+ inmis, 2s tavanini hacimle kirmis)
+function test2(U, ok){ const S = [], MAL = .010; for(const u of U){ const K = u.K, n = K.length, g = new Array(n).fill(0); for(let i = 96; i < n; i++){ let lo = 1e99, m = 0; for(let j = i - 95; j <= i; j++){ lo = Math.min(lo, K[j].l); m = Math.max(m, K[j].h/lo - 1); } g[i] = m; }
+    for(let i = 1000; i < n - 1; i++){ const f = K[i].c, P = K.slice(i - 96, i), ort = sum(P, k => k.v)/96, hx = ort ? K[i].v/ort : 0; if(hx < 2 || sum(P, k => k.v) < 2e5) continue; let sic = 0; for(let j = i - 960; j < i - 4; j += 4) sic = Math.max(sic, g[j]);
+      const t24 = Math.max(...P.map(k => k.h)), t2 = Math.max(...K.slice(i - 8, i).map(k => k.h)), t72 = Math.max(...K.slice(i - 288, i).map(k => k.h)), kalk = f/Math.min(...K.slice(i - 7, i + 1).map(k => k.l)) - 1; if(kalk > .20) continue;
+      if(f > t24 && hx >= 3) S.push({ K, i, b:u.b, t:K[i].t, tur:"KIRILIM", sic, hx }); else if(f > t2 && f <= t72*.75 && f <= t24) S.push({ K, i, b:u.b, t:K[i].t, tur:"DONUS", sic, hx }); } }
+  const T = S.map(s => s.t).sort((a, c) => a - c), orta = T[T.length >> 1]; console.log(`TEST2 ${GUN} gun · ${ok} coin · ham ${S.length} · masraf %1 · yari ${sa(orta)}`);
+  for(const tur of ["KIRILIM", "DONUS"]) for(const [s0, s1] of [[0, .5], [.5, 9], [.8, 9], [1.2, 9]]) for(const hx of [2, 5]){ const F = S.filter(s => s.tur === tur && s.sic >= s0 && s.sic < s1 && s.hx >= hx).sort((p, q) => p.t - q.t), c = []; let n = 0, ek = "";
+    for(const [ad, ck] of Object.entries(CIK)){ const son = {}, O = []; for(const s of F){ if(son[s.b] && s.t - son[s.b] < 864e5) continue; son[s.b] = s.t; O.push({ ...cik(s.K, s.i, ck), t:s.t }); } n = O.length; if(n < 10) break; const m = A => A.length ? (sum(A, o => o.r - MAL)/A.length*100).toFixed(1) : "-", r = O.map(o => o.r - MAL).sort((a, c) => c - a);
+      if(!ek) ek = `tepe>=50:${O.filter(o => o.tp >= .5).length} >=100:${O.filter(o => o.tp >= 1).length}`; c.push(`${ad} %${m(O)} (en iyi 3 haric %${(sum(r.slice(3), v => v)/(n - 3)*100).toFixed(1)}) isabet%${y(r.filter(v => v > 0).length/n)} yari ${m(O.filter(o => o.t < orta))}/${m(O.filter(o => o.t >= orta))}`); }
+    if(n >= 10) console.log(`T2 ${tur} sicil %${y(s0)}-${s1 > 5 ? "ustu" : y(s1)} hx>=${hx} n=${n} ${ek} | ${c.join(" | ")}`); } }
 (async () => { const [BT, GT] = await Promise.all([H.J(`${H.B}/ticker/24hr`), H.J(`${H.G}/tickers`)]), bm = {}, gm = {}; for(const x of BT) bm[x.symbol] = x; for(const x of GT || []) gm[x.currency_pair] = x;
-  const kur = +bm.USDTTRY.lastPrice, C = (process.env.C || "").toUpperCase(), test = C === "TEST", L = [...AV.MIDAS].filter(b => !H.HARIC.test(b)), U = []; let ok = 0;
+  const kur = +bm.USDTTRY.lastPrice, C = (process.env.C || "").toUpperCase(), test = C.startsWith("TEST"), L = [...AV.MIDAS].filter(b => !H.HARIC.test(b)), U = []; let ok = 0;
   for(let i = 0; i < L.length; i += 10) await Promise.all(L.slice(i, i + 10).map(async b => { try{ const x = bm[b + "USDT"], g = gm[b + "_USDT"], bn = !!(x && +x.quoteVolume > 0 && Date.now() - x.closeTime < 36e5); if(!bn && !g) return;
     const K = await gecmis(b, bn, test ? GUN : 2.2); if(K.length < 110) return; ok++; U.push({ b, bn, K }); }catch(e){} }));
   if(!test){ const R = []; for(const u of U) for(const d of [0, 1]){ const i = u.K.length - 1 - d, o = olc(u.K, i); if(o && o.hx >= 4 && o.g24 >= 2e5 && o.kalk <= .25){ R.push({ ...u, ...o, son:u.K[u.K.length - 1].c, d, t:u.K[i].t + M }); break; } }
     console.log(`ROKET ${sa(Date.now())} · okunan ${ok} coin · aday ${R.length}`); for(const r of R.sort((p, q) => q.hx - p.hx)) console.log(`ROKET ADAY ${r.b}${r.bn ? "" : "(Gate)"} · kirdi ${sa(r.t)} ${tl(r.f*kur)} · simdi ${tl(r.son*kur)} TL · hacim ${r.hx.toFixed(1)}x · 2s dibinden +%${y(r.kalk)} · alici %${r.a == null ? "?" : y(r.a)} · 24s ${(r.g24/1e6).toFixed(1)}M$`); return; }
+  if(C.startsWith("TEST2")) return test2(U, ok);
   const S = []; for(const u of U){ let son = -999; for(let i = 100; i < u.K.length - 1; i++){ const o = olc(u.K, i); if(!o || o.hx < 3 || o.g24 < 2e5) continue; S.push({ b:u.b, K:u.K, i, t:u.K[i].t, ...o }); } }
   const orta = U.length ? Date.now() - GUN*432e5 : 0, MAL = .010, say = (F, ck) => { const son = {}, O = []; for(const s of F.sort((p, q) => p.t - q.t)){ if(son[s.b] && s.t - son[s.b] < 864e5) continue; son[s.b] = s.t; O.push({ ...cik(s.K, s.i, ck), t:s.t, b:s.b }); } return O; };
   console.log(`TEST ${GUN} gun · ${ok} coin · ham kirilim ${S.length} · masraf+kayma %1`);
