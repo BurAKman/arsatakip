@@ -1,49 +1,29 @@
-// ROKET ANALIZI (7 Ara 2026): "4 gundur 2-3 coin %100 ustu yapiyor, bilimle desteklenmis adaylara oynayalim".
-// Midas TL pariteli coinler, Binance USDT gunluk mumlar (son 400 gun). Olay: ertesi gun tepe/bugun kapanis - 1 >= %50 (ve >= %100).
-// Olaydan ONCEKI gunun ozellikleri (D-1 kapanisi itibariyla, ileriyi gormeden) tum coin-gunlerle kiyaslanir:
-//   dip30 (30g dibinden uzaklik), tepe60 (60g tepeden dusus), hacim1 (D-1 hacmi / onceki 20g ort), hacim3 (son 3g / 20g),
-//   yatay5 (son 5 gun tepe/dip-1), alici (D-1 taker alis orani), kirmizi (ust uste dusen gun), gun1 (D-1 degisim).
-// Cikti: her ozellik dilimi icin "ertesi gun +%50 olasiligi" ve tabana gore kat (lift). Kombinasyonlar da denenir.
-const AV = require("../bot/av-cekirdek.js"), B = "https://data-api.binance.vision/api/v3";
-const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 500)); } return null; };
-(async () => {
-  const T = (await J(`${B}/ticker/24hr`)) || [], TRY = new Set(T.filter(x => /TRY$/.test(x.symbol)).map(x => x.symbol.slice(0, -3)));
-  const U = T.filter(x => /USDT$/.test(x.symbol)).map(x => x.symbol.slice(0, -4)).filter(b => TRY.has(b) && !AV.HARIC.test(b) && AV.midasVar(b) && !/^(USDC|FDUSD|TUSD|EUR|BTC|ETH)$/.test(b));
-  const S = [];
-  for(let i = 0; i < U.length; i += 10) await Promise.all(U.slice(i, i + 10).map(async b => {
-    const K = await J(`${B}/klines?symbol=${b}USDT&interval=1d&limit=400`); if(!Array.isArray(K) || K.length < 80) return;
-    const o = K.map(k => +k[1]), h = K.map(k => +k[2]), l = K.map(k => +k[3]), c = K.map(k => +k[4]), q = K.map(k => +k[7]), tb = K.map(k => +k[10]);
-    for(let d = 61; d < K.length - 1; d++){ // d = D-1 (bilinen son gun), olay d+1
-      const q20 = q.slice(d - 20, d).reduce((a, x) => a + x, 0)/20; if(!(q20 > 2e5)) continue; // olu coin/gun haric (20g ort >= 200k$)
-      const lo30 = Math.min(...l.slice(d - 29, d + 1)), hi60 = Math.max(...h.slice(d - 59, d + 1)), hi5 = Math.max(...h.slice(d - 4, d + 1)), lo5 = Math.min(...l.slice(d - 4, d + 1));
-      let kir = 0; for(let j = d; j > d - 10 && c[j] < o[j]; j--) kir++;
-      S.push({ b, t:+K[d][0], dip30:c[d]/lo30 - 1, tepe60:c[d]/hi60 - 1, hacim1:q[d]/q20, hacim3:(q[d] + q[d - 1] + q[d - 2])/3/q20, yatay5:hi5/lo5 - 1, alici:q[d] ? tb[d]/q[d] : .5, kirmizi:kir, gun1:c[d]/c[d - 1] - 1,
-        r50:h[d + 1]/c[d] - 1 >= .5, r100:h[d + 1]/c[d] - 1 >= 1, r30:h[d + 1]/c[d] - 1 >= .3, kap:c[d + 1]/c[d] - 1 });
-    }
-  }));
-  const n = S.length, b50 = S.filter(x => x.r50).length/n, b30 = S.filter(x => x.r30).length/n, b100 = S.filter(x => x.r100).length/n;
-  console.log(`ROKET · ${U.length} coin · ${n} coin-gun · taban: ertesi gun +%30 ${(b30*100).toFixed(2)}% · +%50 ${(b50*100).toFixed(3)}% (${S.filter(x => x.r50).length} olay) · +%100 ${(b100*100).toFixed(3)}% (${S.filter(x => x.r100).length} olay)`);
-  const sat = (ad, F) => { const X = S.filter(F); if(X.length < 30) return; const p30 = X.filter(x => x.r30).length/X.length, p50 = X.filter(x => x.r50).length/X.length;
-    console.log(`  ${ad.padEnd(44)} n${String(X.length).padEnd(6)} +%30 ${(p30*100).toFixed(2)}% (${(p30/b30).toFixed(1)}x) · +%50 ${(p50*100).toFixed(2)}% (${(p50/b50).toFixed(1)}x, ${X.filter(x => x.r50).length} olay) · ort kapanis ${(X.reduce((a, x) => a + x.kap, 0)/X.length*100).toFixed(2)}%`); };
-  console.log("== TEK OZELLIK ==");
-  for(const [a, z] of [[0, .05], [.05, .15], [.15, .4], [.4, 9]]) sat(`dip30 ${a*100}-${z*100}%`, x => x.dip30 >= a && x.dip30 < z);
-  for(const [a, z] of [[-1, -.6], [-.6, -.4], [-.4, -.2], [-.2, 1]]) sat(`tepe60 ${a*100}..${z*100}%`, x => x.tepe60 >= a && x.tepe60 < z);
-  for(const [a, z] of [[0, .7], [.7, 1.3], [1.3, 2.5], [2.5, 5], [5, 999]]) sat(`hacim1 ${a}-${z}x`, x => x.hacim1 >= a && x.hacim1 < z);
-  for(const [a, z] of [[0, .7], [.7, 1.3], [1.3, 2.5], [2.5, 999]]) sat(`hacim3 ${a}-${z}x`, x => x.hacim3 >= a && x.hacim3 < z);
-  for(const [a, z] of [[0, .1], [.1, .2], [.2, .4], [.4, 99]]) sat(`yatay5 ${a*100}-${z*100}%`, x => x.yatay5 >= a && x.yatay5 < z);
-  for(const [a, z] of [[0, .45], [.45, .5], [.5, .55], [.55, 1]]) sat(`alici ${a*100}-${z*100}%`, x => x.alici >= a && x.alici < z);
-  for(const k of [0, 1, 2, 3]) sat(`kirmizi ${k}${k === 3 ? "+" : ""}`, x => k === 3 ? x.kirmizi >= 3 : x.kirmizi === k);
-  for(const [a, z] of [[-1, -.1], [-.1, -.03], [-.03, .03], [.03, .1], [.1, .3], [.3, 99]]) sat(`gun1 ${a*100}..${z*100}%`, x => x.gun1 >= a && x.gun1 < z);
-  console.log("== KOMBINASYON ==");
-  sat("dip(<15%) + derin(<-40%) + hacim3 >=1.3x", x => x.dip30 < .15 && x.tepe60 < -.4 && x.hacim3 >= 1.3);
-  sat("dip(<15%) + derin(<-40%) + hacim1 >=2.5x", x => x.dip30 < .15 && x.tepe60 < -.4 && x.hacim1 >= 2.5);
-  sat("dip(<15%) + yatay5 <20% + hacim1 >=1.3x", x => x.dip30 < .15 && x.yatay5 < .2 && x.hacim1 >= 1.3);
-  sat("dip(<15%) + yatay5 <20% + alici >=55%", x => x.dip30 < .15 && x.yatay5 < .2 && x.alici >= .55);
-  sat("derin(<-40%) + hacim1 >=2.5x + alici >=55%", x => x.tepe60 < -.4 && x.hacim1 >= 2.5 && x.alici >= .55);
-  sat("gun1 >=10% + hacim1 >=2.5x (zaten kalkmis)", x => x.gun1 >= .1 && x.hacim1 >= 2.5);
-  sat("gun1 >=30% (dunku roket)", x => x.gun1 >= .3);
-  sat("derin(<-60%) + hacim3 >=2.5x", x => x.tepe60 < -.6 && x.hacim3 >= 2.5);
-  sat("dip(<5%) + hacim1 >=2.5x", x => x.dip30 < .05 && x.hacim1 >= 2.5);
-  console.log("== SON 20 OLAY (+%50) ==");
-  S.filter(x => x.r50).sort((a, b) => b.t - a.t).slice(0, 20).forEach(x => console.log(`  ${new Date(x.t + 864e5).toISOString().slice(0, 10)} ${x.b.padEnd(8)} tepe +${((x.r100 ? 1 : 0) ? ">=100" : ">=50")}% · once: dip30 +${(x.dip30*100).toFixed(0)}% tepe60 ${(x.tepe60*100).toFixed(0)}% hacim1 ${x.hacim1.toFixed(1)}x hacim3 ${x.hacim3.toFixed(1)}x yatay5 ${(x.yatay5*100).toFixed(0)}% alici ${(x.alici*100).toFixed(0)}% gun1 ${(x.gun1*100).toFixed(0)}% · ertesi kapanis ${(x.kap*100).toFixed(0)}%`));
-})().catch(e => console.log("HATA", e.stack));
+// ROKET TARAMASI (23 Ara 2026): 24 saatin tavanini YENI kiran, hacmi patlamis coinler. Ana taramadan ayri elek, ayri kural.
+// "roket" = canli tarama · "roket:TEST" = son 30 gun, 15 dk mumlarla giris/cikis kurallarini dener. Sadece ADAY yazar, emir vermez.
+const AV = require("../bot/av-cekirdek.js"), H = require("../hikaye-cekirdek.js"), sum = (a, f) => a.reduce((q, x) => q + f(x), 0), y = v => (v*100).toFixed(0);
+const tl = v => v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toPrecision(4), sa = t => new Date(t + 3*36e5).toISOString().slice(5, 16).replace("T", " "), M = 9e5, GUN = +(process.env.GUN || 30);
+const bk = k => ({ t:+k[0], h:+k[2], l:+k[3], c:+k[4], v:+k[7], a:+k[10] }), gk = k => ({ t:k[0]*1000, h:+k[3], l:+k[4], c:+k[2], v:+k[1], a:null });
+async function gecmis(b, bn, gun){ const son = Date.now(), O = new Map(); for(let s = son - gun*864e5; s < son; s += 990*M){ const e = Math.min(son, s + 989*M);
+  const K = bn ? await H.J(`${H.B}/klines?symbol=${b}USDT&interval=15m&startTime=${s}&endTime=${e}&limit=1000`) : await H.J(`${H.G}/candlesticks?currency_pair=${b}_USDT&interval=15m&from=${s/1000|0}&to=${e/1000|0}`);
+  for(const k of Array.isArray(K) ? K : []){ const m = bn ? bk(k) : gk(k); if(m.t + M <= son) O.set(m.t, m); } } return [...O.values()].sort((p, q) => p.t - q.t); }
+function olc(K, i){ if(i < 100) return null; const P = K.slice(i - 96, i), f = K[i].c, ust = Math.max(...P.map(k => k.h)); if(f <= ust || K[i - 1].c > Math.max(...K.slice(Math.max(0, i - 97), i - 1).map(k => k.h))) return null;
+  const ort = sum(P, k => k.v)/96, A = K.slice(i - 1, i + 1), v2 = sum(A, k => k.v); return { f, hx:ort ? K[i].v/ort : 0, kalk:f/Math.min(...K.slice(i - 7, i + 1).map(k => k.l)) - 1, a:A[0].a == null ? null : v2 ? sum(A, k => k.a)/v2 : 0, g24:sum(P, k => k.v) }; }
+// cikis: s stop, be basabasa cekme esigi, tr izleyen cikis basladigi kar, ge tepeden geri verme, sure (mum)
+const CIK = { A_20_30_50_25:[.20,.30,.50,.25,9999], A_24saat:[.20,.30,.50,.25,96], B_10_20_30_15:[.10,.20,.30,.15,9999], C_15_iz20:[.15,.15,.15,.20,9999], D_8_15_20_12:[.08,.15,.20,.12,9999], E_10_iz25:[.10,.25,.40,.25,192], F_12_hizli:[.12,.10,.12,.08,48] };
+function cik(K, i, [s, be, tr, ge, sure]){ const g = K[i].c; let st = g*(1 - s), tp = g; for(let j = i + 1; j < K.length; j++){ const k = K[j]; if(k.l <= st) return { r:st/g - 1, tp:tp/g - 1, bitti:1 };
+    tp = Math.max(tp, k.h); if(tp >= g*(1 + be)) st = Math.max(st, g*1.004); if(tp >= g*(1 + tr)) st = Math.max(st, tp*(1 - ge)); if(k.c <= st) return { r:k.c/g - 1, tp:tp/g - 1, bitti:1 }; if(j - i >= sure) return { r:k.c/g - 1, tp:tp/g - 1, bitti:1 }; }
+  return { r:K[K.length - 1].c/g - 1, tp:tp/g - 1, bitti:0 }; }
+(async () => { const [BT, GT] = await Promise.all([H.J(`${H.B}/ticker/24hr`), H.J(`${H.G}/tickers`)]), bm = {}, gm = {}; for(const x of BT) bm[x.symbol] = x; for(const x of GT || []) gm[x.currency_pair] = x;
+  const kur = +bm.USDTTRY.lastPrice, C = (process.env.C || "").toUpperCase(), test = C === "TEST", L = [...AV.MIDAS].filter(b => !H.HARIC.test(b)), U = []; let ok = 0;
+  for(let i = 0; i < L.length; i += 10) await Promise.all(L.slice(i, i + 10).map(async b => { try{ const x = bm[b + "USDT"], g = gm[b + "_USDT"], bn = !!(x && +x.quoteVolume > 0 && Date.now() - x.closeTime < 36e5); if(!bn && !g) return;
+    const K = await gecmis(b, bn, test ? GUN : 2.2); if(K.length < 110) return; ok++; U.push({ b, bn, K }); }catch(e){} }));
+  if(!test){ const R = []; for(const u of U) for(const d of [0, 1]){ const i = u.K.length - 1 - d, o = olc(u.K, i); if(o && o.hx >= 4 && o.g24 >= 2e5 && o.kalk <= .25){ R.push({ ...u, ...o, son:u.K[u.K.length - 1].c, d, t:u.K[i].t + M }); break; } }
+    console.log(`ROKET ${sa(Date.now())} · okunan ${ok} coin · aday ${R.length}`); for(const r of R.sort((p, q) => q.hx - p.hx)) console.log(`ROKET ADAY ${r.b}${r.bn ? "" : "(Gate)"} · kirdi ${sa(r.t)} ${tl(r.f*kur)} · simdi ${tl(r.son*kur)} TL · hacim ${r.hx.toFixed(1)}x · 2s dibinden +%${y(r.kalk)} · alici %${r.a == null ? "?" : y(r.a)} · 24s ${(r.g24/1e6).toFixed(1)}M$`); return; }
+  const S = []; for(const u of U){ let son = -999; for(let i = 100; i < u.K.length - 1; i++){ const o = olc(u.K, i); if(!o || o.hx < 3 || o.g24 < 2e5) continue; S.push({ b:u.b, K:u.K, i, t:u.K[i].t, ...o }); } }
+  const orta = U.length ? Date.now() - GUN*432e5 : 0, MAL = .010, say = (F, ck) => { const son = {}, O = []; for(const s of F.sort((p, q) => p.t - q.t)){ if(son[s.b] && s.t - son[s.b] < 864e5) continue; son[s.b] = s.t; O.push({ ...cik(s.K, s.i, ck), t:s.t, b:s.b }); } return O; };
+  console.log(`TEST ${GUN} gun · ${ok} coin · ham kirilim ${S.length} · masraf+kayma %1`);
+  for(const hx of [3, 5, 10, 20]) for(const [k0, k1] of [[.02, .08], [.08, .15], [.15, .30], [.02, .15]]) for(const al of [0, .55]){ const F = S.filter(s => s.hx >= hx && s.kalk >= k0 && s.kalk < k1 && (!al || (s.a != null && s.a >= al))); if(F.length < 8) continue; const c = [];
+    for(const [ad, ck] of Object.entries(CIK)){ const O = say(F, ck), n = O.length, r = O.map(o => o.r - MAL), ort = sum(r, v => v)/n, p = r.filter(v => v > 0).length/n, h1 = O.filter(o => o.t < orta), h2 = O.filter(o => o.t >= orta), m = A => A.length ? y(sum(A, o => o.r - MAL)/A.length*10)/10 : "-", enb = Math.max(...r), siz = n > 1 ? (sum(r, v => v) - enb)/(n - 1) : 0; c.push(`${ad} ort%${(ort*100).toFixed(1)} (enbuyuksuz %${(siz*100).toFixed(1)}) isabet%${y(p)} yari ${m(h1)}/${m(h2)}`); if(ad === "A_20_30_50_25") c.n = `n=${n} tepe>=50:${O.filter(o => o.tp >= .5).length} >=100:${O.filter(o => o.tp >= 1).length}`; }
+    console.log(`RT hx>=${hx} kalkis %${y(k0)}-${y(k1)} alici>=${al} ${c.n} | ${c.join(" | ")}`); }
+  const B = say(S.filter(s => s.hx >= 3), CIK.A_20_30_50_25).filter(o => o.tp >= .5).sort((p, q) => q.tp - p.tp).slice(0, 25); for(const o of B) console.log(`RB ${o.b} ${sa(o.t)} tepe +%${y(o.tp)} A cikis %${y(o.r)}`);
+})().catch(e => console.log("ROKET HATA", e.stack));
