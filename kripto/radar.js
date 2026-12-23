@@ -21,7 +21,7 @@ async function defter(b, bn){ const D = await H.J(bn ? `${H.B}/depth?symbol=${b}
 function duvar(X, f, dilim = 0.004, uzak = 0.15){ const g = f*dilim, m = {}; for(const [p, q] of X){ if(Math.abs(p/f - 1) > uzak) continue; const k = Math.floor(p/g), o = m[k] ||= { v:0, pv:0 }; o.v += p*q; o.pv += p*p*q; } return Object.values(m).map(o => ({ v:o.v, p:o.pv/o.v })).sort((a, c) => c.v - a.v); }
 
 /* islem plani (dolar fiyat, TL para). K: 5 dk mum · D: defter ya da null */
-function plan(K, f, D, A, kur){ const S = K.slice(-288), d2 = Math.min(enk(S.slice(-24), k => k.l), f), hi = enb(S, k => k.h), z = H.grafik(K), stop = d2*0.985; let hedef = Math.min(hi*0.992, d2*1.012*(1 + Math.max(z.ar, 0.03)*1.5)), engel = [], hd = null;
+function plan(K, f, D, A, kur){ const S = K.slice(-288), d2 = Math.min(enk(S.slice(-24), k => k.l), f), hi = enb(S, k => k.h), z = H.grafik(K), stop = d2*0.985; let hedef = Math.min(hi*0.992, d2*1.16, d2*1.012*(1 + Math.max(z.ar, 0.03)*1.5)), engel = [], hd = null;
   if(D){ const W = duvar(D.asks, f), ort = top(W, x => x.v)/(W.length || 1); hd = W.filter(x => x.p > hedef*0.97 && x.p < hedef*1.012 && x.p > f*1.03 && x.v > ort*1.5)[0] || null; if(hd) hedef = Math.min(hedef, hd.p*0.994); engel = W.filter(x => x.p > f*1.002 && x.p < hedef*0.99 && x.v > ort*2).slice(0, 3); }
   /* hesabin tuttugu en pahali giris: kar/zarar en az 1,5 ve net kar en az minKar */
   const T1 = hedef*0.9985*(1 - KOM), S1 = stop*0.996*(1 - KOM), eO = (T1 + 1.5*S1)/2.5/(1 + KOM), eK = T1/(1 + KOM)/(1 + A.minKar/A.kasa), ust = Math.min(eO, eK), alt = d2*1.004, olur = ust > alt*1.002, gir = olur ? Math.min(ust, Math.max(alt, f)) : f, E = H.emir(gir*kur, hedef*kur, stop*kur, A.kasa, A.risk);
