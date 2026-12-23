@@ -28,9 +28,10 @@ function plan(K, f, D, A, kur){ const S = K.slice(-288), d2 = Math.min(enk(S.sli
   return { f, makas, d2, hi, stop, hedef, hd, engel, alt, ust, olur, bolgede:olur && f >= alt && f <= ust, uzak:ust ? f/ust - 1 : 0, gir, E, z }; }
 
 /* ana kasa sartlari. W: ust uste okunan defterlerin en buyuk alici duvarlari */
-function sartlar(P, a5, a15, btc, W, A){ const d = W.length ? W[W.length - 1] : null, kal = d ? W.filter(X => X.al.some(x => Math.abs(x.p/d.dv.p - 1) < 0.005 && x.v >= d.dv.v*0.55)).length : 0;
+/* itis: son yarim saatin ortalama kapanisina gore fiyat; alici basarken yerinde sayiyorsa tepeden mal bosaltan var demektir. ak: 1 dk akis, tutara gore yeterli mi */
+function sartlar(P, a5, a15, btc, W, A, K, ak, kur){ const S6 = (K || []).slice(-7, -1), or = S6.length ? top(S6, k => k.c)/S6.length : 0, itis = or ? P.f/or - 1 : null, h15 = ak ? top(ak.slice(-15), k => k.al + k.sat)*(kur || 0) : 0; const d = W.length ? W[W.length - 1] : null, kal = d ? W.filter(X => X.al.some(x => Math.abs(x.p/d.dv.p - 1) < 0.005 && x.v >= d.dv.v*0.55)).length : 0;
   return [ { k:"bolge", ad:"Fiyat giriş bölgesinde", ok:P.bolgede }, { k:"a5", ad:"Son 5 dakikada alıcı en az %57", ok:a5 != null && a5 >= 0.57, d:a5 }, { k:"a15", ad:"Son 15 dakikada alıcı en az %52", ok:a15 != null && a15 >= 0.52, d:a15 },
-    { k:"btc", ad:"Bitcoin düşmüyor", ok:!!btc?.iyi }, { k:"kar", ad:"Net kâr yeterli", ok:P.olur && P.E.kar >= A.minKar*0.97 }, { k:"duvar", ad:"Alıcı duvarı yerinde duruyor", ok:W.length >= 3 && kal >= W.length - 1 } ]; }
+    { k:"itis", ad:"Alım fiyatı yukarı itiyor", ok:itis != null && itis >= 0.001 }, { k:"hacim", ad:"Yeterince işlem dönüyor", ok:h15 >= Math.max(3e5, P.E.tutar*50) }, { k:"btc", ad:"Bitcoin düşmüyor", ok:!!btc?.iyi }, { k:"kar", ad:"Net kâr yeterli", ok:P.olur && P.E.kar >= A.minKar*0.97 }, { k:"duvar", ad:"Alıcı duvarı yerinde duruyor", ok:W.length >= 3 && kal >= W.length - 1 } ]; }
 /* BTC 5 dk mumlari: 15 dk'da %0,35'ten, 1 saatte %1,2'den fazla dusus = kotu */
 function btcHal(K){ const n = K.length, f = K[n - 1].c, c15 = f/K[n - 4].c - 1, c60 = f/K[n - 13].c - 1; return { f, c15, c60, iyi:c15 > -0.0035 && c60 > -0.012 }; }
 

@@ -61,3 +61,4 @@ dialog{margin:auto;background:var(--yuz);color:var(--yazi);border:0;border-radiu
 .rbas p b.bk{font:800 30px/1.05 SX;margin-bottom:2px}.rd.an .rbas p b.bk{color:var(--yazi)}
 @media(max-width:760px){.kad span{flex:1}.kad{flex-wrap:nowrap}.kad b{flex:none}}
 .alt .sag{white-space:nowrap}@media(max-width:760px){.ya{font-size:13px;letter-spacing:-.01em}.sart i{width:12px}.sart{gap:3px;flex:none}.alt{gap:10px;font-size:14px}.emir{font-size:23px}#ck .kr{font-size:27px}}
+.kad em.kr.k3{background:none;border:2px solid var(--ana);color:var(--ana)}#ck .kr.k3{background:none;border:2px solid var(--ana);color:var(--ana)}
