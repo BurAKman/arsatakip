@@ -1,0 +1,13 @@
+name: sahne
+on: { workflow_dispatch: { inputs: { is: { default: koy } } } }
+permissions: { contents: write }
+jobs:
+  yap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if [ "${{ inputs.is }}" = koy ]; then node tools/koy.cjs; else npm i --no-save playwright@1.49 && npx playwright install --with-deps chromium && node tools/sahne-cek.cjs; fi
+      - run: |
+          cd cikti && git init -q -b sahne && git config user.name sahne && git config user.email sahne@users.noreply.github.com
+          git add . && git commit -qm sahne && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" sahne
