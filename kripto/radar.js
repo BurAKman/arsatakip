@@ -24,7 +24,7 @@ function duvar(X, f, dilim = 0.004, uzak = 0.15){ const g = f*dilim, m = {}; for
 function plan(K, f, D, A, kur){ const S = K.slice(-288), d2 = Math.min(enk(S.slice(-24), k => k.l), f), hi = enb(S, k => k.h), z = H.grafik(K), stop = d2*0.985; let hedef = Math.min(hi*0.992, d2*1.16, d2*1.012*(1 + Math.max(z.ar, 0.03)*1.5)), engel = [], hd = null;
   if(D){ const W = duvar(D.asks, f), ort = top(W, x => x.v)/(W.length || 1); hd = W.filter(x => x.p > hedef*0.97 && x.p < hedef*1.012 && x.p > f*1.03 && x.v > ort*1.5)[0] || null; if(hd) hedef = Math.min(hedef, hd.p*0.994); engel = W.filter(x => x.p > f*1.002 && x.p < hedef*0.99 && x.v > ort*2).slice(0, 3); }
   /* hesabin tuttugu en pahali giris: kar/zarar en az 1,5 ve net kar en az minKar */
-  const T1 = hedef*0.9985*(1 - KOM), S1 = stop*0.996*(1 - KOM), eO = (T1 + 1.5*S1)/2.5/(1 + KOM), eK = T1/(1 + KOM)/(1 + A.minKar/A.kasa), ust = Math.min(eO, eK), alt = d2*1.004, /* alis-satis arasi %0,4'ten genisse (iri fiyat basamagi) girer girmez zarar yazar */ makas = D ? D.asks[0][0]/D.bids[0][0] - 1 : 0, olur = ust > alt*1.002 && makas < 0.004, gir = olur ? Math.min(ust, Math.max(alt, f)) : f, E = H.emir(gir*kur, hedef*kur, stop*kur, A.kasa, A.risk);
+  const T1 = hedef*0.9985*(1 - KOM), S1 = stop*0.996*(1 - KOM), eO = (T1 + 1.5*S1)/2.5/(1 + KOM), ust = eO, alt = d2*1.004, /* alis-satis arasi %0,4'ten genisse (iri fiyat basamagi) girer girmez zarar yazar */ makas = D ? D.asks[0][0]/D.bids[0][0] - 1 : 0, olur = ust > alt*1.002 && makas < 0.004, gir = olur ? Math.min(ust, Math.max(alt, f)) : f, E = H.emir(gir*kur, hedef*kur, stop*kur, A.kasa, A.risk);
   return { f, makas, d2, hi, stop, hedef, hd, engel, alt, ust, olur, bolgede:olur && f >= alt && f <= ust, uzak:ust ? f/ust - 1 : 0, gir, E, z }; }
 
 /* ana kasa sartlari. W: ust uste okunan defterlerin en buyuk alici duvarlari */
@@ -46,5 +46,12 @@ async function mum15(b, bn, n = 400){ if(bn){ const K = await H.J(`${H.B}/klines
   const K = await H.J(`${H.G}/candlesticks?currency_pair=${b}_USDT&interval=15m&limit=${n}`); return Array.isArray(K) ? K.map(k => ({ t:+k[0]*1e3, h:+k[3], l:+k[4], c:+k[2], v:+k[1], a:null })).filter(k => k.t + 9e5 <= Date.now()) : null; }
 function roketEmir(f, kur, bilet){ const g = H.yuv(f*kur), adet = bilet/g/(1 + KOM); return { g, adet, stop:H.yuv(f*0.90*kur), basabas:H.yuv(f*1.20*kur), iz:H.yuv(f*1.30*kur), zarar:adet*(f*0.90*kur*0.996*(1 - KOM)) - bilet }; }
 
-const R = { HIK, sert, pay, akis, defter, duvar, plan, sartlar, btcHal, roketBak, sicil, mum15, roketEmir };
+/* acik pozisyon: 15 dk kapanis kurali. p: {g, hedef, stop} TL · K: 5 dk mum (dolar) */
+function pozHal(p, K, f, a15, kur){ const son = [...K].reverse().find(k => (k.t + 3e5)%9e5 === 0 && k.t + 3e5 <= Date.now()), kap = son ? son.c*kur : f, sinir = p.g - (p.g - p.stop)*0.25, yol = (f - p.g)/(p.hedef - p.g);
+  if(f <= p.stop) return { k:"stop", ad:"Stop", m:"Stop fiyatı görüldü. Midas'ta emir çalıştı mı bak.", kap, sinir }; if(f >= p.hedef) return { k:"hedef", ad:"Hedef", m:"Hedef görüldü. Midas'ta emir doldu mu bak.", kap, sinir };
+  if(kap < sinir && a15 != null && a15 < 0.45) return { k:"dikkat", ad:"Dikkat", m:"15 dakikalık mum sınırın altında kapandı, satıcı da önde. Erken çıkışı düşün.", kap, sinir };
+  if(yol >= 0.55) return { k:"koru", ad:"Koru", m:"Hedefin yarısını geçti. Stopu maliyete çek, hedef aynı kalsın.", kap, sinir }; return { k:"tut", ad:"Tut", m:kap < sinir ? "Kapanış sınırın altında ama alıcı duruyor. Sıradaki kapanışa bak." : "Plan bozulmadı, çizgilere dokunma.", kap, sinir }; }
+/* karne: sinyalden sonra once hangisi gelmis (ayni mumda ikisi birden = stop) */
+function sonuc(e, K, f){ const net = c => c*(1 - KOM)/(e.g*(1 + KOM)) - 1; for(const k of K){ if(k.t < e.t) continue; if(k.l <= e.s) return { son:"stop", r:net(e.s*0.996) }; if(k.h >= e.h) return { son:"hedef", r:net(e.h*0.9985) }; } return Date.now() - e.t > 864e5 ? { son:"süre", r:net(f) } : null; }
+const R = { pozHal, sonuc, HIK, sert, pay, akis, defter, duvar, plan, sartlar, btcHal, roketBak, sicil, mum15, roketEmir };
 if(NODE) module.exports = R; else window.RADAR = R; })();
