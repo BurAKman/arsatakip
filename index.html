@@ -13376,7 +13376,7 @@ function ilYakinCiz(x, e, D, V, P, W, Hc){
   e._kin = kin;
   l.save(); l.translate(bw/2, bh/2); l.scale(kin, kin); l.translate(-pcx, -pcy);
   l.translate(pcx + (e.zx || 0), pcy + (e.zy || 0)); l.rotate((e.zr || 0)*Math.PI/180); l.scale(e.zs || 1, e.zs || 1); l.translate(-pcx, -pcy);
-  l.drawImage(Z, 0, 0, F.foto.w, F.foto.h); l.restore(); l.filter = "none";
+  l.drawImage(Z, 0, 0, F.foto.w, F.foto.h); if(V.yakinFoto) l.drawImage(V.yakinFoto.im, V.yakinFoto.x, V.yakinFoto.y, V.yakinFoto.w, V.yakinFoto.h); l.restore(); l.filter = "none";
   ilCapCiz(l, D, V, p => [bw/2 + kin*(p[0]-pcx), bh/2 + kin*(p[1]-pcy)], { etiket:true, yolYazi: D.yolYazi !== false, cizgi:1, detay:true });
   const Hi = ilTers(F.H); e._ters = (tx, ty) => ilH(Hi, [pcx + (tx - X - bw/2)/kin, pcy + (ty - Yb - bh/2)/kin]);
   // baglanti: parselden kutuya iki teget isin + parsel cevresinde halka
@@ -22294,7 +22294,8 @@ if("serviceWorker" in navigator){
 <script src="emsal.js?v=3"></script>
 <script src="parsel-dosya.js?v=4"></script>
 <script src="afis-stil.js?v=1"></script>
-<script src="sunum3d.js?v=1"></script>
+<script src="afis-zemin.js?v=1"></script>
+<script src="sunum3d.js?v=2"></script>
 <script src="gorunum.js?v=3"></script>
 <script src="hikaye-cekirdek.js?v=1"></script>
 <script src="piyasa.js?v=13"></script>
