@@ -24,8 +24,8 @@ function duvar(X, f, dilim = 0.004, uzak = 0.15){ const g = f*dilim, m = {}; for
 function plan(K, f, D, A, kur){ const S = K.slice(-288), d2 = Math.min(enk(S.slice(-24), k => k.l), f), hi = enb(S, k => k.h), z = H.grafik(K), stop = d2*0.985; let hedef = Math.min(hi*0.992, d2*1.16, d2*1.012*(1 + Math.max(z.ar, 0.03)*1.5)), engel = [], hd = null;
   if(D){ const W = duvar(D.asks, f), ort = top(W, x => x.v)/(W.length || 1); hd = W.filter(x => x.p > hedef*0.97 && x.p < hedef*1.012 && x.p > f*1.03 && x.v > ort*1.5)[0] || null; if(hd) hedef = Math.min(hedef, hd.p*0.994); engel = W.filter(x => x.p > f*1.002 && x.p < hedef*0.99 && x.v > ort*2).slice(0, 3); }
   /* hesabin tuttugu en pahali giris: kar/zarar en az 1,5 ve net kar en az minKar */
-  const T1 = hedef*0.9985*(1 - KOM), S1 = stop*0.996*(1 - KOM), eO = (T1 + 1.5*S1)/2.5/(1 + KOM), eK = T1/(1 + KOM)/(1 + A.minKar/A.kasa), ust = Math.min(eO, eK), alt = d2*1.004, olur = ust > alt*1.002, gir = olur ? Math.min(ust, Math.max(alt, f)) : f, E = H.emir(gir*kur, hedef*kur, stop*kur, A.kasa, A.risk);
-  return { f, d2, hi, stop, hedef, hd, engel, alt, ust, olur, bolgede:olur && f >= alt && f <= ust, uzak:ust ? f/ust - 1 : 0, gir, E, z }; }
+  const T1 = hedef*0.9985*(1 - KOM), S1 = stop*0.996*(1 - KOM), eO = (T1 + 1.5*S1)/2.5/(1 + KOM), eK = T1/(1 + KOM)/(1 + A.minKar/A.kasa), ust = Math.min(eO, eK), alt = d2*1.004, /* alis-satis arasi %0,4'ten genisse (iri fiyat basamagi) girer girmez zarar yazar */ makas = D ? D.asks[0][0]/D.bids[0][0] - 1 : 0, olur = ust > alt*1.002 && makas < 0.004, gir = olur ? Math.min(ust, Math.max(alt, f)) : f, E = H.emir(gir*kur, hedef*kur, stop*kur, A.kasa, A.risk);
+  return { f, makas, d2, hi, stop, hedef, hd, engel, alt, ust, olur, bolgede:olur && f >= alt && f <= ust, uzak:ust ? f/ust - 1 : 0, gir, E, z }; }
 
 /* ana kasa sartlari. W: ust uste okunan defterlerin en buyuk alici duvarlari */
 function sartlar(P, a5, a15, btc, W, A){ const d = W.length ? W[W.length - 1] : null, kal = d ? W.filter(X => X.al.some(x => Math.abs(x.p/d.dv.p - 1) < 0.005 && x.v >= d.dv.v*0.55)).length : 0;
