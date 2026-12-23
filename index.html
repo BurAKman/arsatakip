@@ -11439,7 +11439,7 @@ function capSeffafPng(p, cfg, mod, ayar){
       x.lineWidth = tema.uydu ? 7 : 5; x.strokeStyle = icRenk; x.stroke();
 
       if(mod === 3 && !bilgi.soluk){
-        const om = E(agirlikMerkezi(d)), yk = a.yazi || (tema.uydu ? 1.6 : 1);
+        const om = E(yaziYeri(d)), yk = a.yazi || (tema.uydu ? 1.6 : 1);
         x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round";
         x.lineWidth = (tema.uydu ? 11 : 7)*yk; x.strokeStyle = tema.yaziGolge;
         x.font = `${tema.uydu ? 800 : 700} ${Math.round(62*yk)}px Arial`;
@@ -13958,7 +13958,7 @@ function ilanOgeler(p){
     { id:"kunye", tip:"kunye", alan:{ ust:[U(p.il), U(p.ilce)].filter(Boolean).join("  ·  "), ana, ada:String(p.ada ?? ""), parsel:String(p.parsel ?? ""), alan: p.alan_m2 ? ilSayi(p.alan_m2) + " m²" : "", link: ilanKonumLink(p), qrYazi:"HARİTADA AÇ" },
       pos:{ "916":[.5,.022], "45":[.5,.022] }, s:{ "916":1, "45":.82 } },
         { id:"pusula", tip:"pusula", alan:{ metin:"K" }, pos:{ "916":[.885,.892], "45":[.888,.872] }, s:{ "916":1, "45":.85 } },
-        { id:"ozellik", tip:"ozellik", yatay:true, liste:true, bant:true, alan:{ maddeler:"ASFALT YOLA CEPHE\n" + (ilBuyuksehir(p.il) ? "MAHALLE MERKEZİNE YAKIN" : "KÖY MERKEZİNE YAKIN") }, pos:{ "916":[.03,.235], "45":[.03,.27] }, s:{ "916":1, "45":.85 } },
+        { id:"ozellik", tip:"ozellik", yatay:true, liste:true, bant:true, alan:{ maddeler:ilanBilinen(p).join("\n") }, gizli:!ilanBilinen(p).length, pos:{ "916":[.03,.235], "45":[.03,.27] }, s:{ "916":1, "45":.85 } },
     { id:"satilik", tip:"parselSay", gizli:true, alan:{ ust:"SATILIK", alt:"" }, pos:{ "916":[.6,.7], "45":[.68,.665] }, s:{ "916":.7, "45":.52 } },
     { id:"konum", tip:"konum", gizli:true, alan:{ baslik:"KONUM & MESAFELER", satirlar:"Köy merkezi|~300 m|koy\nİlçe merkezi|~6 km|ilce\nHızlı tren|~15 km|tren" },
       pos:{ "916":[.55,.7], "45":[.6,.66] }, s:{ "916":.9, "45":.66 } },
@@ -13991,6 +13991,12 @@ async function ilanAfisi(parselId){
 }
 function ilanResim(blob){ return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); }); }
 // zemin + kayitli oturtma birlestirilir; foto boyutu degistiyse oturtma gecersiz
+// yeni afisin hazir maddeleri: sadece kayitta karsiligi olan yazilir, gerisini Burak "Yazilar"dan ekler
+function ilanBilinen(p){ const c = p.cap_config && !Array.isArray(p.cap_config) ? p.cap_config : {}, L = [];
+  if(+c.resmiGenislik > 0 || (c.resmiEk || []).length) L.push("RESMÎ YOLA CEPHE");
+  const k = (p.analiz?.koyler?.L || []).filter(q => String(q.n).toLocaleLowerCase("tr") === String(p.mahalle || "").toLocaleLowerCase("tr")).map(q => Math.hypot((q.lat - p.lat)*110.57, (q.lng - p.lng)*111.32*Math.cos(p.lat*Math.PI/180)));
+  if(k.length && Math.min(...k) <= 1) L.push(ilBuyuksehir(p.il) ? "MAHALLE MERKEZİNE YAKIN" : "KÖY MERKEZİNE YAKIN");
+  return L; }
 function ilanVeriBagla(){
   const { V, D, F } = ILAN;
   if(V.zemin && D.H && D.foto && D.foto.w === V.zemin.naturalWidth && D.foto.h === V.zemin.naturalHeight){
@@ -14088,11 +14094,11 @@ function ilanEkran(){
         <input type="number" min="2" max="30" step="0.5" value="${+y.g || 7}" oninput="ilanEkYol(${i}, 'g', +this.value)"><span>m</span>
         <button class="ilGoz" onclick="ilanEkYolSil(${i})">Sil</button></div>`).join("")}
       ${(() => { const K = D.kadastro, Y = K?.yollar || [];
-        return `<div class="ilNot" style="margin-top:0">Kadastro yolları: çevredeki parseller TKGM'den çekilir, aralarındaki boşluklar yol olarak çizilir.</div>
+        return `<div class="ilNot" style="margin-top:0">Kadastro yolları: eklediğin komşu parsel dosyalarının arasındaki boşluklar yol olarak çizilir.</div>${window.kmKutu ? kmKutu(ILAN.p) : ""}
         ${Y.map((y, i) => `<label class="ilTik"><input type="checkbox" ${y.secili ? "checked" : ""} onchange="ilanKadSec(${i})"> Yol ${i+1} · ${y.uzunluk ? ilSayi(y.uzunluk) + " m uzunluk" : ilSayi(Math.round(y.alan)) + " m²"}${y.secili ? "" : " · parselden uzak"}</label>`).join("")}
         ${K ? `<div class="field"><label>Kadastro yollarının yazısı (boş: yazısız)</label><input value="${esc(K.ad ?? "RESMİ YOL")}" oninput="ILAN.D.kadastro.ad=this.value;ilanCizTuval();ilanKaydetGec()"></div>` : ""}
         ${ilanKaydirici("kadR", "Tarama yarıçapı", +(D.kadastroR || 220), 100, 400, " m")}
-        <button class="btn ${K ? "ghost" : ""}" ${ILAN.kadastroCalisiyor ? "disabled" : ""} onclick="ilanKadastroBul()">${ILAN.kadastroCalisiyor ? "Taranıyor…" : K ? "Kadastro Yollarını Yeniden Bul" : "Kadastro Yollarını Bul (TKGM)"}</button>
+        <button class="btn ${K ? "ghost" : ""}" ${ILAN.kadastroCalisiyor ? "disabled" : ""} onclick="ilanKadastroBul()">${ILAN.kadastroCalisiyor ? "Taranıyor…" : K ? "Kadastro Yollarını Yeniden Bul" : "Kadastro Yollarını Bul"}</button>
         <div class="ilNot" id="ilKadDurum"></div>`; })()}
       <button class="btn ghost" style="margin-top:6px" onclick="ilanYolBasla()">Yol Ekle (dokunarak çiz)</button>
       <div class="ilNot">Kadastrodaki yolu parsellerin arasındaki boşluktan, yolun <b>ortasına</b> dokuna dokuna çiz; asfalta kadar götür. Yakın çekim kutusunun içine dokunursan daha hassas olur.</div>
@@ -14696,10 +14702,10 @@ async function ilanKadastroBul(){
   const p = ILAN.p, D = ILAN.D; if(!p?.geojson?.geometry) return toast("Parselin sınır çizimi yok");
   const R = +(D.kadastroR || 220);
   const durum = t => { const b = document.getElementById("ilKadDurum"); if(b) b.textContent = t; };
-  ILAN.kadastroCalisiyor = true; ilanEkran(); durum("TKGM taranıyor…");
+  ILAN.kadastroCalisiyor = true; ilanEkran(); durum("Komşu parseller okunuyor…");
   try{
     const { C, parseller, sorgu } = await ilanKomsuTara(p, R, durum);
-    if(parseller.length < 3){ toast("Çevrede yeterli parsel bulunamadı"); return; }
+    if(parseller.length < 2){ toast("Önce yolun karşısındaki ve yandaki parsellerin dosyasını ekle"); return; }
     durum(`${parseller.length - 1} komşu parsel bulundu, yollar hesaplanıyor…`);
     await new Promise(r => setTimeout(r, 30));
     const ana = await ilanAnaYollar(C, R);
@@ -14727,7 +14733,7 @@ async function ilanKadastroBul(){
     D.kadastro = { yollar: temiz, ad: D.kadastro?.ad ?? "RESMİ YOL", sorgu };
     try{ ilanFotoBagla(D, ILAN.V); }catch(e){ console.warn(e); }
     ilanKaydet();
-    toast(D.kadastro.yollar.length ? `${D.kadastro.yollar.length} yol parçası bulundu` : "Parseller arasında yol boşluğu bulunamadı");
+    toast(D.kadastro.yollar.length ? `${D.kadastro.yollar.length} yol parçası bulundu` : "Yol çizmeye yetecek boşluk çıkmadı, birkaç komşu parsel dosyası daha ekle");
   }catch(e){ console.error(e); toast("Olmadı: " + (e.message || e)); }
   finally{ ILAN.kadastroCalisiyor = false; ilanEkran(); }
 }
@@ -15243,9 +15249,9 @@ function kenarYonVektor(rKenar, ana, dik){
   return rKenar === "alt" ? [-ana[0],-ana[1]] : rKenar === "ust" ? ana : rKenar === "sol" ? [-dik[0],-dik[1]] : dik;
 }
 // yon0'a bakan kenarlarin en uzun ardisik zinciri boyunca, parselin DISINDA rg genislikte resmi yol
-function resmiZincirUret(M, yon0, rg){
+function resmiZincirUret(M, yon0, rg, kl){   // kl: olculerek bulunan kenarlar (verilmisse yone bakilmaz)
   const n = M.length;
-  const bakar = Array.from({length:n}, (_,i)=>{ const q = disNormal(M, i); return q[0]*yon0[0] + q[1]*yon0[1] > .3; });
+  const bakar = kl?.length && kl.length < n ? Array.from({length:n}, (_,i)=>kl.includes(i)) : Array.from({length:n}, (_,i)=>{ const q = disNormal(M, i); return q[0]*yon0[0] + q[1]*yon0[1] > .3; });
   let enIyi = null;
   for(let bas=0; bas<n; bas++){
     if(!bakar[bas] || (bakar[(bas-1+n)%n] && bakar.some(v=>!v))) continue;
@@ -15275,7 +15281,7 @@ function agacCerceve(M, cfg){
   if(rg > 0){ anaYon0 = kenarYonVektor(cfg.resmiKenar || "alt", ana, dik); const r = resmiZincirUret(M, anaYon0, rg); if(r) resmiler.push(r); }
   (cfg.resmiEk || []).forEach(e=>{
     if(!(+e.g > 0) || !e.yon) return;
-    const r = resmiZincirUret(M, e.yon, +e.g); if(r){ r.ek = true; resmiler.push(r); }
+    const r = resmiZincirUret(M, e.yon, +e.g, e.kl); if(r){ r.ek = true; resmiler.push(r); }
     if(!anaYon0) anaYon0 = e.yon;
   });
   let v = anaYon0 ? [-anaYon0[0], -anaYon0[1]] : ana.slice();
@@ -15670,6 +15676,9 @@ function capDenetim(yer){
           const cr = (b[0]-a[0])*(d[1]-b[1]) - (b[1]-a[1])*(d[0]-b[0]); if(cr*yon <= 0) continue;
           enK = Math.min(enK, Math.acos(Math.max(-1, Math.min(1, (ux*vx+uy*vy)/(Lu*Lv))))*180/Math.PI); } }
       if(enK < 60) uyari.push({ tur:"dikkat", id:o.id, kalite:true, metin:`${no} nolu parçada sivri köşe var (${enK.toFixed(0)}°)` }); }
+    // girintili parselde kesim cizgisi parselin disindan geciyorsa parca aslinda iki ayri yerdir
+    { const P = o.poly || [], Mg = PARCA.geometri || []; if(Mg.length > 2 && P.some((q, i)=>{ const r = P[(i+1)%P.length]; for(let t=1;t<12;t++){ const k = [q[0] + (r[0]-q[0])*t/12, q[1] + (r[1]-q[1])*t/12]; if(!noktaIcinde(k, Mg) && !Mg.some((m, z)=>segUzaklik(k, m, Mg[(z+1)%Mg.length]) < .6)) return true; } return false; }))
+      uyari.push({ tur:"hata", id:o.id, metin:`${no} nolu parça birbirine değmeyen iki yere bölünüyor · kesim yönünü ya da açısını değiştir` }); }
     if(o.ekPoly && o.ekPoly.length) uyari.push({ tur:"dikkat", id:o.id, metin:`${no} nolu parçayı çizdiğin yol ${o.ekPoly.length + 1} parçaya bölüyor` });
     if(o.bilgi.m2 < 20) uyari.push({ tur:"dikkat", id:o.id, metin:`${no} nolu parça çok küçük (${nf2(o.bilgi.m2)} m²)` });
     { const tum = (yer.parcalar||[]).filter(q=>!q.bilgi.kalan && +q.bilgi.m2 > 0 && isFinite(+q.bilgi.olculen)).map(q=>+q.bilgi.olculen / +q.bilgi.m2).sort((a,b)=>a-b);
@@ -15768,15 +15777,15 @@ function capEditorHtml(){
         <button class="pill sade" onclick="resmiYolBul()">otomatik bul</button></div>
       <div class="row2">
         <div class="field" style="margin:0 0 10px"><label>Genişlik</label><select id="prg">
-          ${[0,3,5,7,10,12,15,20].map(v=>`<option value="${v}">${v ? v + " m" : "Yok"}</option>`).join("")}</select></div>
+          ${[0,3,4,5,6,7,8,9,10,12,15,20].map(v=>`<option value="${v}">${v ? v + " m" : "Yok"}</option>`).join("")}</select></div>
         <div class="field" style="margin:0 0 10px"><label>Hangi kenardan</label><select id="prk">
           <option value="alt">Alt kenar</option><option value="ust">Üst kenar</option>
           <option value="sol">Sol kenar</option><option value="sag">Sağ kenar</option></select></div>
       </div>
       <div id="resmiEkListe"></div>
       <button class="pill sade" onclick="resmiEkBaslat()">+ Resmî yol ekle (kenara dokun)</button>
-      <div class="ipuc" id="resmiNot" style="margin:8px 0 0">Otomatik bul dersen önce haritadaki gerçek yollara bakarım,
-        sonra her kenarın komşusunu üç noktadan sorgularım. İkinci bir resmî yol varsa "Resmî yol ekle" deyip
+      <div id="kmYeri"></div>
+      <div class="ipuc" id="resmiNot" style="margin:8px 0 0">Otomatik bul dersen önce komşu parsel dosyalarına, sonra haritadaki yollara bakarım. İkinci bir resmî yol varsa "Resmî yol ekle" deyip
         çizimde o kenara dokun. Resmî yol parselin dışında çizilir, alandan düşülmez.</div>
     </div>
     <div class="card">
@@ -15902,7 +15911,7 @@ function yolVarsayilan(){
 }
 function parcaCfgTemel(){
   return { surum:2, tapuAlan: +(PARCA.p && PARCA.p.alan_m2) || 0, resmiGenislik: PARCA.resmiGenislik || 0, resmiKenar: PARCA.resmiKenar || "alt",
-    resmiEk: (PARCA.resmiEk||[]).map(e=>({ kenar:e.kenar, yon:e.yon, g:+e.g })), ters: !!PARCA.ters,
+    resmiEk: (PARCA.resmiEk||[]).map(e=>({ kenar:e.kenar, yon:e.yon, g:+e.g, ...(e.kl ? { kl:e.kl } : {}) })), ters: !!PARCA.ters,
     enAzYol: yolVarsayilan(), enAzYolElle: !!PARCA.enAzYolElle, capTema:"yatay", olculer: PARCA.olculer !== false, kirpOto: !!PARCA.kirpOto,
     resmiStil: PARCA.resmiStil || "cizgi", yolStil: PARCA.yolStil || "kesik", yolYazi: PARCA.yolYazi !== false,
     elleYol: elleYolKopya(PARCA.elleYol), pah: { aktif: !!(PARCA.pah && PARCA.pah.aktif), m: +(PARCA.pah && PARCA.pah.m) || 1.5 }, yolUcDik: !!PARCA.yolUcDik, yolaDik: !!PARCA.yolaDik };
@@ -16491,9 +16500,9 @@ function resmiEkBaslat(){ PARCA.mod = "kenarSec"; PARCA.sec = null; editorCiz();
 function resmiEkCiz(){
   const k = document.getElementById("resmiEkListe"); if(!k) return;
   k.innerHTML = (PARCA.resmiEk||[]).map((e,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
-      <span style="flex:1;font-size:13px">${i+2}. resmî yol · ${pusulaAdi(e.yon)} kenarı</span>
+      <span style="flex:1;font-size:13px">${i + (+PARCA.resmiGenislik > 0 ? 2 : 1)}. resmî yol · ${pusulaAdi(e.yon)} kenarı</span>
       <select onchange="degisim(()=>{PARCA.resmiEk[${i}].g=+this.value})" style="width:84px">
-        ${[3,5,7,10,12,15,20].map(v=>`<option value="${v}" ${+e.g === v ? "selected" : ""}>${v} m</option>`).join("")}</select>
+        ${[3,4,5,6,7,8,9,10,12,15,20].map(v=>`<option value="${v}" ${+e.g === v ? "selected" : ""}>${v} m</option>`).join("")}</select>
       <button class="sil" style="width:32px;height:32px" onclick="degisim(()=>PARCA.resmiEk.splice(${i},1))">${svg("trash")}</button></div>`).join("");
 }
 
@@ -16537,7 +16546,7 @@ function editorCiz(){
     x.save(); x.clip(); x.strokeStyle = "rgba(160,140,90,.35)"; x.lineWidth = 1;
     for(let i=-H; i<W+H; i+=9){ x.beginPath(); x.moveTo(i,0); x.lineTo(i+H,H); x.stroke(); } x.restore();
     yol(bs.poly); x.lineWidth = PARCA.bosSec && PARCA.bosSec.dugum === bs.dugum ? 3 : 1; x.strokeStyle = PARCA.bosSec && PARCA.bosSec.dugum === bs.dugum ? "#E0A82E" : "#B49E2A"; x.stroke();
-    const m = E(agirlikMerkezi(bs.poly)); x.fillStyle = "#7A6A40"; x.textAlign = "center"; x.textBaseline = "middle";
+    const m = E(yaziYeri(bs.poly)); x.fillStyle = "#7A6A40"; x.textAlign = "center"; x.textBaseline = "middle";
     x.font = "600 10.5px Arial"; x.fillText("BOŞ · " + nfAkilli(bs.alan) + " m²", m[0], m[1]); });
   // parsel yollari
   (yer.yollarDetay||[]).forEach(r=>{ x.beginPath();
@@ -16555,7 +16564,7 @@ function editorCiz(){
   yer.parcalar.forEach(o=>{ if(!secYaprak.has(o.id)) return; yol(o.poly); x.lineWidth = 3; x.strokeStyle = "#E0A82E"; x.stroke(); });
   // yazilar
   yer.parcalar.forEach(o=>{ if(o.bilgi?.soluk) return;
-    const d = dugumBul(PARCA.agac, o.id)?.d, m = E(agirlikMerkezi(o.poly));
+    const d = dugumBul(PARCA.agac, o.id)?.d, m = E(yaziYeri(o.poly));
     x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#14170F";
     x.font = "700 13px Arial"; x.fillText(String(o.bilgi.no) + (d?.kilit ? " 🔒" : "") + (d?.kalan ? " ∗" : ""), m[0], m[1]-7);
     x.font = "400 10.5px Arial"; x.fillText(nfAkilli(o.bilgi.m2) + " m²", m[0], m[1]+7);
@@ -17344,6 +17353,9 @@ function cfgParcalari(cfg){
 
 // parcanin ana ve dik eksendeki olculeri (cephe x derinlik)
 
+// yazi icin nokta: agirlik merkezi parcanin icindeyse orasi; L gibi girintili parcada disari dusuyorsa kenarlara en uzak ic nokta
+function yaziYeri(P){ const c = agirlikMerkezi(P); if(!P || P.length < 5) return c; const uz = q => { let d = 1e9; for(let k=0;k<P.length;k++) d = Math.min(d, segUzaklik(q, P[k], P[(k+1)%P.length])); return d; }, ici = noktaIcinde(c, P), dc = ici ? uz(c) : 0; const X = P.map(q=>q[0]), Y = P.map(q=>q[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); let en = null, d0 = 0;
+  for(let i=1;i<60;i++) for(let j=1;j<60;j++){ const q = [x0 + (x1-x0)*i/60, y0 + (y1-y0)*j/60]; if(!noktaIcinde(q, P)) continue; const d = uz(q); if(d > d0){ d0 = d; en = q; } } return !en || dc >= d0*.35 ? c : en; }
 function agirlikMerkezi(pts){
   let x=0, y=0, a=0;
   for(let i=0;i<pts.length;i++){
@@ -17921,7 +17933,7 @@ function capCizPng(p, cfg, kucuk, kat, cercevesiz){
       x.fillStyle = dolguRenk; x.fill();
       x.lineWidth = kucuk ? .7 : 1; x.strokeStyle = "#1A1A1A"; x.stroke();   // ince siyah hat (resmi cap gibi)
 
-      const om = E(agirlikMerkezi(d));
+      const om = E(yaziYeri(d));
       x.textAlign = "center"; x.textBaseline = "middle";
       if(o.ikizi || bilgi.soluk) return;                      // yol kolu parcayi ikiye bolduyse yaziyi bir kere yaz
       x.font = `400 ${S(24)}px Arial`; x.fillStyle = "#000000";
@@ -18035,7 +18047,7 @@ function capCizPng(p, cfg, kucuk, kat, cercevesiz){
     // ayrilmamis alan: beyaz, ince cerceve, kucuk not
     (yer.bosluklar||[]).forEach(bs=>{ const ek = bs.poly.map(E); yol(ek); x.fillStyle = "#FFFFFF"; x.fill();
       x.lineWidth = kucuk ? .7 : 1; x.strokeStyle = "#1A1A1A"; x.stroke();
-      if(!kucuk){ const om = E(agirlikMerkezi(bs.poly)); x.textAlign = "center"; x.textBaseline = "middle";
+      if(!kucuk){ const om = E(yaziYeri(bs.poly)); x.textAlign = "center"; x.textBaseline = "middle";
         x.font = `400 ${S(12)}px Arial`; x.fillStyle = "#777"; x.fillText("Ayrılmamış · " + nfAkilli(bs.alan) + " m2", om[0], om[1]);
         dolu.push({ x1:om[0]-S(80), y1:om[1]-S(9), x2:om[0]+S(80), y2:om[1]+S(9) }); } });
     // parsel yolu: her seridin ortasindan kesik cizgi
@@ -22282,7 +22294,7 @@ if("serviceWorker" in navigator){
 </script>
 <script src="ihale.js?v=1"></script>
 <script src="emsal.js?v=3"></script>
-<script src="parsel-dosya.js?v=1"></script>
+<script src="parsel-dosya.js?v=2"></script>
 <script src="hikaye-cekirdek.js?v=1"></script>
 <script src="piyasa.js?v=12"></script>
 </body>
