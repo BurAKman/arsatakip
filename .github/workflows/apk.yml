@@ -1,5 +1,6 @@
 name: apk
 on: { workflow_dispatch: { inputs: { uygulama: { default: arsa } } } }
+permissions: { contents: write }
 jobs:
   yap:
     runs-on: ubuntu-latest
@@ -15,5 +16,8 @@ jobs:
           mkdir cikti; B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $B/zipalign -p -f 4 android/${{ inputs.uygulama }}/app/build/outputs/apk/release/app-release-unsigned.apk cikti/imzasiz.apk
           cp $B/lib/apksigner.jar cikti/
-      - uses: actions/upload-artifact@v4
-        with: { name: apk, path: cikti, retention-days: 3 }
+      # imzasiz cikti ayri "paket" dalina konur (tek commit, main'e karismaz)
+      - run: |
+          cd cikti && git init -q -b paket && git config user.name paket && git config user.email paket@users.noreply.github.com
+          git add . && git commit -qm "imzasiz ${{ inputs.uygulama }} ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" paket
