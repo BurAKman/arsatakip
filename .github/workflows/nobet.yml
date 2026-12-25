@@ -1,0 +1,28 @@
+# Elle baslatilir, C dakika boyunca piyasayi okuyup sonucu "nobet" dalina yazar. Zamanlanmis degildir, sure dolunca kendisi biter.
+name: nobet
+on:
+  workflow_dispatch:
+    inputs:
+      dakika:
+        default: "150"
+concurrency:
+  group: nobet
+  cancel-in-progress: true
+jobs:
+  n:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: dal
+        run: |
+          git config --global user.name "nobet-bot"; git config --global user.email "nobet-bot@users.noreply.github.com"
+          git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" nobet-dal
+          cd nobet-dal; git checkout -q --orphan nobet; git rm -rfq . ; echo basliyor > nobet.txt; git add nobet.txt; git commit -qm nobet; git push -q -f origin nobet
+      - run: node tools/nobet.cjs
+        env:
+          C: ${{ github.event.inputs.dakika || '150' }}
