@@ -22,7 +22,8 @@ jobs:
         run: |
           git config --global user.name "nobet-bot"; git config --global user.email "nobet-bot@users.noreply.github.com"
           git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" nobet-dal
-          cd nobet-dal; git checkout -q --orphan nobet; git rm -rfq . ; echo basliyor > nobet.txt; git add nobet.txt; git commit -qm nobet; git push -q -f origin nobet
+          cd nobet-dal; git fetch -q --depth 1 origin nobet && git show FETCH_HEAD:karne.json > /tmp/karne.json || rm -f /tmp/karne.json
+          git checkout -q --orphan nobet; git rm -rfq . ; [ -s /tmp/karne.json ] && cp /tmp/karne.json . ; echo basliyor > nobet.txt; git add nobet.txt; git commit -qm nobet; git push -q -f origin nobet
       - run: node tools/nobet.cjs
         env:
           C: ${{ github.event.inputs.dakika || '150' }}
