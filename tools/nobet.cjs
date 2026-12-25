@@ -5,7 +5,7 @@ const git = a => new Promise(r => execFile("git", a, { cwd:"nobet-dal", timeout:
 const oran = (a, s) => a + s > 0 ? Math.round(a / (a + s) * 100) : null;
 let radar = "", radarT = 0, radarda = false;
 async function tur(){ const t0 = Date.now(), [BT, GT] = await Promise.all([H.J(`${H.B}/ticker/24hr`), H.J(`${H.G}/tickers`)]), bm = {}, gm = {}; for(const x of BT) bm[x.symbol] = x; for(const x of GT || []) gm[x.currency_pair] = x;
-  const kur = +bm.USDTTRY.lastPrice, L = [...AV.MIDAS].filter(b => !H.HARIC.test(b)), S = [];
+  const kur = +bm.USDTTRY.lastPrice, L = [...new Set(["BTC", ...[...AV.MIDAS].filter(b => !H.HARIC.test(b))])], S = [];
   for(let i = 0; i < L.length; i += 14) await Promise.all(L.slice(i, i + 14).map(async b => { try {
     const x = bm[b + "USDT"], g = gm[b + "_USDT"], bn = !!(x && +x.quoteVolume > 0 && Date.now() - x.closeTime < 36e5); if(!bn && !g) return; const qv = bn ? +x.quoteVolume : +g.quote_volume; if(qv < 1e6) return;
     const R = bn ? await H.J(`${H.B}/klines?symbol=${b}USDT&interval=1m&limit=61`) : await H.J(`${H.G}/candlesticks?currency_pair=${b}_USDT&interval=1m&limit=61`); if(!Array.isArray(R) || R.length < 20) return;
