@@ -1,9 +1,5 @@
-// SAAT OLCUMU: son 30 gunde TR saat dilimlerine gore saatlik oynaklik (tepe/dip) ve hacim medyani. Kullanim: saatler:INIT ETH
-const B = "https://data-api.binance.vision/api/v3";
-const J = async u => { for(let i = 0; i < 3; i++){ try{ const r = await fetch(u); if(r.ok) return r.json(); }catch(e){} await new Promise(r => setTimeout(r, 500)); } return null; };
-const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length/2)] : 0; };
-(async () => { for(const c of (process.env.C || "INIT").toUpperCase().split(/[ ,]+/).filter(Boolean)){
-  const K = await J(`${B}/klines?symbol=${c}USDT&interval=1h&limit=721`); if(!Array.isArray(K)){ console.log("SAAT", c, "veri yok"); continue; }
-  const D = [["01-03", 1, 3], ["03-06", 3, 6], ["06-10", 6, 10], ["10-13", 10, 13], ["13-16", 13, 16], ["16-19", 16, 19], ["19-22", 19, 22], ["22-01", 22, 25]], T = med(K.slice(0, -1).map(k => +k[7]));
-  console.log(`SAAT ${c} (30 gun, saatlik medyan): ` + D.map(([ad, a, b]) => { const X = K.slice(0, -1).filter(k => { const h = (new Date(k[0]).getUTCHours() + 3)%24, g = h < 1 ? h + 24 : h; return g >= a && g < b; }); return `${ad} oynaklik %${med(X.map(k => (k[2]/k[3] - 1)*100)).toFixed(1)} hacim ${(med(X.map(k => +k[7]))/T).toFixed(1)}x`; }).join(" · "));
-} })();
+// SAATLER: en hacimli 120 Midas coini, son 40 gun, 1s mum. Hangi TR saatinde alinsa 4 saat icinde once +%4 mu once -%3 mu? Hafta sonu ayri.
+const AV = require("../bot/av-cekirdek.js"), H = require("../hikaye-cekirdek.js"), J = H.J;
+(async () => { const BT = await J(`${H.B}/ticker/24hr`), bm = {}; for(const x of BT) bm[x.symbol] = x; const L = [...AV.MIDAS].filter(c => !H.HARIC.test(c) && +bm[c + "USDT"]?.count > 0).sort((a, b) => +bm[b + "USDT"].quoteVolume - +bm[a + "USDT"].quoteVolume).slice(0, 120), S = Array.from({ length:24 }, () => ({ n:0, a:0, z:0, r:0, wn:0, wa:0, wz:0, wr:0 })); let ok = 0;
+  await Promise.all(Array.from({ length:10 }, async () => { while(L.length){ const c = L.pop(); try { const K = await J(`${H.B}/klines?symbol=${c}USDT&interval=1h&limit=960`); if(K.length < 500) continue; ok++; for(let i = 0; i + 4 < K.length; i++){ const p = +K[i][1], d = new Date(+K[i][0] + 108e5), s = S[d.getUTCHours()], w = [0, 6].includes(d.getUTCDay()); let x = 0; for(let j = i; j < i + 4 && !x; j++) x = +K[j][3] <= p*.97 ? -1 : +K[j][2] >= p*1.04 ? 1 : 0; const r = +K[i + 3][4]/p - 1; s.n++; s.r += r; x > 0 ? s.a++ : x < 0 ? s.z++ : 0; if(w){ s.wn++; s.wr += r; x > 0 ? s.wa++ : x < 0 ? s.wz++ : 0; } } } catch(e){} } })); console.log("OLAY okunan", ok);
+  S.forEach((s, h) => console.log(`OLAY ${String(h).padStart(2, "0")}:00 +4 ${(s.a/s.n*100).toFixed(1)}% -3 ${(s.z/s.n*100).toFixed(1)}% ort4s ${(s.r/s.n*100).toFixed(2)}% · HAFTASONU +4 ${(s.wa/s.wn*100).toFixed(1)}% -3 ${(s.wz/s.wn*100).toFixed(1)}% ort ${(s.wr/s.wn*100).toFixed(2)}%`)); })();
