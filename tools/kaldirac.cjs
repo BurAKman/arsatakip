@@ -19,6 +19,20 @@ async function seri(c, gun){ // saatlik: zaman -> {oi, sl, ll, lsr, o,h,l,c,v}
 (async () => {
   const T = await J(`${U}/tickers`), V = new Map(T.map(x => [x.contract.replace("_USDT", ""), x]));
   const L = [...V.keys()].filter(c => AV.MIDAS.has(c) && !H.HARIC.test(c) && +V.get(c).volume_24h_quote > 3e5);
+  if(C === "CIKIS"){ // ayni isarette farkli cikislar: sabit hedef/stop ve iz suren
+    const G = +(process.env.GUN || 90), S = (await havuz(L, 6, async c => { const s = await seri(c, G); return s.filter(x => x.oi).length > 300 ? { c, s } : null; }));
+    const g24 = (a, i) => a[i].c/a[i - 24].c - 1, sh = x => x.lsr > 0 && x.lsr < 1;
+    const K = { "TABAN":() => 1, "TABAN short agirlik":(a, i) => sh(a[i]), "8s OI +%15 short":(a, i) => sh(a[i]) && a[i].oi/a[i - 8].oi >= 1.15 && g24(a, i) >= -.05, "24s OI +%25 short":(a, i) => sh(a[i]) && a[i].oi/a[i - 24].oi >= 1.25 && g24(a, i) >= -.05, "ikisinden biri short":(a, i) => sh(a[i]) && (a[i].oi/a[i - 24].oi >= 1.25 || a[i].oi/a[i - 8].oi >= 1.15) && g24(a, i) >= -.05 };
+    const E = { "+5/-4 24s":[.05, .04, 24, 0], "+10/-5 48s":[.10, .05, 48, 0], "+15/-5 72s":[.15, .05, 72, 0], "+20/-6 72s":[.20, .06, 72, 0], "stop -5, +5 sonrasi tepeden -4, 72s":[9, .05, 72, .04] };
+    console.log(`OLAY okunan ${S.length} coin, ${G} gun`);
+    for(const [n, f] of Object.entries(K)) for(const [en, [h, z, w, iz]] of Object.entries(E)){ const X = [];
+      for(const { c, s } of S){ let son = -999; for(let i = 25; i < s.length - w - 1; i++){ if(!s[i].oi || !s[i - 8].oi || !s[i - 24].oi || s[i].t - s[i - 24].t !== 86400 || i - son < 48 || g24(s, i) > .10 || !f(s, i)) continue; son = i;
+        const g = s[i + 1].o; let r = null, st = 1 - z, tp = 1; for(let j = i + 1; j <= i + w; j++){ if(s[j].l <= g*st){ r = st - 1; break; } if(s[j].h >= g*(1 + h)){ r = h; break; } tp = Math.max(tp, s[j].h/g); if(iz && tp >= 1.05) st = Math.max(st, tp*(1 - iz)); }
+        if(r === null) r = s[i + w].c/g - 1; X.push({ c, t:s[i].t, r:r - .004 }); } }
+      if(!X.length) continue; const m = Math.floor(Date.now()/1e3) - G*43200, cn = {}; X.forEach(x => cn[x.c] = (cn[x.c] || 0) + x.r); const en1 = Object.entries(cn).sort((a, b) => b[1] - a[1])[0], Q = X.filter(x => x.c !== en1[0]);
+      console.log(`OLAY ${n} | ${en}: ${X.length} islem · kazanan ${P(X.filter(x => x.r > 0).length/X.length)} · net ${(o(X.map(x => x.r))*100).toFixed(2)}% · ilk ${(o(X.filter(x => x.t < m).map(x => x.r))*100).toFixed(2)} son ${(o(X.filter(x => x.t >= m).map(x => x.r))*100).toFixed(2)} · en iyi coin (${en1[0]}) cikinca ${(o(Q.map(x => x.r))*100).toFixed(2)}%`); }
+    return;
+  }
   if(C === "TEST"){
     const G = +(process.env.GUN || 60), S = (await havuz(L, 6, async c => { const s = await seri(c, G); return s.filter(x => x.oi).length > 300 ? { c, s } : null; }));
     console.log(`OLAY okunan ${S.length} coin, ortalama ${o(S.map(x => x.s.length)).toFixed(0)} saat, OI dolu ${o(S.map(x => x.s.filter(k => k.oi).length)).toFixed(0)}`);
