@@ -1,0 +1,15 @@
+// PARCALI: kasayi 500'luk parcalara bolup "ucuz" coinlere dagitma, cikani satip yenisini alma benzetimi (Gate saatlik, ~180 gun, yalniz piyasa verisi)
+const J=async u=>{for(let i=0;i<4;i++){try{const r=await fetch(u);if(r.ok)return await r.json();}catch(e){}await new Promise(r=>setTimeout(r,700*(i+1)));}return[]};
+(async()=>{const C=(process.env.C||"").split(","),D={};let k=0;const son=Math.floor(Date.now()/36e5)*3600,N=180*24,bas=son-N*3600;
+const is=async()=>{while(k<C.length){const c=C[k++],a=new Array(N+1).fill(null);let s=0;for(let i=0;i<5;i++){const to=son-i*900*3600,r=await J(`https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${c}_USDT&interval=1h&from=${Math.max(bas,to-899*3600)}&to=${to}`);if(Array.isArray(r))for(const x of r){const q=(+x[0]-bas)/3600;if(q>=0&&q<=N){a[q]=[+x[3],+x[4],+x[2]];s++;}}if(to-900*3600<bas)break;}if(s>400)D[c]=a;}};
+await Promise.all([1,2,3,4,5,6].map(is));const K=Object.keys(D).filter(c=>c!=="BTC");
+const X={};for(const c of K){const a=D[c],e=[];for(let i=0;i<=N;i++){if(i<168||!a[i]){e.push(0);continue}let H=0,A=1e18,n=0;for(let j=i-168;j<=i;j++)if(a[j]){H=Math.max(H,a[j][0]);A=Math.min(A,a[j][1]);n++;}e.push(n>150&&a[i][2]/H<=.85&&a[i][2]/A<=1.05?1-a[i][2]/H:0);}X[c]=e;}
+const orta=(b,s)=>{const r=K.map(c=>{const a=D[c];let p=null,q=null;for(let i=b;i<=s;i++)if(a[i]){if(p===null)p=a[i][2];q=a[i][2];}return p&&D[c][b]?q/p-1:null}).filter(x=>x!==null);return r.reduce((x,y)=>x+y,0)/r.length*100;};
+const b=D.BTC;console.log(`OLAY coin ${K.length} | 180 gun: hepsini alip bekleseydik ort %${orta(168,N).toFixed(0)} | BTC %${((b[N][2]/b[168][2]-1)*100).toFixed(0)} | son 60 gun ort %${orta(N-1440,N).toFixed(0)}`);
+const T=(ad,b0,hed,st,gun)=>{let nak=16000,P=[],isl=0,kar=0,zarar=0,enD=0,tep=16000,kom=0,aylik=[];const bek={};for(let i=b0;i<=N;i++){P=P.filter(p=>{const m=D[p.c][i];if(!m)return true;p.s=m[2];let x=null;if(st&&m[1]<=p.g*(1-st))x=p.g*(1-st);else if(m[0]>=p.g*(1+hed))x=p.g*(1+hed);else if(gun&&i-p.i>=gun*24)x=m[2];if(x===null)return true;const t=p.a*x*.9985;kom+=p.a*x*.0015;nak+=t;isl++;t>500?kar++:zarar++;bek[p.c]=i+6;return false;});
+if(nak>=500){const ad=K.filter(c=>X[c][i]>0&&!P.some(p=>p.c===c)&&!(bek[c]>i)).sort((a,b)=>X[b][i]-X[a][i]);for(const c of ad){if(nak<500)break;const f=D[c][i][2];P.push({c,g:f,s:f,a:500/(f*1.0015),i});nak-=500;kom+=.75;}}
+const d=nak+P.reduce((s,p)=>s+p.a*p.s,0);tep=Math.max(tep,d);enD=Math.min(enD,d/tep-1);if((i-b0)%720===719)aylik.push(Math.round(d));}
+const ac=P.reduce((s,p)=>s+p.a*p.s,0),ek=P.filter(p=>p.s<p.g*.7).length;console.log(`OLAY ${ad} | son kasa ${Math.round(nak+ac)} (%${(((nak+ac)/16000-1)*100).toFixed(0)}) | satis ${isl} (karli ${kar}, zararli ${zarar}) | elde ${P.length} parca, %30+ ekside ${ek} | en derin dusus %${(enD*100).toFixed(0)} | komisyon ${Math.round(kom)} | aylar ${aylik.join(" ")}`);};
+for(const[don,b0]of[["180g",168],["60g",N-1440]])for(const h of[.05,.10,.20,.40]){T(`${don} hedef%${h*100} stopsuz`,b0,h,0,0);}
+for(const[don,b0]of[["180g",168],["60g",N-1440]]){T(`${don} hedef%10 stop%15`,b0,.10,.15,0);T(`${don} hedef%20 stop%10`,b0,.20,.10,0);T(`${don} hedef%10 14gun`,b0,.10,0,14);}
+})();
