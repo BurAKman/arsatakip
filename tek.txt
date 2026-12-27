@@ -1,0 +1,6 @@
+TEK 01:06:39 SKYAI 5.0906 TL
+ISARET yok
+KIRILIM cizgisi 5.291 (%3.9 yukarida) | 6s dip 4.732 (%-7.0) | hacim kapanan 0.5x canli 0.2x
+AKIS 1dk alis 0.01M satis 0.02M %38 | 3dk alis 0.02M satis 0.05M %31 | 5dk alis 0.11M satis 0.13M %47 | 15dk alis 0.47M satis 0.90M %34
+DEFTER %2 alis 1.30M satis 1.18M
+MUM 00:35/5.101/5.128/5.107 00:40/5.094/5.125/5.099 00:45/5.062/5.093/5.064 00:50/5.051/5.086/5.085 00:55/5.066/5.092/5.085 01:00/5.059/5.107/5.077 01:05/5.076/5.091/5.091
