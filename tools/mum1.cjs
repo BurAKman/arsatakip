@@ -1,0 +1,3 @@
+// MUM1: secili coinin son ~16 saatlik 1 dk mumlari TL (saat/acilis/dip/tepe/kapanis), 250'lik satirlar. C=SKYAI
+const H = require("../hikaye-cekirdek.js"), J = H.J;
+(async () => { const c = process.env.C || "SKYAI", kur = +(await J(`${H.B}/ticker/price?symbol=USDTTRY`)).price; const r = await J(`${H.G}/candlesticks?currency_pair=${c}_USDT&interval=1m&limit=999`); const K = (r || []).map(k => new Date(+k[0]*1e3 + 108e5).toISOString().slice(11, 16) + "/" + [k[5], k[4], k[3], k[2]].map(v => (v*kur).toPrecision(5)).join("/")); for(let i = 0; i < K.length; i += 250) console.log("MUM " + c + " " + K.slice(i, i + 250).join(" ")); })();
