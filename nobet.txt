@@ -1,0 +1,163 @@
+NOBET 23:21:36 okunan 84 coin, sure 6 sn, kur 51.69
+BTC BTC 2534198 | 5dk +0.0 15dk -0.2 60dk -0.1 24s -0.6 | alici 50/46/44 | 642.4M$ hiz15 1.4 saat 0.5 | 60dk 2532810-2541580
+
+KURALA UYAN (57/52/50, 5M$+) 1
+UYAN QNT 6811 | 5dk +0.7 15dk +0.9 60dk +5.9 24s +15.7 | alici 57/56/56 | 6.4M$ hiz15 0.7 saat 8.2 | 60dk 6406-6825
+
+TREND (CoinGecko)
+TREND 2 TAO 7929 | 5dk -0.2 15dk -0.3 60dk +0.4 24s -1.2 | alici 51/38/48 | 7.7M$ hiz15 1.3 saat 0.6 | 60dk 7893-7971
+TREND 3 LIT(G) 130.2 | 5dk +0.5 15dk -0.9 60dk +0.6 24s +5.6 | alici 29/24/31 | 2.9M$ hiz15 1.0 saat 1.3 | 60dk 129.2-131.6
+TREND 4 VVV(G) 1978 | 5dk +0.4 15dk -0.3 60dk -0.0 24s +10.2 | alici 16/28/? | 3.3M$ hiz15 1.0 saat 1.2 | 60dk 1959-2017
+TREND 5 BTC 2534198 | 5dk +0.0 15dk -0.2 60dk -0.1 24s -0.6 | alici 50/46/44 | 642.4M$ hiz15 1.4 saat 0.5 | 60dk 2532810-2541580
+TREND 6 QNT 6811 | 5dk +0.7 15dk +0.9 60dk +5.9 24s +15.7 | alici 57/56/56 | 6.4M$ hiz15 0.7 saat 8.2 | 60dk 6406-6825
+TREND 7 ZRO 30.29 | 5dk +0.0 15dk -1.0 60dk -0.8 24s +2.8 | alici 45/18/37 | 3.7M$ hiz15 1.5 saat 0.4 | 60dk 30.29-30.7
+TREND 8 HYPE 3752 | 5dk -0.0 15dk -0.8 60dk -0.7 24s +2.5 | alici 23/21/35 | 24.8M$ hiz15 0.7 saat 0.8 | 60dk 3751-3790
+TREND 9 ENA 6.746 | 5dk -0.1 15dk -0.8 60dk -0.6 24s +6.7 | alici 51/53/49 | 22.6M$ hiz15 0.7 saat 1.3 | 60dk 6.74-6.864
+TREND 10 UNI 248.2 | 5dk +0.0 15dk -0.4 60dk -0.5 24s -0.0 | alici 62/55/49 | 10.6M$ hiz15 2.2 saat 0.9 | 60dk 248.1-249.8
+TREND 12 NEAR 138 | 5dk +0.3 15dk -0.7 60dk -0.3 24s +6.7 | alici 54/40/52 | 51.7M$ hiz15 1.2 saat 0.3 | 60dk 137.5-139.5
+TREND 13 TRUMP 37.63 | 5dk +0.0 15dk -0.8 60dk -1.0 24s -0.1 | alici 43/45/40 | 2.9M$ hiz15 2.5 saat 0.6 | 60dk 37.58-38.04
+TREND 15 PUMP 0.1955 | 5dk -0.2 15dk -0.8 60dk -0.6 24s +4.4 | alici 50/35/45 | 13.9M$ hiz15 1.1 saat 0.5 | 60dk 0.1954-0.1992
+
+HAREKETLENEN 0
+
+KORE (Upbit, son 1 saatin hizi)
+KORE PRL 2.1M$ hiz 4.0x 1s +7.4 gun +15.3
+KORE ENA 6.8M$ hiz 1.8x 1s +0.0 gun +6.6
+KORE PIEVERSE 2.6M$ hiz 2.0x 1s -0.9 gun +3.9
+KORE XRP 35.2M$ hiz 0.4x 1s +0.0 gun +1.1
+KORE DOGE 3.2M$ hiz 0.7x 1s -0.2 gun -0.5
+KORE SUI 2.8M$ hiz 0.8x 1s -0.1 gun +1.3
+KORE WLD 5.9M$ hiz 0.4x 1s +0.3 gun +1.3
+KORE XPL 2.0M$ hiz 0.6x 1s -0.6 gun +2.1
+KORE ONDO 6.0M$ hiz 0.3x 1s -0.5 gun +3.8
+KORE XLM 3.0M$ hiz 0.4x 1s +0.0 gun +1.4
+KORE VVV 2.3M$ hiz 0.5x 1s +0.1 gun +8.8
+KORE NEAR 16.9M$ hiz 0.2x 1s -0.0 gun +6.6
+
+KARNE toplam 2313 kayit
+KARNE hepsi: 2252 sinyal, 1 saat sonra ort %-0.10 (piyasa %-0.05), artida 667
+KARNE BTC de uygun: 1603 sinyal, 1 saat sonra ort %-0.07 (piyasa %-0.04), artida 491
+KARNE fiyat da kipirdamis: 568 sinyal, 1 saat sonra ort %-0.15 (piyasa %-0.06), artida 168
+KARNE populer: 536 sinyal, 1 saat sonra ort %-0.08 (piyasa %-0.04), artida 170
+
+SANAL BOT (4 kasa, 15.000 TL sanal)
+SANAL DIP [Ucuz yer + tutunma] 11909 TL (-3091) biten 31 artida 7 acik: BEL -0.5%, ZAMA -1.8%
+SANAL HAREKET [Hareketli coin] 11932 TL (-3068) biten 39 artida 11 acik: VVV -2.2%, SKYAI 0.4%
+SANAL ESKI [Eski sartlar] 14076 TL (-924) biten 27 artida 10 acik: HOME 3.9%, TRX 0.9%
+SANAL RASTGELE [Rastgele (kiyas)] 13282 TL (-1718) biten 41 artida 13 acik: RED 3.1%, TIA -1.8%
+
+RADAR 23:21:05
+CIFT 23:21 okunan 81 aday 19 btc15 %-0.10 iyi true
+CIFT TURBO PANIK-TABAN f 0.02972 bolge 0.02963-0.03062 hedef 0.0334 stop 0.02907 net 1187/-285 tutar 9980 alici 26/22 4/8 engel 0.0299 0.02999 0.03112
+CIFT SPELL PANIK-TABAN f 0.002626 bolge 0.00261-0.002713 hedef 0.00298 stop 0.002561 net 1237/-300 tutar 9510 alici 54/27 4/8 engel 0.002643 0.0029 0.002654
+CIFT RITUAL(G) PANIK-TABAN f 1.468 bolge 1.464-1.518 hedef 1.662 stop 1.436 net 1267/-281 tutar 9980 alici 65/51 4/8 engel 1.492 1.489 1.482
+CIFT HOME PANIK-TABAN f 0.4869 bolge 0.4723-0.4888 hedef 0.5344 stop 0.4633 net 504/-300 tutar 5440 alici 34/49 4/8 engel 0.4897 0.4918 0.4882
+CIFT CETUS YATAY-DIP f 0.765 bolge 0.765-0.772 hedef 0.8158 stop 0.7505 net 616/-258 tutar 9980 alici 24/49 4/8 engel 0.7693 0.7724 0.7751
+CIFT RAD PANIK-TABAN f 6.513 bolge 6.539-6.523 hedef 6.782 stop 6.415 net 366/-218 tutar 9980 alici 42/7 1/8 engel 
+CIFT XAI YATAY-DIP f 0.2321 bolge 0.232-0.2334 hedef 0.2457 stop 0.2276 net 537/-262 tutar 9980 alici 0/2 3/8 engel 0.2334 0.2343 0.2368
+CIFT COW YATAY-DIP f 7.118 bolge 7.115-7.152 hedef 7.517 stop 6.98 net 513/-262 tutar 9980 alici 0/48 3/8 engel 7.242 7.184 7.158
+CIFT TIA YATAY-DIP f 13.11 bolge 13.14-13.18 hedef 13.81 stop 12.89 net 463/-265 tutar 9980 alici 81/70 4/8 engel 13.15 13.2 13.24
+CIFT HUMA YATAY-DIP f 0.2874 bolge 0.2875-0.2887 hedef 0.3028 stop 0.2821 net 487/-259 tutar 9980 alici 100/68 4/8 engel 0.2892 0.2902 0.2923
+CIFT ZAMA YATAY-DIP f 1.932 bolge 1.911-1.939 hedef 2.065 stop 1.875 net 526/-300 tutar 8190 alici 72/79 7/8 engel 1.971 1.951 1.942
+CIFT FF YATAY-DIP f 1.197 bolge 1.193-1.199 hedef 1.259 stop 1.171 net 470/-288 tutar 9980 alici 47/72 5/8 engel 1.2 1.205
+CIFT BB YATAY-DIP f 0.1664 bolge 0.1661-0.165 hedef 0.1706 stop 0.1629 net 204/-275 tutar 9980 alici 4/8 1/8 engel 0.1675
+CIFT CVC PANIK-TABAN f 0.5179 bolge 0.5164-0.5184 hedef 0.5439 stop 0.5066 net 455/-286 tutar 9980 alici 2/20 3/8 engel 
+CIFT AMP YATAY-DIP f 0.02409 bolge 0.02382-0.02405 hedef 0.02543 stop 0.02337 net 451/-300 tutar 8570 alici 42/25 3/8 engel 0.02431 0.02419
+CIFT WLD YATAY-DIP f 11.86 bolge 11.79-11.84 hedef 12.42 stop 11.56 net 450/-299 tutar 9980 alici 58/46 4/8 engel 11.88 11.93 11.97
+CIFT CASHCAT(G) YATAY-DIP f 2.632 bolge 2.611-2.622 hedef 2.753 stop 2.562 net 449/-300 tutar 9980 alici 66/50 3/8 engel 2.66 2.638 2.644
+CIFT SENT YATAY-DIP f 1.311 bolge 1.297-1.303 hedef 1.37 stop 1.272 net 459/-300 tutar 9800 alici 0/26 2/8 engel 1.319 1.315 1.332
+CIFT STRK YATAY-DIP f 4.112 bolge 4.031-4.075 hedef 4.317 stop 3.955 net 452/-300 tutar 8250 alici 61/39 4/8 engel 
+CIFTROKET yakin SKYAI dus %-30 hx 2.0 f 0.8911 tavan 0.9144 sic ?
+CIFTROKET yakin RED dus %-39 hx 1.3 f 5.355 tavan 5.37 sic ?
+CIFTROKET yakin ENJ dus %-32 hx 1.0 f 0.962 tavan 0.9671 sic ?
+CIFTROKET yakin CETUS dus %-30 hx 0.5 f 0.7691 tavan 0.7707 sic ?
+CIFTROKET yakin HOME dus %-47 hx 0.3 f 0.4885 tavan 0.489 sic ?
+CIFTROKET yakin RITUAL dus %-42 hx 0.1 f 1.475 tavan 1.494 sic ?
+ROKET 01-01 23:21 · okunan 304 coin · aday 0
+SERT 23:20 · okunan 111 coin · aday 0
+
+HEPSI (hacme gore)
+BTC 2534198 | 5dk +0.0 15dk -0.2 60dk -0.1 24s -0.6 | alici 50/46/44 | 642.4M$ hiz15 1.4 saat 0.5 | 60dk 2532810-2541580
+ETH 83173 | 5dk +0.0 15dk -0.2 60dk -0.3 24s +1.3 | alici 46/48/50 | 254.1M$ hiz15 1.0 saat 0.7 | 60dk 83123-83514
+SOL 3134 | 5dk +0.0 15dk -0.3 60dk -0.2 24s +1.9 | alici 45/44/56 | 96.4M$ hiz15 0.5 saat 0.5 | 60dk 3132-3152
+NEAR 138 | 5dk +0.3 15dk -0.7 60dk -0.3 24s +6.7 | alici 54/40/52 | 51.7M$ hiz15 1.2 saat 0.3 | 60dk 137.5-139.5
+XRP 38.75 | 5dk -0.0 15dk -0.3 60dk -0.2 24s +1.1 | alici 86/59/55 | 40.0M$ hiz15 0.8 saat 1.4 | 60dk 38.74-38.95
+STRK 4.101 | 5dk +0.3 15dk -1.2 60dk -0.1 24s +5.6 | alici 48/38/49 | 31.6M$ hiz15 1.1 saat 0.7 | 60dk 4.08-4.176
+HYPE 3752 | 5dk -0.0 15dk -0.8 60dk -0.7 24s +2.5 | alici 23/21/35 | 24.8M$ hiz15 0.7 saat 0.8 | 60dk 3751-3790
+ENA 6.746 | 5dk -0.1 15dk -0.8 60dk -0.6 24s +6.7 | alici 51/53/49 | 22.6M$ hiz15 0.7 saat 1.3 | 60dk 6.74-6.864
+PEPE 0.0001897 | 5dk +0.3 15dk +0.3 60dk +0.3 24s -1.9 | alici 97/51/31 | 16.5M$ hiz15 1.0 saat 0.4 | 60dk 0.0001892-0.0001902
+TRX 14.84 | 5dk +0.0 15dk +0.0 60dk +0.0 24s +0.0 | alici 24/61/61 | 15.9M$ hiz15 0.7 saat 0.3 | 60dk 14.83-14.85
+ADA 6.575 | 5dk +0.1 15dk -0.4 60dk -0.3 24s +2.7 | alici 84/36/49 | 15.8M$ hiz15 1.1 saat 0.6 | 60dk 6.57-6.616
+HOME 0.488 | 5dk -0.2 15dk +0.3 60dk +1.3 24s -10.5 | alici 23/43/55 | 14.3M$ hiz15 0.9 saat 0.5 | 60dk 0.4755-0.4911
+PUMP 0.1955 | 5dk -0.2 15dk -0.8 60dk -0.6 24s +4.4 | alici 50/35/45 | 13.9M$ hiz15 1.1 saat 0.5 | 60dk 0.1954-0.1992
+SUI 28.91 | 5dk +0.1 15dk -0.3 60dk -0.1 24s +1.9 | alici 42/32/60 | 12.1M$ hiz15 0.6 saat 0.4 | 60dk 28.88-29.03
+DOGE 2.379 | 5dk +0.0 15dk -0.3 60dk -0.1 24s +0.1 | alici 47/42/35 | 12.0M$ hiz15 0.8 saat 1.1 | 60dk 2.379-2.389
+WLD 11.85 | 5dk +0.0 15dk -0.2 60dk +0.2 24s +0.4 | alici 57/46/59 | 11.4M$ hiz15 1.4 saat 0.5 | 60dk 11.82-11.89
+UNI 248.2 | 5dk +0.0 15dk -0.4 60dk -0.5 24s -0.0 | alici 62/55/49 | 10.6M$ hiz15 2.2 saat 0.9 | 60dk 248.1-249.8
+LINK 388.2 | 5dk +0.0 15dk -0.4 60dk -0.3 24s +1.4 | alici 40/38/46 | 8.3M$ hiz15 1.0 saat 2.1 | 60dk 388-390.3
+TAO 7929 | 5dk -0.2 15dk -0.3 60dk +0.4 24s -1.2 | alici 51/38/48 | 7.7M$ hiz15 1.3 saat 0.6 | 60dk 7893-7971
+SKYAI(G) 0.8953 | 5dk -0.6 15dk +0.1 60dk -1.1 24s +2.6 | alici 60/?/? | 6.5M$ hiz15 1.2 saat 1.9 | 60dk 0.8772-0.9144
+QNT 6811 | 5dk +0.7 15dk +0.9 60dk +5.9 24s +15.7 | alici 57/56/56 | 6.4M$ hiz15 0.7 saat 8.2 | 60dk 6406-6825
+LTC 2096 | 5dk +0.0 15dk -0.2 60dk +0.3 24s +1.8 | alici 82/28/52 | 6.2M$ hiz15 1.0 saat 1.3 | 60dk 2088-2100
+AVAX 291.2 | 5dk +0.0 15dk -0.3 60dk -0.4 24s +2.5 | alici 61/40/51 | 5.9M$ hiz15 1.2 saat 0.5 | 60dk 291.1-292.8
+TURBO 0.02972 | 5dk -0.2 15dk +0.2 60dk -1.0 24s +3.8 | alici 52/30/41 | 5.6M$ hiz15 0.9 saat 0.5 | 60dk 0.02951-0.03039
+INJ 261.5 | 5dk -0.1 15dk -0.6 60dk -0.4 24s +1.2 | alici 74/47/51 | 4.7M$ hiz15 2.2 saat 0.2 | 60dk 261.5-263.5
+AAVE 4954 | 5dk +0.0 15dk -0.5 60dk -0.6 24s +2.5 | alici 43/26/47 | 4.7M$ hiz15 1.0 saat 0.5 | 60dk 4951-4996
+ARB 4.874 | 5dk -0.1 15dk -0.6 60dk -0.5 24s -0.5 | alici 96/41/40 | 4.6M$ hiz15 1.3 saat 0.7 | 60dk 4.874-4.921
+HBAR 2.252 | 5dk +0.1 15dk -0.3 60dk -0.3 24s +0.7 | alici 71/54/31 | 4.1M$ hiz15 0.1 saat 2.0 | 60dk 2.249-2.272
+RED 5.325 | 5dk -0.6 15dk -0.6 60dk +0.2 24s +2.1 | alici 42/43/47 | 4.1M$ hiz15 1.0 saat 1.1 | 60dk 5.285-5.368
+FF 1.196 | 5dk -0.1 15dk +0.4 60dk -0.2 24s +4.0 | alici 46/72/31 | 4.0M$ hiz15 0.6 saat 0.2 | 60dk 1.188-1.2
+ZAMA 1.931 | 5dk -0.1 15dk +0.3 60dk +0.6 24s -2.4 | alici 74/79/64 | 4.0M$ hiz15 1.8 saat 0.2 | 60dk 1.915-1.938
+ZRO 30.29 | 5dk +0.0 15dk -1.0 60dk -0.8 24s +2.8 | alici 45/18/37 | 3.7M$ hiz15 1.5 saat 0.4 | 60dk 30.29-30.7
+MINA 2.187 | 5dk -0.2 15dk -0.6 60dk -1.3 24s -1.0 | alici 41/63/55 | 3.6M$ hiz15 1.6 saat 0.5 | 60dk 2.186-2.228
+ONDO 7.231 | 5dk +0.1 15dk -0.6 60dk -0.7 24s +3.7 | alici 21/45/50 | 3.5M$ hiz15 1.4 saat 0.9 | 60dk 7.226-7.314
+SPELL 0.002626 | 5dk +0.0 15dk -1.0 60dk +0.2 24s +6.3 | alici 66/27/51 | 3.4M$ hiz15 0.5 saat 1.2 | 60dk 0.002605-0.002745
+VVV(G) 1978 | 5dk +0.4 15dk -0.3 60dk -0.0 24s +10.2 | alici 16/28/? | 3.3M$ hiz15 1.0 saat 1.2 | 60dk 1959-2017
+TIA 13.11 | 5dk +0.2 15dk -0.5 60dk -0.3 24s +4.9 | alici 80/70/44 | 3.2M$ hiz15 1.1 saat 0.2 | 60dk 13.08-13.21
+RITUAL(G) 1.463 | 5dk -0.5 15dk -1.0 60dk -1.1 24s +2.2 | alici 53/57/? | 3.2M$ hiz15 0.4 saat 0.3 | 60dk 1.458-1.487
+ALGO 5.743 | 5dk -0.1 15dk -0.7 60dk -0.7 24s -1.3 | alici 48/41/42 | 3.1M$ hiz15 1.5 saat 0.5 | 60dk 5.743-5.805
+TRUMP 37.63 | 5dk +0.0 15dk -0.8 60dk -1.0 24s -0.1 | alici 43/45/40 | 2.9M$ hiz15 2.5 saat 0.6 | 60dk 37.58-38.04
+LIT(G) 130.2 | 5dk +0.5 15dk -0.9 60dk +0.6 24s +5.6 | alici 29/24/31 | 2.9M$ hiz15 1.0 saat 1.3 | 60dk 129.2-131.6
+ENJ 0.964 | 5dk -0.2 15dk +0.5 60dk +1.1 24s -4.0 | alici 46/32/44 | 2.9M$ hiz15 1.0 saat 0.6 | 60dk 0.9521-0.9682
+XLM 5.572 | 5dk +0.0 15dk -0.2 60dk -0.1 24s +1.0 | alici 98/68/60 | 2.4M$ hiz15 1.5 saat 0.7 | 60dk 5.567-5.598
+PENGU 0.1884 | 5dk -0.1 15dk -0.7 60dk -0.7 24s +3.3 | alici 33/59/59 | 2.4M$ hiz15 1.5 saat 0.9 | 60dk 0.1884-0.1908
+HUMA 0.2874 | 5dk +0.0 15dk -0.2 60dk +0.2 24s +3.0 | alici 100/68/32 | 2.3M$ hiz15 0.6 saat 0.0 | 60dk 0.2869-0.2884
+AERO 20.72 | 5dk -0.1 15dk -0.7 60dk -0.3 24s +0.3 | alici 0/39/49 | 2.3M$ hiz15 1.5 saat 0.5 | 60dk 20.72-20.91
+POL 2.851 | 5dk -0.1 15dk -0.3 60dk -0.3 24s -0.7 | alici 33/39/85 | 2.2M$ hiz15 0.1 saat 1.9 | 60dk 2.851-2.865
+FET 3.799 | 5dk +0.4 15dk -0.4 60dk +0.3 24s +3.4 | alici 52/51/50 | 2.2M$ hiz15 0.3 saat 1.6 | 60dk 3.784-3.835
+CETUS 0.765 | 5dk +0.3 15dk -0.5 60dk -0.2 24s +2.9 | alici 12/48/52 | 2.2M$ hiz15 1.6 saat 0.3 | 60dk 0.7629-0.7717
+ICP 73.35 | 5dk +0.0 15dk -0.4 60dk -0.1 24s +1.9 | alici 82/62/46 | 2.1M$ hiz15 0.8 saat 0.4 | 60dk 73.3-73.71
+S 1.255 | 5dk -0.0 15dk -0.5 60dk -0.4 24s -4.7 | alici 60/50/46 | 2.1M$ hiz15 0.8 saat 0.5 | 60dk 1.255-1.264
+APT 16.72 | 5dk +0.1 15dk -0.4 60dk -0.6 24s +0.8 | alici 99/65/48 | 2.0M$ hiz15 0.9 saat 0.8 | 60dk 16.7-16.85
+DOT 27.6 | 5dk +0.0 15dk -0.2 60dk +0.0 24s +2.3 | alici 100/49/51 | 2.0M$ hiz15 2.1 saat 0.4 | 60dk 27.55-27.71
+CHIP 1.118 | 5dk +0.4 15dk -0.0 60dk -0.4 24s -0.7 | alici 63/40/39 | 1.9M$ hiz15 1.8 saat 0.2 | 60dk 1.11-1.124
+RAD 6.513 | 5dk -0.8 15dk +0.0 60dk -0.8 24s -0.8 | alici 32/7/22 | 1.9M$ hiz15 1.7 saat 0.1 | 60dk 6.513-6.565
+COW 7.118 | 5dk +0.1 15dk +0.2 60dk +0.0 24s +1.5 | alici 0/48/64 | 1.9M$ hiz15 0.4 saat 0.1 | 60dk 7.097-7.144
+XPL 1.275 | 5dk +0.1 15dk -0.4 60dk -0.4 24s +2.7 | alici 67/31/39 | 1.9M$ hiz15 1.0 saat 0.3 | 60dk 1.274-1.287
+LINEA 0.0948 | 5dk +0.1 15dk +0.1 60dk -0.1 24s +4.0 | alici 61/52/50 | 1.8M$ hiz15 0.6 saat 0.3 | 60dk 0.0947-0.09521
+ASTER 20.6 | 5dk +0.1 15dk +0.1 60dk +0.0 24s +1.8 | alici 57/62/46 | 1.7M$ hiz15 1.4 saat 1.1 | 60dk 20.58-20.65
+TUT 0.5484 | 5dk -0.2 15dk +0.1 60dk +0.2 24s +5.3 | alici 55/60/54 | 1.7M$ hiz15 0.6 saat 1.0 | 60dk 0.5433-0.551
+CVC 0.5179 | 5dk -0.6 15dk +0.3 60dk -1.7 24s +11.1 | alici 2/20/35 | 1.7M$ hiz15 0.5 saat 0.4 | 60dk 0.5143-0.5396
+FIL 23.12 | 5dk -0.1 15dk -0.5 60dk -0.1 24s -1.2 | alici 30/51/44 | 1.6M$ hiz15 0.5 saat 0.8 | 60dk 23.12-23.31
+OKB(G) 4673 | 5dk -0.0 15dk -0.2 60dk -0.3 24s -1.1 | alici 57/77/73 | 1.6M$ hiz15 1.9 saat 0.4 | 60dk 4671-4690
+MARSCOIN 2.052 | 5dk -0.3 15dk -0.5 60dk +0.0 24s +6.4 | alici 17/49/47 | 1.6M$ hiz15 0.8 saat 0.6 | 60dk 2.047-2.062
+AMP 0.02409 | 5dk +0.2 15dk -0.2 60dk +0.9 24s -1.1 | alici 42/25/44 | 1.5M$ hiz15 0.1 saat 0.5 | 60dk 0.02373-0.02414
+XAI 0.2321 | 5dk -0.2 15dk -0.2 60dk +0.4 24s -0.2 | alici 0/2/51 | 1.5M$ hiz15 0.7 saat 0.1 | 60dk 0.2311-0.2331
+FOGO 0.06668 | 5dk +0.0 15dk -1.5 60dk -1.5 24s +8.4 | alici 0/2/33 | 1.5M$ hiz15 1.5 saat 1.1 | 60dk 0.06668-0.06823
+CKB 0.06637 | 5dk +0.1 15dk +0.2 60dk +0.0 24s +3.3 | alici 78/59/54 | 1.5M$ hiz15 0.9 saat 0.5 | 60dk 0.0659-0.06658
+SKY 2.274 | 5dk +0.0 15dk -0.3 60dk +0.4 24s +3.7 | alici 76/58/51 | 1.4M$ hiz15 0.8 saat 0.4 | 60dk 2.262-2.284
+PLUME 0.4342 | 5dk +0.0 15dk -0.5 60dk -0.6 24s +1.1 | alici 41/38/43 | 1.4M$ hiz15 0.9 saat 0.4 | 60dk 0.4342-0.4373
+JST 9.042 | 5dk -0.0 15dk -0.3 60dk +0.2 24s -1.1 | alici 38/64/65 | 1.3M$ hiz15 1.4 saat 0.6 | 60dk 9.013-9.094
+BB 0.1664 | 5dk -0.3 15dk -0.3 60dk +0.3 24s +3.5 | alici 4/8/43 | 1.3M$ hiz15 1.3 saat 0.2 | 60dk 0.1654-0.167
+SENT 1.311 | 5dk -0.1 15dk -0.4 60dk +0.2 24s -5.3 | alici 0/26/52 | 1.3M$ hiz15 0.1 saat 0.6 | 60dk 1.305-1.318
+JUP 10.1 | 5dk +0.0 15dk -0.2 60dk +0.0 24s +4.0 | alici ?/10/55 | 1.2M$ hiz15 0.2 saat 0.7 | 60dk 10.08-10.17
+OP 3.313 | 5dk +0.0 15dk -0.3 60dk +0.0 24s +3.1 | alici 100/91/54 | 1.2M$ hiz15 1.1 saat 0.2 | 60dk 3.313-3.329
+CASHCAT(G) 2.629 | 5dk +0.0 15dk -0.5 60dk +0.6 24s +11.7 | alici 65/53/? | 1.2M$ hiz15 0.6 saat 1.3 | 60dk 2.614-2.666
+RENDER 51.48 | 5dk +0.0 15dk -0.4 60dk -0.1 24s +1.4 | alici 3/19/35 | 1.2M$ hiz15 1.3 saat 0.6 | 60dk 51.43-51.85
+BCH 9501 | 5dk -0.1 15dk -0.5 60dk -0.5 24s -0.2 | alici 32/41/41 | 1.1M$ hiz15 2.7 saat 0.8 | 60dk 9501-9568
+USELESS(G) 5.404 | 5dk +0.4 15dk -0.3 60dk -1.1 24s +4.8 | alici 49/70/44 | 1.1M$ hiz15 0.5 saat 0.5 | 60dk 5.384-5.508
+PI(G) 3.099 | 5dk -0.1 15dk +0.2 60dk -0.4 24s +4.9 | alici 33/64/37 | 1.1M$ hiz15 0.6 saat 0.7 | 60dk 3.081-3.114
+ZEN 193.2 | 5dk +0.0 15dk -0.6 60dk -0.5 24s -3.1 | alici 25/20/29 | 1.1M$ hiz15 0.8 saat 0.6 | 60dk 193.1-194.7
+RAY 65.6 | 5dk +0.0 15dk -0.4 60dk -0.2 24s +1.1 | alici 95/60/36 | 1.1M$ hiz15 0.4 saat 0.5 | 60dk 65.58-66.08
+EDEN 2.399 | 5dk +0.0 15dk -0.1 60dk -0.2 24s +0.7 | alici 99/68/45 | 1.0M$ hiz15 0.7 saat 0.6 | 60dk 2.386-2.407
+SHIB 0.0001561 | 5dk +0.0 15dk -0.3 60dk +0.3 24s +2.7 | alici 100/42/50 | 1.0M$ hiz15 1.8 saat 0.2 | 60dk 0.0001556-0.0001566
